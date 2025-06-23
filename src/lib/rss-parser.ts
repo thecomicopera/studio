@@ -25,7 +25,14 @@ export function parseRSS(
 
   const feedTitle = getElementText(doc, 'channel > title') || getElementText(doc, 'feed > title') || 'Untitled Feed';
   
-  const channelItunesImage = doc.querySelector('channel > itunes\\:image')?.getAttribute('href');
+  const channelNode = doc.querySelector('channel');
+  let channelItunesImage : string | null = null;
+  if(channelNode){
+      const itunesImage = channelNode.getElementsByTagName('itunes:image')[0];
+      if(itunesImage) {
+          channelItunesImage = itunesImage.getAttribute('href');
+      }
+  }
   const channelImage = getElementText(doc, 'channel > image > url');
   const channelFallbackImage = channelItunesImage || channelImage;
 
@@ -44,8 +51,12 @@ export function parseRSS(
     
     const pubDate = getElementText(entry, 'pubDate') || getElementText(entry, 'published') || getElementText(entry, 'updated');
 
-    const itunesImageNode = entry.querySelector('itunes\\:image');
-    const mediaThumbnailNode = entry.querySelector('media\\:thumbnail');
+    const itunesImageElements = entry.getElementsByTagName('itunes:image');
+    const mediaThumbnailElements = entry.getElementsByTagName('media:thumbnail');
+
+    const itunesImageHref = itunesImageElements.length > 0 ? itunesImageElements[0].getAttribute('href') : null;
+    const mediaThumbnailUrlAttr = mediaThumbnailElements.length > 0 ? mediaThumbnailElements[0].getAttribute('url') : null;
+    
     const imageUrlFromImageTag = getElementText(entry, 'image > url');
     
     let imageFromDescription: string | null = null;
@@ -56,8 +67,8 @@ export function parseRSS(
     }
 
     const itemThumbnailUrl =
-      itunesImageNode?.getAttribute('href') ||
-      mediaThumbnailNode?.getAttribute('url') ||
+      itunesImageHref ||
+      mediaThumbnailUrlAttr ||
       imageUrlFromImageTag ||
       imageFromDescription;
 
