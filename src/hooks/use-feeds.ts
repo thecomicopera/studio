@@ -15,7 +15,8 @@ if (typeof window !== 'undefined') {
   }
 }
 
-const CORS_PROXY = 'https://api.allorigins.win/get?url=';
+// Using a new CORS proxy that returns the raw feed content.
+const CORS_PROXY_URL = 'https://corsproxy.io/?';
 
 export function useFeeds() {
   const [feeds, setFeeds] = useState<Feed[]>(storedFeeds);
@@ -33,17 +34,17 @@ export function useFeeds() {
     }
   }, []);
 
-  const fetchAndParseFeed = async (feed: Feed): Promise<FeedItem[]> => {
-    const response = await fetch(`${CORS_PROXY}${encodeURIComponent(feed.url)}`);
+  const fetchAndParseFeed = useCallback(async (feed: Feed): Promise<FeedItem[]> => {
+    const response = await fetch(`${CORS_PROXY_URL}${encodeURIComponent(feed.url)}`);
     if (!response.ok) {
-      throw new Error(`Failed to fetch feed: ${feed.url}`);
+      throw new Error(`Failed to fetch feed: ${feed.url} (status: ${response.status})`);
     }
-    const data = await response.json();
-    if (!data.contents) {
-        throw new Error(`Invalid response from proxy for feed: ${feed.url}`);
+    const xmlString = await response.text();
+    if (!xmlString) {
+        throw new Error(`Empty response from proxy for feed: ${feed.url}`);
     }
-    return parseRSS(data.contents, feed.url, feed.category);
-  };
+    return parseRSS(xmlString, feed.url, feed.category);
+  }, []);
 
   const refreshFeeds = useCallback(async () => {
     setIsLoading(true);
@@ -65,7 +66,7 @@ export function useFeeds() {
     } finally {
       setIsLoading(false);
     }
-  }, [feeds]);
+  }, [feeds, fetchAndParseFeed]);
 
   useEffect(() => {
     if (feeds.length > 0) {
