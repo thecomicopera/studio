@@ -17,7 +17,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
-import { cn } from '@/lib/utils';
 
 interface FeedItemCardProps {
   item: FeedItem;
@@ -56,19 +55,7 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
 
   return (
     <Card className="flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden">
-      {item.thumbnailUrl && (
-        <div className="relative w-full aspect-video">
-          <Image
-            src={item.thumbnailUrl}
-            alt={item.title}
-            fill
-            className="object-cover"
-            unoptimized
-            data-ai-hint="thumbnail image"
-          />
-        </div>
-      )}
-      <CardHeader className={cn(item.thumbnailUrl && "pt-4")}>
+      <CardHeader>
         <div className='flex justify-between items-start gap-2'>
         <CardTitle className="text-lg leading-tight">
           <a
@@ -96,21 +83,37 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
           </span>
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow">
-        {summary ? (
-          <p className="text-sm text-foreground/90 italic p-3 bg-primary/10 rounded-md border-l-2 border-primary">
-            {summary}
-          </p>
-        ) : isSummarizing ? (
-          <div className="flex items-center justify-center p-4">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <CardContent className="flex-grow flex flex-col justify-between gap-4">
+        <div className="flex gap-4">
+          {item.thumbnailUrl && (
+            <div className="relative w-24 h-24 flex-shrink-0">
+              <Image
+                src={item.thumbnailUrl}
+                alt={item.title}
+                fill
+                className="object-cover rounded-md"
+                unoptimized
+                data-ai-hint="thumbnail image"
+              />
+            </div>
+          )}
+          <div>
+            {summary ? (
+              <p className="text-sm text-foreground/90 italic p-3 bg-primary/10 rounded-md border-l-2 border-primary">
+                {summary}
+              </p>
+            ) : isSummarizing ? (
+              <div className="flex items-center justify-center p-4">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            ) : (
+              <p
+                className="text-sm text-muted-foreground line-clamp-4"
+                dangerouslySetInnerHTML={{ __html: item.description }}
+              />
+            )}
           </div>
-        ) : (
-          <p
-            className="text-sm text-muted-foreground line-clamp-4"
-            dangerouslySetInnerHTML={{ __html: item.description }}
-          />
-        )}
+        </div>
         {isPodcast && <AudioPlayer item={item} />}
       </CardContent>
       <CardFooter className="flex-col items-start gap-3">
