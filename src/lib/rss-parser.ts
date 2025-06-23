@@ -50,7 +50,6 @@ export function parseRSS(
     
     let imageFromDescription: string | null = null;
     if (typeof window !== 'undefined' && descriptionContent) {
-        const parser = new DOMParser();
         const descriptionDoc = parser.parseFromString(descriptionContent, 'text/html');
         const imgTag = descriptionDoc.querySelector('img');
         imageFromDescription = imgTag?.getAttribute('src') || null;

@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
 
-const CORS_PROXY_URL = 'https://corsproxy.io/?';
+const CORS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
 
 export function useFeeds() {
   const [feeds, setFeeds] = useState<Feed[]>(() => {
@@ -60,34 +60,44 @@ export function useFeeds() {
       feeds.map((feed) => fetchAndParseFeed(feed))
     );
 
-    const newItems: FeedItem[] = [];
+    const successfulFeeds = new Map<string, { title: string; items: FeedItem[] }>();
+    const failedFeedUrls = new Set<string>();
     const updatedFeeds = [...feeds];
     let hasError = false;
 
     results.forEach((result, index) => {
+      const feedUrl = feeds[index].url;
       if (result.status === 'fulfilled') {
         const { title, items } = result.value;
-        newItems.push(...items);
+        successfulFeeds.set(feedUrl, { title, items });
         if (updatedFeeds[index].title !== title) {
           updatedFeeds[index] = { ...updatedFeeds[index], title };
         }
       } else {
         console.error(
-          `Failed to refresh feed ${feeds[index].url}:`,
+          `Failed to refresh feed ${feedUrl}:`,
           result.reason
         );
+        failedFeedUrls.add(feedUrl);
         hasError = true;
       }
     });
 
     if (hasError) {
       setError(
-        'Some feeds could not be refreshed. Please check the URLs or try again later.'
+        'Some feeds could not be refreshed. Their content may be outdated. Please check the URLs or try again later.'
       );
     }
-
-    setItems(newItems);
+    
     saveFeeds(updatedFeeds);
+
+    setItems(currentItems => {
+        const newItemsFromSuccess = Array.from(successfulFeeds.values()).flatMap(result => result.items);
+        const oldItemsToKeep = currentItems.filter(item => failedFeedUrls.has(item.feedUrl));
+        
+        return [...newItemsFromSuccess, ...oldItemsToKeep];
+    });
+    
     setIsLoading(false);
   }, [feeds, fetchAndParseFeed, saveFeeds]);
 
@@ -117,8 +127,9 @@ export function useFeeds() {
       category,
     };
 
-    saveFeeds([...feeds, newFeed]);
-    setItems((currentItems) => [...currentItems, ...newItems]);
+    const newFeeds = [...feeds, newFeed];
+    saveFeeds(newFeeds);
+    setItems((currentItems) => [...newItems, ...currentItems]);
   };
 
   const removeFeed = (url: string) => {
