@@ -15,8 +15,7 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// Using a new CORS proxy that returns the raw feed content.
-const CORS_PROXY_URL = 'https://corsproxy.io/?';
+const CORS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
 
 export function useFeeds() {
   const [feeds, setFeeds] = useState<Feed[]>(storedFeeds);
@@ -68,28 +67,38 @@ export function useFeeds() {
     }
   }, [feeds, fetchAndParseFeed]);
 
+  // Effect for initial data load from storage
   useEffect(() => {
     if (feeds.length > 0) {
       refreshFeeds();
     } else {
       setIsLoading(false);
     }
-  }, [feeds, refreshFeeds]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // This effect runs only on mount to fetch the initial feeds.
 
   const addFeed = async (newFeed: Omit<Feed, 'category'> & { category?: string }) => {
     if (feeds.some(f => f.url === newFeed.url)) {
       throw new Error('This feed URL has already been added.');
     }
-    // Test fetch the feed to ensure it's valid before adding
-    await fetchAndParseFeed({ ...newFeed, category: newFeed.category || 'default' });
     
-    const newFeeds = [...feeds, { ...newFeed, category: newFeed.category || 'default' }];
-    saveFeeds(newFeeds);
+    const feedWithCategory = { ...newFeed, category: newFeed.category || 'default' };
+    
+    // Fetch new items before updating state, so we can add everything at once.
+    const newItems = await fetchAndParseFeed(feedWithCategory);
+    
+    // Update feeds list
+    saveFeeds([...feeds, feedWithCategory]);
+    
+    // Update items list immediately
+    setItems(currentItems => [...currentItems, ...newItems]);
   };
 
   const removeFeed = (url: string) => {
     const newFeeds = feeds.filter(f => f.url !== url);
     saveFeeds(newFeeds);
+    // Remove the feed's items from the list immediately for a snappy UI response.
+    setItems(currentItems => currentItems.filter(item => item.feedUrl !== url));
   };
   
   return { feeds, items, isLoading, error, addFeed, removeFeed, refreshFeeds };
