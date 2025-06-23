@@ -39,6 +39,22 @@ export function parseRSS(
     
     const pubDate = getElementText(entry, 'pubDate') || getElementText(entry, 'published') || getElementText(entry, 'updated');
 
+    const itunesImageNode = entry.querySelector('itunes\\:image');
+    const mediaThumbnailNode = entry.querySelector('media\\:thumbnail');
+    
+    let imageFromDescription: string | null = null;
+    if (typeof window !== 'undefined' && descriptionContent) {
+        const parser = new DOMParser();
+        const descriptionDoc = parser.parseFromString(descriptionContent, 'text/html');
+        const imgTag = descriptionDoc.querySelector('img');
+        imageFromDescription = imgTag?.getAttribute('src') || null;
+    }
+
+    const thumbnailUrl =
+      itunesImageNode?.getAttribute('href') ||
+      mediaThumbnailNode?.getAttribute('url') ||
+      imageFromDescription;
+
     const enclosureNode = entry.querySelector('enclosure');
     const enclosure = enclosureNode
       ? {
@@ -58,6 +74,7 @@ export function parseRSS(
       description: descriptionContent,
       pubDate,
       enclosure,
+      thumbnailUrl: thumbnailUrl || null,
     };
   });
 

@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
 import { BrainCircuit, Loader2, ExternalLink } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
@@ -16,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
+import { cn } from '@/lib/utils';
 
 interface FeedItemCardProps {
   item: FeedItem;
@@ -53,8 +55,20 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
 
   return (
-    <Card className="flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
-      <CardHeader>
+    <Card className="flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden">
+      {item.thumbnailUrl && (
+        <div className="relative w-full aspect-video">
+          <Image
+            src={item.thumbnailUrl}
+            alt={item.title}
+            fill
+            className="object-cover"
+            unoptimized
+            data-ai-hint="thumbnail image"
+          />
+        </div>
+      )}
+      <CardHeader className={cn(item.thumbnailUrl && "pt-4")}>
         <div className='flex justify-between items-start gap-2'>
         <CardTitle className="text-lg leading-tight">
           <a

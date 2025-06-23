@@ -18,6 +18,7 @@ export interface FeedItem {
     type: string;
     length: string;
   } | null;
+  thumbnailUrl?: string | null;
 }
 
 export type SortOption = 'newest' | 'oldest';
