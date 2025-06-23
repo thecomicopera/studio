@@ -1,22 +1,28 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useFeeds } from '@/hooks/use-feeds';
-import type { FeedItem, SortOption } from '@/lib/types';
+import type { Feed, FeedItem, SortOption } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
 import FeedControls from '@/components/feed/feed-controls';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export default function MainContent() {
-  const {
-    feeds,
-    items,
-    isLoading,
-    error,
-    addFeed,
-    removeFeed,
-    refreshFeeds,
-  } = useFeeds();
+interface MainContentProps {
+  items: FeedItem[];
+  isLoading: boolean;
+  error: string | null;
+  onRefresh: () => void;
+  feeds: Feed[];
+  selectedFeedUrl: string | null;
+}
+
+export default function MainContent({
+  items,
+  isLoading,
+  error,
+  onRefresh,
+  feeds,
+  selectedFeedUrl,
+}: MainContentProps) {
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [userPreferences, setUserPreferences] = useState('');
 
@@ -32,24 +38,39 @@ export default function MainContent() {
     localStorage.setItem('userSummaryPreferences', prefs);
   };
 
+  const filteredItems = useMemo(() => {
+    if (!selectedFeedUrl) {
+      return items;
+    }
+    return items.filter((item) => item.feedUrl === selectedFeedUrl);
+  }, [items, selectedFeedUrl]);
+
   const sortedItems = useMemo(() => {
-    return [...items].sort((a, b) => {
+    return [...filteredItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
       return sortOption === 'newest' ? dateB - dateA : dateA - dateB;
     });
-  }, [items, sortOption]);
+  }, [filteredItems, sortOption]);
+  
+  const currentFeedTitle = useMemo(() => {
+    if (!selectedFeedUrl) return "All Feeds";
+    return feeds.find(f => f.url === selectedFeedUrl)?.title || "Feed";
+  }, [feeds, selectedFeedUrl]);
+
 
   return (
     <div className="space-y-6">
       <FeedControls
         sortOption={sortOption}
         onSortChange={setSortOption}
-        onRefresh={refreshFeeds}
+        onRefresh={onRefresh}
         isLoading={isLoading}
         userPreferences={userPreferences}
         onUserPreferencesChange={handleSetUserPreferences}
       />
+
+      <h2 className="text-2xl font-semibold tracking-tight">{currentFeedTitle}</h2>
 
       {error && (
         <div
@@ -77,10 +98,10 @@ export default function MainContent() {
         </div>
       )}
 
-      {!isLoading && items.length === 0 && feeds.length > 0 && (
-        <div className="text-center py-16 text-muted-foreground">
-          <p>No articles or podcasts found in your feeds.</p>
-          <p className="text-sm">Try refreshing or checking the feed URLs.</p>
+      {!isLoading && sortedItems.length === 0 && feeds.length > 0 && (
+         <div className="text-center py-16 text-muted-foreground">
+          <p>No articles or podcasts found in {currentFeedTitle}.</p>
+          <p className="text-sm">Try refreshing or checking the feed URL.</p>
         </div>
       )}
       

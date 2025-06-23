@@ -1,0 +1,79 @@
+'use client';
+
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import type { Feed } from '@/lib/types';
+import { Library, Trash2 } from 'lucide-react';
+
+interface FeedListProps {
+  feeds: Feed[];
+  selectedFeedUrl: string | null;
+  onSelectFeed: (url: string | null) => void;
+  onRemoveFeed: (url: string) => void;
+  onClose: () => void;
+}
+
+export default function FeedList({
+  feeds,
+  selectedFeedUrl,
+  onSelectFeed,
+  onRemoveFeed,
+  onClose,
+}: FeedListProps) {
+  const handleSelect = (url: string | null) => {
+    onSelectFeed(url);
+    onClose();
+  };
+
+  const handleRemove = (e: React.MouseEvent, url: string) => {
+    e.stopPropagation();
+    onRemoveFeed(url);
+  };
+
+  return (
+    <div className="flex flex-col h-full pt-4">
+      <div className="px-4">
+        <Button
+          variant={selectedFeedUrl === null ? 'secondary' : 'ghost'}
+          className="w-full justify-start text-base px-2 py-3"
+          onClick={() => handleSelect(null)}
+        >
+          <Library className="mr-3 h-5 w-5" />
+          All Feeds
+        </Button>
+      </div>
+      <Separator className="my-4" />
+      <ScrollArea className="flex-1">
+        <div className="px-4 space-y-1">
+          {feeds.length > 0 ? (
+            feeds.map((feed) => (
+              <div key={feed.url} className="flex items-center group">
+                <Button
+                  variant={selectedFeedUrl === feed.url ? 'secondary' : 'ghost'}
+                  className="w-full justify-start truncate h-auto py-2 px-2 text-left"
+                  onClick={() => handleSelect(feed.url)}
+                >
+                  <span className="flex-1">{feed.title || feed.url}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="flex-shrink-0 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={(e) => handleRemove(e, feed.url)}
+                  aria-label={`Remove ${feed.title || feed.url}`}
+                >
+                  <Trash2 className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-muted-foreground text-center px-4 py-8">
+              No feeds added yet.
+            </p>
+          )}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}

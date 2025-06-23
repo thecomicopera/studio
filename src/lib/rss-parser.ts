@@ -13,21 +13,20 @@ function getElementAttribute(element: Element, tagName: string, attribute: strin
 
 export function parseRSS(
   xmlString: string,
-  feedUrl: string,
-  feedCategory: string
-): FeedItem[] {
+  feedInfo: { url: string; category: string }
+): { title: string; items: FeedItem[] } {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlString, 'application/xml');
   const errorNode = doc.querySelector('parsererror');
   if (errorNode) {
-    console.error('Error parsing XML for feed:', feedUrl, errorNode.textContent);
-    throw new Error(`Failed to parse XML for ${feedUrl}`);
+    console.error('Error parsing XML for feed:', feedInfo.url, errorNode.textContent);
+    throw new Error(`Failed to parse XML for ${feedInfo.url}`);
   }
 
-  const feedTitle = getElementText(doc, 'channel > title') || getElementText(doc, 'feed > title');
+  const feedTitle = getElementText(doc, 'channel > title') || getElementText(doc, 'feed > title') || 'Untitled Feed';
   const entries = Array.from(doc.querySelectorAll('item, entry'));
 
-  return entries.map((entry) => {
+  const items = entries.map((entry): FeedItem => {
     const title = getElementText(entry, 'title');
     
     let link = getElementText(entry, 'link');
@@ -50,8 +49,8 @@ export function parseRSS(
 
     return {
       feedTitle,
-      feedUrl,
-      feedCategory,
+      feedUrl: feedInfo.url,
+      feedCategory: feedInfo.category,
       title,
       link,
       description: descriptionContent,
@@ -59,4 +58,6 @@ export function parseRSS(
       enclosure,
     };
   });
+
+  return { title: feedTitle, items };
 }
