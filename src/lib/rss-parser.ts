@@ -41,6 +41,7 @@ export function parseRSS(
 
     const itunesImageNode = entry.querySelector('itunes\\:image');
     const mediaThumbnailNode = entry.querySelector('media\\:thumbnail');
+    const imageUrlFromImageTag = getElementText(entry, 'image > url');
     
     let imageFromDescription: string | null = null;
     if (typeof window !== 'undefined' && descriptionContent) {
@@ -53,6 +54,7 @@ export function parseRSS(
     const thumbnailUrl =
       itunesImageNode?.getAttribute('href') ||
       mediaThumbnailNode?.getAttribute('url') ||
+      imageUrlFromImageTag ||
       imageFromDescription;
 
     const enclosureNode = entry.querySelector('enclosure');
