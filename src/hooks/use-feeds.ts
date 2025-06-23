@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
 
-const CORS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
+const CORS_PROXY_URL = 'https://corsproxy.io/?';
 
 export function useFeeds() {
   const [feeds, setFeeds] = useState<Feed[]>(() => {
