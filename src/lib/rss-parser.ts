@@ -24,6 +24,11 @@ export function parseRSS(
   }
 
   const feedTitle = getElementText(doc, 'channel > title') || getElementText(doc, 'feed > title') || 'Untitled Feed';
+  
+  const channelItunesImage = doc.querySelector('channel > itunes\\:image')?.getAttribute('href');
+  const channelImage = getElementText(doc, 'channel > image > url');
+  const channelFallbackImage = channelItunesImage || channelImage;
+
   const entries = Array.from(doc.querySelectorAll('item, entry'));
 
   const items = entries.map((entry): FeedItem => {
@@ -51,11 +56,13 @@ export function parseRSS(
         imageFromDescription = imgTag?.getAttribute('src') || null;
     }
 
-    const thumbnailUrl =
+    const itemThumbnailUrl =
       itunesImageNode?.getAttribute('href') ||
       mediaThumbnailNode?.getAttribute('url') ||
       imageUrlFromImageTag ||
       imageFromDescription;
+
+    const thumbnailUrl = itemThumbnailUrl || channelFallbackImage;
 
     const enclosureNode = entry.querySelector('enclosure');
     const enclosure = enclosureNode
