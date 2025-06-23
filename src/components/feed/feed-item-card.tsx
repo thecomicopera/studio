@@ -1,0 +1,115 @@
+'use client';
+import { useState } from 'react';
+import { formatDistanceToNow } from 'date-fns';
+import { BrainCircuit, Loader2, ExternalLink } from 'lucide-react';
+import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
+import type { FeedItem } from '@/lib/types';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import AudioPlayer from './audio-player';
+
+interface FeedItemCardProps {
+  item: FeedItem;
+  userPreferences: string;
+}
+
+export default function FeedItemCard({ item, userPreferences }: FeedItemCardProps) {
+  const [summary, setSummary] = useState<string | null>(null);
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const { toast } = useToast();
+
+  const handleSummarize = async () => {
+    setIsSummarizing(true);
+    setSummary(null);
+    try {
+      const result = await summarizeFeedItem({
+        title: item.title,
+        description: item.description,
+        userPreferences,
+      });
+      setSummary(result.summary);
+    } catch (error) {
+      console.error('Error summarizing feed item:', error);
+      toast({
+        variant: 'destructive',
+        title: 'AI Summary Failed',
+        description:
+          'Could not generate a summary. Please try again later.',
+      });
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
+  const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
+
+  return (
+    <Card className="flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+      <CardHeader>
+        <div className='flex justify-between items-start gap-2'>
+        <CardTitle className="text-lg leading-tight">
+          <a
+            href={item.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-primary transition-colors"
+          >
+            {item.title}
+          </a>
+        </CardTitle>
+          <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab">
+            <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
+          </a>
+        </div>
+        <CardDescription className="text-xs text-muted-foreground pt-1">
+          <span>{item.feedTitle}</span>
+          <span className="mx-1.5">&middot;</span>
+          <span>
+            {item.pubDate
+              ? formatDistanceToNow(new Date(item.pubDate), {
+                  addSuffix: true,
+                })
+              : 'Date unknown'}
+          </span>
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex-grow">
+        {summary ? (
+          <p className="text-sm text-foreground/90 italic p-3 bg-primary/10 rounded-md border-l-2 border-primary">
+            {summary}
+          </p>
+        ) : isSummarizing ? (
+          <div className="flex items-center justify-center p-4">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          </div>
+        ) : (
+          <p
+            className="text-sm text-muted-foreground line-clamp-4"
+            dangerouslySetInnerHTML={{ __html: item.description }}
+          />
+        )}
+        {isPodcast && <AudioPlayer item={item} />}
+      </CardContent>
+      <CardFooter className="flex-col items-start gap-3">
+        {isPodcast && <Badge variant="secondary">Podcast</Badge>}
+        <Button variant="outline" size="sm" onClick={handleSummarize} disabled={isSummarizing}>
+          {isSummarizing ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <BrainCircuit className="mr-2 h-4 w-4" />
+          )}
+          {summary ? 'Summarize Again' : 'AI Summary'}
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}

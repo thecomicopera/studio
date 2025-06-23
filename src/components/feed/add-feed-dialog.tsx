@@ -1,0 +1,91 @@
+'use client';
+
+import { useState } from 'react';
+import { Plus, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useFeeds } from '@/hooks/use-feeds';
+import { useToast } from '@/hooks/use-toast';
+
+export default function AddFeedDialog() {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { addFeed } = useFeeds();
+  const { toast } = useToast();
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!url) return;
+    setIsLoading(true);
+    try {
+      await addFeed({ url, category: 'default' });
+      toast({
+        title: 'Feed Added',
+        description: 'Successfully added the new feed.',
+      });
+      setUrl('');
+      setOpen(false);
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to add feed',
+        description: error.message || 'Please check the URL and try again.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <Plus className="-ml-1 mr-2 h-5 w-5" />
+          Add Feed
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>Add a new feed</DialogTitle>
+            <DialogDescription>
+              Enter the URL of an RSS or Atom feed to subscribe.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="feed-url" className="text-right">
+                URL
+              </Label>
+              <Input
+                id="feed-url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://example.com/rss.xml"
+                className="col-span-3"
+                required
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isLoading ? 'Adding...' : 'Add Feed'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
