@@ -115,7 +115,7 @@ export default function MainContent({
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {sortedItems.map((item) => (
-          <FeedItemCard key={item.link} item={item} userPreferences={userPreferences} />
+          <FeedItemCard key={item.guid || `${item.feedUrl}-${item.link}`} item={item} userPreferences={userPreferences} />
         ))}
       </div>
     </div>

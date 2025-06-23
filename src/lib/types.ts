@@ -5,6 +5,7 @@ export interface Feed {
 }
 
 export interface FeedItem {
+  guid: string;
   feedTitle: string;
   feedUrl: string;
   feedCategory: string;

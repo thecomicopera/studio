@@ -27,6 +27,7 @@ export function parseRSS(
   const entries = Array.from(doc.querySelectorAll('item, entry'));
 
   const items = entries.map((entry): FeedItem => {
+    const guid = getElementText(entry, 'guid') || getElementText(entry, 'id');
     const title = getElementText(entry, 'title');
     
     let link = getElementText(entry, 'link');
@@ -48,6 +49,7 @@ export function parseRSS(
       : null;
 
     return {
+      guid,
       feedTitle,
       feedUrl: feedInfo.url,
       feedCategory: feedInfo.category,
