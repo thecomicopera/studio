@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
 
-const CORS_PROXY_URL = 'https://cors-anywhere.herokuapp.com/';
+const CORS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
 
 const defaultFeeds: Feed[] = [
     { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
