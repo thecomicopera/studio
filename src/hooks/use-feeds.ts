@@ -53,6 +53,12 @@ export function useFeeds() {
   );
 
   const refreshFeeds = useCallback(async () => {
+    if (feeds.length === 0) {
+      setItems([]);
+      setError(null);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     setError(null);
 
@@ -62,8 +68,9 @@ export function useFeeds() {
 
     const successfulFeeds = new Map<string, { title: string; items: FeedItem[] }>();
     const failedFeedUrls = new Set<string>();
-    const updatedFeeds = [...feeds];
+    const updatedFeeds = feeds.map(f => ({...f}));
     let hasError = false;
+    let anyFeedTitleChanged = false;
 
     results.forEach((result, index) => {
       const feedUrl = feeds[index].url;
@@ -71,7 +78,8 @@ export function useFeeds() {
         const { title, items } = result.value;
         successfulFeeds.set(feedUrl, { title, items });
         if (updatedFeeds[index].title !== title) {
-          updatedFeeds[index] = { ...updatedFeeds[index], title };
+          updatedFeeds[index].title = title;
+          anyFeedTitleChanged = true;
         }
       } else {
         console.error(
@@ -89,7 +97,9 @@ export function useFeeds() {
       );
     }
     
-    saveFeeds(updatedFeeds);
+    if (anyFeedTitleChanged) {
+        saveFeeds(updatedFeeds);
+    }
 
     setItems(currentItems => {
         const newItemsFromSuccess = Array.from(successfulFeeds.values()).flatMap(result => result.items);
@@ -102,34 +112,26 @@ export function useFeeds() {
   }, [feeds, fetchAndParseFeed, saveFeeds]);
 
   useEffect(() => {
-    if (feeds.length > 0) {
-      refreshFeeds();
-    } else {
-      setIsLoading(false);
-    }
+    refreshFeeds();
+    // Eslint-disable-next-line explanation:
+    // We want this effect to run ONLY when `feeds` changes, which is the source of truth for our feed list.
+    // `refreshFeeds` is a useCallback that depends on `feeds`, so including it would be redundant and lead to complex dependency chains.
+    // This approach ensures that adding or removing a feed triggers a refresh cycle correctly.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [feeds]);
 
   const addFeed = async (newFeedData: { url: string; category?: string }) => {
     if (feeds.some((f) => f.url === newFeedData.url)) {
       throw new Error('This feed URL has already been added.');
     }
 
-    const category = newFeedData.category || 'default';
-    const { title: feedTitle, items: newItems } = await fetchAndParseFeed({
-      url: newFeedData.url,
-      category,
-    });
-
     const newFeed: Feed = {
       url: newFeedData.url,
-      title: feedTitle,
-      category,
+      title: 'Loading feed...', // Placeholder title
+      category: newFeedData.category || 'default',
     };
 
-    const newFeeds = [...feeds, newFeed];
-    saveFeeds(newFeeds);
-    setItems((currentItems) => [...newItems, ...currentItems]);
+    saveFeeds([...feeds, newFeed]);
   };
 
   const removeFeed = (url: string) => {
