@@ -3,7 +3,13 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
 
-const CORS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
+const CORS_PROXY_URL = 'https://cors-anywhere.herokuapp.com/';
+
+const defaultFeeds: Feed[] = [
+    { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
+    { url: 'https://www.theverge.com/rss/index.xml', title: 'The Verge', category: 'Technology' },
+    { url: 'http://feeds.feedburner.com/dancarlin/history?format=xml', title: 'Dan Carlin\'s Hardcore History', category: 'Podcast' },
+];
 
 export function useFeeds() {
   const [feeds, setFeeds] = useState<Feed[]>(() => {
@@ -12,10 +18,21 @@ export function useFeeds() {
     }
     try {
       const savedFeeds = localStorage.getItem('rss_feeds');
-      return savedFeeds ? JSON.parse(savedFeeds) : [];
+      if (savedFeeds) {
+        const parsedFeeds = JSON.parse(savedFeeds);
+        // Only use saved feeds if the array is not empty
+        if (parsedFeeds.length > 0) {
+            return parsedFeeds;
+        }
+      }
+      // If no saved feeds or they are empty, set and return defaults
+      localStorage.setItem('rss_feeds', JSON.stringify(defaultFeeds));
+      return defaultFeeds;
     } catch (error) {
-      console.error('Failed to parse feeds from localStorage', error);
-      return [];
+      console.error('Failed to initialize feeds from localStorage', error);
+      // Fallback to defaults on error
+      localStorage.setItem('rss_feeds', JSON.stringify(defaultFeeds));
+      return defaultFeeds;
     }
   });
   const [items, setItems] = useState<FeedItem[]>([]);
