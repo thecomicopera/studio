@@ -30,6 +30,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -45,6 +46,7 @@ export default function AuthPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('signin');
+  const { isFirebaseConfigured } = useAuth();
 
   const form = useForm<AuthFormValues>({
     resolver: zodResolver(formSchema),
@@ -55,6 +57,15 @@ export default function AuthPage() {
   });
 
   const handleSubmit = async (values: AuthFormValues) => {
+    if (!isFirebaseConfigured || !auth) {
+      toast({
+        variant: 'destructive',
+        title: 'Configuration Error',
+        description: 'Firebase is not configured. Authentication is disabled.',
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
       if (activeTab === 'signin') {
@@ -73,13 +84,34 @@ export default function AuthPage() {
         title: 'Authentication Failed',
         description: error.message,
       });
+    } finally {
       setIsLoading(false);
     }
   };
 
+  if (!isFirebaseConfigured) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-sm">
+          <CardHeader className="text-center">
+            <CardTitle>Configuration Error</CardTitle>
+            <CardDescription>
+              Firebase is not configured. Please add your project credentials to
+              your environment variables to enable authentication.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Tabs defaultValue="signin" className="w-full max-w-sm" onValueChange={setActiveTab}>
+      <Tabs
+        defaultValue="signin"
+        className="w-full max-w-sm"
+        onValueChange={setActiveTab}
+      >
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="signin">Sign In</TabsTrigger>
           <TabsTrigger value="signup">Sign Up</TabsTrigger>
