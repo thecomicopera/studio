@@ -2,8 +2,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
+import { useAuth } from '@/context/auth-context';
+import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds } from '@/lib/firestore';
 
-const CORS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
+const CORS_PROXY_URL = 'https://corsproxy.io/?url=';
 
 const defaultFeeds: Feed[] = [
     { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
@@ -12,41 +14,11 @@ const defaultFeeds: Feed[] = [
 ];
 
 export function useFeeds() {
-  const [feeds, setFeeds] = useState<Feed[]>(() => {
-    if (typeof window === 'undefined') {
-      return [];
-    }
-    try {
-      const savedFeeds = localStorage.getItem('rss_feeds');
-      if (savedFeeds) {
-        const parsedFeeds = JSON.parse(savedFeeds);
-        // Only use saved feeds if the array is not empty
-        if (parsedFeeds.length > 0) {
-            return parsedFeeds;
-        }
-      }
-      // If no saved feeds or they are empty, set and return defaults
-      localStorage.setItem('rss_feeds', JSON.stringify(defaultFeeds));
-      return defaultFeeds;
-    } catch (error) {
-      console.error('Failed to initialize feeds from localStorage', error);
-      // Fallback to defaults on error
-      localStorage.setItem('rss_feeds', JSON.stringify(defaultFeeds));
-      return defaultFeeds;
-    }
-  });
+  const { user } = useAuth();
+  const [feeds, setFeeds] = useState<Feed[]>([]);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const saveFeeds = useCallback((newFeeds: Feed[]) => {
-    setFeeds(newFeeds);
-    try {
-      localStorage.setItem('rss_feeds', JSON.stringify(newFeeds));
-    } catch (e) {
-      console.error('Failed to save feeds to localStorage', e);
-    }
-  }, []);
 
   const fetchAndParseFeed = useCallback(
     async (
@@ -69,8 +41,8 @@ export function useFeeds() {
     []
   );
 
-  const refreshFeeds = useCallback(async () => {
-    if (feeds.length === 0) {
+  const refreshFeeds = useCallback(async (currentFeeds: Feed[]) => {
+    if (currentFeeds.length === 0) {
       setItems([]);
       setError(null);
       setIsLoading(false);
@@ -80,17 +52,16 @@ export function useFeeds() {
     setError(null);
 
     const results = await Promise.allSettled(
-      feeds.map((feed) => fetchAndParseFeed(feed))
+      currentFeeds.map((feed) => fetchAndParseFeed(feed))
     );
 
     const successfulFeeds = new Map<string, { title: string; items: FeedItem[] }>();
     const failedFeedUrls = new Set<string>();
-    const updatedFeeds = feeds.map(f => ({...f}));
-    let hasError = false;
+    const updatedFeeds = currentFeeds.map(f => ({...f}));
     let anyFeedTitleChanged = false;
 
     results.forEach((result, index) => {
-      const feedUrl = feeds[index].url;
+      const feedUrl = currentFeeds[index].url;
       if (result.status === 'fulfilled') {
         const { title, items } = result.value;
         successfulFeeds.set(feedUrl, { title, items });
@@ -104,18 +75,15 @@ export function useFeeds() {
           result.reason
         );
         failedFeedUrls.add(feedUrl);
-        hasError = true;
+        setError(
+          'Some feeds could not be refreshed. Content may be outdated.'
+        );
       }
     });
-
-    if (hasError) {
-      setError(
-        'Some feeds could not be refreshed. Their content may be outdated. Please check the URLs or try again later.'
-      );
-    }
     
-    if (anyFeedTitleChanged) {
-        saveFeeds(updatedFeeds);
+    if (anyFeedTitleChanged && user) {
+        await updateUserFeeds(user.uid, updatedFeeds);
+        setFeeds(updatedFeeds);
     }
 
     setItems(currentItems => {
@@ -126,18 +94,36 @@ export function useFeeds() {
     });
     
     setIsLoading(false);
-  }, [feeds, fetchAndParseFeed, saveFeeds]);
+  }, [fetchAndParseFeed, user]);
 
   useEffect(() => {
-    refreshFeeds();
-    // Eslint-disable-next-line explanation:
-    // We want this effect to run ONLY when `feeds` changes, which is the source of truth for our feed list.
-    // `refreshFeeds` is a useCallback that depends on `feeds`, so including it would be redundant and lead to complex dependency chains.
-    // This approach ensures that adding or removing a feed triggers a refresh cycle correctly.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feeds]);
+    async function loadFeeds() {
+      setIsLoading(true);
+      if (user) {
+        const userFeeds = await getUserFeeds(user.uid);
+        if(userFeeds.length === 0) {
+            // First time user, give them defaults
+            await updateUserFeeds(user.uid, defaultFeeds);
+            setFeeds(defaultFeeds);
+            refreshFeeds(defaultFeeds);
+        } else {
+            setFeeds(userFeeds);
+            refreshFeeds(userFeeds);
+        }
+      } else {
+        // Not logged in, use default feeds without saving
+        setFeeds(defaultFeeds);
+        refreshFeeds(defaultFeeds);
+      }
+    }
+    loadFeeds();
+  }, [user, refreshFeeds]);
+
 
   const addFeed = async (newFeedData: { url: string; category?: string }) => {
+    if (!user) {
+      throw new Error('You must be signed in to add feeds.');
+    }
     if (feeds.some((f) => f.url === newFeedData.url)) {
       throw new Error('This feed URL has already been added.');
     }
@@ -147,17 +133,24 @@ export function useFeeds() {
       title: 'Loading feed...', // Placeholder title
       category: newFeedData.category || 'default',
     };
-
-    saveFeeds([...feeds, newFeed]);
+    
+    await addFeedForUser(user.uid, newFeed);
+    const newFeedList = [...feeds, newFeed];
+    setFeeds(newFeedList);
+    await refreshFeeds(newFeedList);
   };
 
-  const removeFeed = (url: string) => {
+  const removeFeed = async (url: string) => {
+    if (!user) {
+        throw new Error('You must be signed in to remove feeds.');
+    }
+    await removeFeedForUser(user.uid, url);
     const newFeeds = feeds.filter((f) => f.url !== url);
-    saveFeeds(newFeeds);
+    setFeeds(newFeeds);
     setItems((currentItems) =>
       currentItems.filter((item) => item.feedUrl !== url)
     );
   };
 
-  return { feeds, items, isLoading, error, addFeed, removeFeed, refreshFeeds };
+  return { feeds, items, isLoading, error, addFeed, removeFeed, refreshFeeds: () => refreshFeeds(feeds) };
 }
