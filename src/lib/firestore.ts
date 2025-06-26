@@ -10,11 +10,10 @@ import {
 import { db } from './firebase';
 import type { Feed } from './types';
 
-const usersCollection = collection(db, 'users');
-
 // Gets the document for a user, creating it if it doesn't exist.
 async function getUserDoc(userId: string) {
-  const userDocRef = doc(usersCollection, userId);
+  // This internal function assumes the db check has been performed by its caller.
+  const userDocRef = doc(collection(db!, 'users'), userId);
   const userDocSnap = await getDoc(userDocRef);
 
   if (!userDocSnap.exists()) {
@@ -27,6 +26,9 @@ async function getUserDoc(userId: string) {
 
 
 export async function getUserFeeds(userId: string): Promise<Feed[]> {
+  // If db is not configured, there can be no user feeds from firestore.
+  if (!db) return []; 
+  
   try {
     const userDoc = await getUserDoc(userId);
     const userData = userDoc.data();
@@ -39,18 +41,27 @@ export async function getUserFeeds(userId: string): Promise<Feed[]> {
 }
 
 export async function addFeedForUser(userId: string, newFeed: Feed): Promise<void> {
-  const userDocRef = doc(usersCollection, userId);
+  if (!db) {
+    throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
+  }
+  const userDocRef = doc(collection(db, 'users'), userId);
+  // getUserDoc will create the doc if it doesn't exist.
+  // To be safe, we can ensure the doc exists before updating.
+  await getUserDoc(userId);
   await updateDoc(userDocRef, {
     feeds: arrayUnion(newFeed),
   });
 }
 
 export async function removeFeedForUser(userId: string, feedUrl: string): Promise<void> {
-  const userDocRef = doc(usersCollection, userId);
+  if (!db) {
+    throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
+  }
   const userFeeds = await getUserFeeds(userId);
   const feedToRemove = userFeeds.find(feed => feed.url === feedUrl);
 
   if (feedToRemove) {
+    const userDocRef = doc(collection(db, 'users'), userId);
     await updateDoc(userDocRef, {
       feeds: arrayRemove(feedToRemove),
     });
@@ -59,6 +70,9 @@ export async function removeFeedForUser(userId: string, feedUrl: string): Promis
 
 // This function can be used to update titles, etc.
 export async function updateUserFeeds(userId: string, feeds: Feed[]): Promise<void> {
-    const userDocRef = doc(usersCollection, userId);
+    if (!db) {
+      throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
+    }
+    const userDocRef = doc(collection(db, 'users'), userId);
     await setDoc(userDocRef, { feeds }, { merge: true });
 }
