@@ -5,7 +5,7 @@ import { parseRSS } from '@/lib/rss-parser';
 import { useAuth } from '@/context/auth-context';
 import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds } from '@/lib/firestore';
 
-const CORS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
+const CORS_PROXY_URL = 'https://corsproxy.io/?';
 
 const defaultFeeds: Feed[] = [
     { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
