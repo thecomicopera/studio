@@ -26,14 +26,17 @@ interface HeaderProps {
   onRemoveFeed: (url: string) => void;
   selectedFeedUrl: string | null;
   onSelectFeed: (url: string | null) => void;
+  onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
 }
 
-export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectFeed }: HeaderProps) {
+export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectFeed, onAddFeed }: HeaderProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { user, isLoading } = useAuth();
 
   const handleSignOut = async () => {
-    await signOut(auth);
+    if (auth) {
+      await signOut(auth);
+    }
   };
 
   return (
@@ -65,7 +68,7 @@ export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectF
         </Sheet>
         
         <div className="flex items-center gap-4">
-          {user && <AddFeedDialog />}
+          {user && <AddFeedDialog onAddFeed={onAddFeed} />}
           {isLoading ? (
             <Loader2 className="h-6 w-6 animate-spin" />
           ) : user ? (

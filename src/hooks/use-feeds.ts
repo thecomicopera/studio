@@ -5,7 +5,7 @@ import { parseRSS } from '@/lib/rss-parser';
 import { useAuth } from '@/context/auth-context';
 import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds } from '@/lib/firestore';
 
-const CORS_PROXY_URL = 'https://corsproxy.io/?url=';
+const CORS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
 
 const defaultFeeds: Feed[] = [
     { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
@@ -120,7 +120,7 @@ export function useFeeds() {
   }, [user, refreshFeeds]);
 
 
-  const addFeed = async (newFeedData: { url: string; category?: string }) => {
+  const addFeed = async (newFeedData: { url: string; category?: string }): Promise<string> => {
     if (!user) {
       throw new Error('You must be signed in to add feeds.');
     }
@@ -138,6 +138,7 @@ export function useFeeds() {
     const newFeedList = [...feeds, newFeed];
     setFeeds(newFeedList);
     await refreshFeeds(newFeedList);
+    return newFeed.url;
   };
 
   const removeFeed = async (url: string) => {

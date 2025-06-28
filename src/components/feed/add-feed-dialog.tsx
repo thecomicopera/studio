@@ -14,14 +14,16 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useFeeds } from '@/hooks/use-feeds';
 import { useToast } from '@/hooks/use-toast';
 
-export default function AddFeedDialog() {
+interface AddFeedDialogProps {
+  onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
+}
+
+export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { addFeed } = useFeeds();
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -29,7 +31,7 @@ export default function AddFeedDialog() {
     if (!url) return;
     setIsLoading(true);
     try {
-      await addFeed({ url, category: 'default' });
+      await onAddFeed({ url, category: 'default' });
       toast({
         title: 'Feed Added',
         description: 'Successfully added the new feed.',
