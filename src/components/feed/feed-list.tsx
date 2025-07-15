@@ -59,7 +59,7 @@ export default function FeedList({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="flex-shrink-0 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="flex-shrink-0 h-8 w-8"
                   onClick={(e) => handleRemove(e, feed.url)}
                   aria-label={`Remove ${feed.title || feed.url}`}
                 >
