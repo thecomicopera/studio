@@ -2,9 +2,10 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, ExternalLink, BookOpen } from 'lucide-react';
+import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
+import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
 import type { FeedItem } from '@/lib/types';
 import {
   Card,
@@ -19,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
 import ArticleReaderDialog from './article-reader-dialog';
+import ArticleAudioPlayer from './article-audio-player';
 
 
 interface FeedItemCardProps {
@@ -32,6 +34,8 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
   const [isReading, setIsReading] = useState(false);
   const [articleContent, setArticleContent] = useState<string | null>(null);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
+  const [isGeneratingSpeech, setIsGeneratingSpeech] = useState(false);
+  const [articleAudioDataUri, setArticleAudioDataUri] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleSummarize = async () => {
@@ -60,6 +64,10 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
   const handleReadArticle = async () => {
     setIsReading(true);
     try {
+      if (articleContent) {
+        setIsReaderOpen(true);
+        return;
+      }
       const result = await extractArticleContent({ url: item.link });
       setArticleContent(result.content);
       setIsReaderOpen(true);
@@ -74,6 +82,34 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
       setIsReading(false);
     }
   };
+
+  const handleListenToArticle = async () => {
+    setIsGeneratingSpeech(true);
+    setArticleAudioDataUri(null);
+    try {
+      // Step 1: Get article content if we haven't already.
+      let contentToSpeak = articleContent;
+      if (!contentToSpeak) {
+        const extractResult = await extractArticleContent({ url: item.link });
+        setArticleContent(extractResult.content); // Save for reader view
+        contentToSpeak = extractResult.content;
+      }
+      
+      // Step 2: Convert the extracted text to speech.
+      const ttsResult = await convertTextToSpeech({ text: contentToSpeak });
+      setArticleAudioDataUri(ttsResult.audioDataUri);
+
+    } catch (error) {
+      console.error('Error generating audio for article:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Failed to Generate Audio',
+        description: 'Could not generate audio for this article. Please try again later.',
+      });
+    } finally {
+      setIsGeneratingSpeech(false);
+    }
+  }
 
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
@@ -142,10 +178,11 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
           </div>
         </div>
         {isPodcast && <AudioPlayer item={item} />}
+        {articleAudioDataUri && <ArticleAudioPlayer audioDataUri={articleAudioDataUri} />}
       </CardContent>
       <CardFooter className="flex-col items-start gap-3">
         {isPodcast && <Badge variant="secondary">Podcast</Badge>}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleSummarize} disabled={isSummarizing}>
               {isSummarizing ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -161,7 +198,17 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
                     ) : (
                         <BookOpen className="mr-2 h-4 w-4" />
                     )}
-                    Read Full Article
+                    Read
+                </Button>
+            )}
+            {isArticle && (
+                <Button variant="outline" size="sm" onClick={handleListenToArticle} disabled={isGeneratingSpeech}>
+                    {isGeneratingSpeech ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <Mic className="mr-2 h-4 w-4" />
+                    )}
+                    Listen
                 </Button>
             )}
         </div>
