@@ -14,13 +14,13 @@ const CORS_PROXY_URL = 'https://corsproxy.io/?';
 const ExtractArticleContentInputSchema = z.object({
   url: z.string().url().describe('The URL of the article to read.'),
 });
-export type ExtractArticleContentInput = z.infer<typeof ExtractArticleContentInputSchema>;
+type ExtractArticleContentInput = z.infer<typeof ExtractArticleContentInputSchema>;
 
 
 const ExtractArticleContentOutputSchema = z.object({
   content: z.string().describe('The extracted main content of the article, formatted as clean HTML.'),
 });
-export type ExtractArticleContentOutput = z.infer<typeof ExtractArticleContentOutputSchema>;
+type ExtractArticleContentOutput = z.infer<typeof ExtractArticleContentOutputSchema>;
 
 
 export async function extractArticleContent(input: ExtractArticleContentInput): Promise<ExtractArticleContentOutput> {

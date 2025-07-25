@@ -15,13 +15,13 @@ const SummarizeFeedItemInputSchema = z.object({
   userPreferences: z.string().optional().describe('The user\u2019s content preferences.'),
 });
 
-export type SummarizeFeedItemInput = z.infer<typeof SummarizeFeedItemInputSchema>;
+type SummarizeFeedItemInput = z.infer<typeof SummarizeFeedItemInputSchema>;
 
 const SummarizeFeedItemOutputSchema = z.object({
   summary: z.string().describe('A concise summary of the feed item.'),
 });
 
-export type SummarizeFeedItemOutput = z.infer<typeof SummarizeFeedItemOutputSchema>;
+type SummarizeFeedItemOutput = z.infer<typeof SummarizeFeedItemOutputSchema>;
 
 export async function summarizeFeedItem(input: SummarizeFeedItemInput): Promise<SummarizeFeedItemOutput> {
   return summarizeFeedItemFlow(input);
