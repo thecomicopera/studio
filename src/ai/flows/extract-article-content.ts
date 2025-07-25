@@ -9,6 +9,8 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
+const CORS_PROXY_URL = 'https://corsproxy.io/?';
+
 const ExtractArticleContentInputSchema = z.object({
   url: z.string().url().describe('The URL of the article to read.'),
 });
@@ -33,11 +35,12 @@ const extractArticleContentFlow = ai.defineFlow(
     outputSchema: ExtractArticleContentOutputSchema,
   },
   async (input) => {
-    console.log(`Attempting to extract content from ${input.url}`);
+    const proxiedUrl = `${CORS_PROXY_URL}${encodeURIComponent(input.url)}`;
+    console.log(`Attempting to extract content from proxied URL: ${proxiedUrl}`);
     
     // Use a simple fetch to get the HTML content of the page.
-    // Note: This runs on the server, so no CORS issues.
-    const response = await fetch(input.url);
+    // Note: This runs on the server, but we use a proxy to avoid bot detection.
+    const response = await fetch(proxiedUrl);
     if (!response.ok) {
         throw new Error(`Failed to fetch URL: ${response.statusText}`);
     }
