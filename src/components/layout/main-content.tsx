@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import type { Feed, FeedItem, SortOption } from '@/lib/types';
+import type { Feed, FeedItem, SortOption, TtsVoice } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
 import FeedControls from '@/components/feed/feed-controls';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,12 +30,17 @@ export default function MainContent({
 }: MainContentProps) {
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [userPreferences, setUserPreferences] = useState('');
+  const [ttsVoice, setTtsVoice] = useState<TtsVoice>('Algenib');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
 
   useEffect(() => {
     const savedPrefs = localStorage.getItem('userSummaryPreferences');
     if (savedPrefs) {
       setUserPreferences(savedPrefs);
+    }
+    const savedVoice = localStorage.getItem('userTtsVoice');
+    if (savedVoice) {
+        setTtsVoice(savedVoice as TtsVoice);
     }
   }, []);
 
@@ -48,6 +53,11 @@ export default function MainContent({
     setUserPreferences(prefs);
     localStorage.setItem('userSummaryPreferences', prefs);
   };
+  
+  const handleTtsVoiceChange = (voice: TtsVoice) => {
+    setTtsVoice(voice);
+    localStorage.setItem('userTtsVoice', voice);
+  }
 
   const filteredItems = useMemo(() => {
     if (!selectedFeedUrl) {
@@ -88,6 +98,8 @@ export default function MainContent({
         isLoading={isLoading}
         userPreferences={userPreferences}
         onUserPreferencesChange={handleSetUserPreferences}
+        ttsVoice={ttsVoice}
+        onTtsVoiceChange={handleTtsVoiceChange}
       />
 
       <h2 className="text-2xl font-semibold tracking-tight">
@@ -143,6 +155,7 @@ export default function MainContent({
             key={item.guid || `${item.feedUrl}-${item.link}`}
             item={item}
             userPreferences={userPreferences}
+            ttsVoice={ttsVoice}
           />
         ))}
       </div>

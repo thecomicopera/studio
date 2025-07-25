@@ -12,19 +12,20 @@ import { z } from 'genkit';
 import wav from 'wav';
 import { googleAI } from '@genkit-ai/googleai';
 
-const TextToSpeechInputSchema = z.object({
+export const TextToSpeechInputSchema = z.object({
   text: z.string().describe('The text to convert to speech.'),
+  voice: z.string().optional().describe('The prebuilt voice to use for generation. Defaults to Algenib.'),
 });
-type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
+export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
-const TextToSpeechOutputSchema = z.object({
+export const TextToSpeechOutputSchema = z.object({
   audioDataUri: z
     .string()
     .describe(
       "The generated audio as a data URI. Expected format: 'data:audio/wav;base64,<encoded_data>'"
     ),
 });
-type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
+export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
 export async function convertTextToSpeech(
   input: TextToSpeechInput
@@ -38,7 +39,7 @@ const textToSpeechFlow = ai.defineFlow(
     inputSchema: TextToSpeechInputSchema,
     outputSchema: TextToSpeechOutputSchema,
   },
-  async ({ text }) => {
+  async ({ text, voice }) => {
     // Trim the text to a reasonable length to avoid excessive API costs and long generation times.
     const trimmedText = text.substring(0, 4000);
 
@@ -48,7 +49,7 @@ const textToSpeechFlow = ai.defineFlow(
         responseModalities: ['AUDIO'],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            prebuiltVoiceConfig: { voiceName: voice || 'Algenib' },
           },
         },
       },

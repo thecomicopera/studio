@@ -6,7 +6,7 @@ import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic } from 'lucide-react
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
-import type { FeedItem } from '@/lib/types';
+import type { FeedItem, TtsVoice } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -26,9 +26,10 @@ import ArticleAudioPlayer from './article-audio-player';
 interface FeedItemCardProps {
   item: FeedItem;
   userPreferences: string;
+  ttsVoice: TtsVoice;
 }
 
-export default function FeedItemCard({ item, userPreferences }: FeedItemCardProps) {
+export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedItemCardProps) {
   const [summary, setSummary] = useState<string | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [isReading, setIsReading] = useState(false);
@@ -90,13 +91,18 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
       // Step 1: Get article content if we haven't already.
       let contentToSpeak = articleContent;
       if (!contentToSpeak) {
+        // To prevent UI lag, we show the toast *before* extracting.
+        toast({
+          title: 'Preparing Audio...',
+          description: 'Extracting article content. This may take a moment.'
+        });
         const extractResult = await extractArticleContent({ url: item.link });
         setArticleContent(extractResult.content); // Save for reader view
         contentToSpeak = extractResult.content;
       }
       
       // Step 2: Convert the extracted text to speech.
-      const ttsResult = await convertTextToSpeech({ text: contentToSpeak });
+      const ttsResult = await convertTextToSpeech({ text: contentToSpeak, voice: ttsVoice });
       setArticleAudioDataUri(ttsResult.audioDataUri);
 
     } catch (error) {

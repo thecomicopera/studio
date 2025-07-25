@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { RefreshCw, Settings, BrainCircuit } from 'lucide-react';
+import { RefreshCw, BrainCircuit } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -16,6 +16,15 @@ import {
 } from "@/components/ui/popover"
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
+import type { TtsVoice } from '@/lib/types';
+
+const availableVoices: { value: TtsVoice, label: string }[] = [
+    { value: 'Algenib', label: 'Algenib (Male)' },
+    { value: 'Sirius', label: 'Sirius (Male)' },
+    { value: 'Enif', label: 'Enif (Female)' },
+    { value: 'Hadar', label: 'Hadar (Female)' },
+];
+
 
 interface FeedControlsProps {
   sortOption: SortOption;
@@ -24,6 +33,8 @@ interface FeedControlsProps {
   isLoading: boolean;
   userPreferences: string;
   onUserPreferencesChange: (value: string) => void;
+  ttsVoice: TtsVoice;
+  onTtsVoiceChange: (value: TtsVoice) => void;
 }
 
 export default function FeedControls({
@@ -33,6 +44,8 @@ export default function FeedControls({
   isLoading,
   userPreferences,
   onUserPreferencesChange,
+  ttsVoice,
+  onTtsVoiceChange,
 }: FeedControlsProps) {
   return (
     <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 bg-card rounded-lg shadow-md border border-black/5">
@@ -59,14 +72,27 @@ export default function FeedControls({
           <PopoverContent className="w-80">
             <div className="grid gap-4">
               <div className="space-y-2">
-                <h4 className="font-medium leading-none">AI Summary Preferences</h4>
+                <h4 className="font-medium leading-none">AI Preferences</h4>
                 <p className="text-sm text-muted-foreground">
-                  Guide the AI to tailor summaries to your interests. (e.g., &quot;focus on technology and startups&quot;)
+                  Guide the AI to tailor content to your interests.
                 </p>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="user-prefs">Your Preferences</Label>
-                <Textarea id="user-prefs" value={userPreferences} onChange={(e) => onUserPreferencesChange(e.target.value)} placeholder="e.g., focus on AI developments"/>
+                <Label htmlFor="user-prefs">Summary Preferences</Label>
+                <Textarea id="user-prefs" value={userPreferences} onChange={(e) => onUserPreferencesChange(e.target.value)} placeholder="e.g., focus on technology and startups"/>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="tts-voice">Listening Voice</Label>
+                 <Select value={ttsVoice} onValueChange={onTtsVoiceChange}>
+                    <SelectTrigger id="tts-voice" className="w-full">
+                        <SelectValue placeholder="Select a voice" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {availableVoices.map(voice => (
+                            <SelectItem key={voice.value} value={voice.value}>{voice.label}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
               </div>
             </div>
           </PopoverContent>
