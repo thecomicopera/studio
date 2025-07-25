@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -5,6 +6,10 @@ import type { Feed, FeedItem, SortOption } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
 import FeedControls from '@/components/feed/feed-controls';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
+
+const ITEMS_PER_PAGE = 12;
 
 interface MainContentProps {
   items: FeedItem[];
@@ -25,6 +30,7 @@ export default function MainContent({
 }: MainContentProps) {
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [userPreferences, setUserPreferences] = useState('');
+  const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
 
   useEffect(() => {
     const savedPrefs = localStorage.getItem('userSummaryPreferences');
@@ -32,6 +38,11 @@ export default function MainContent({
       setUserPreferences(savedPrefs);
     }
   }, []);
+
+  // Reset visible items when the feed or items change
+  useEffect(() => {
+    setVisibleItemsCount(ITEMS_PER_PAGE);
+  }, [items, selectedFeedUrl]);
 
   const handleSetUserPreferences = (prefs: string) => {
     setUserPreferences(prefs);
@@ -52,12 +63,21 @@ export default function MainContent({
       return sortOption === 'newest' ? dateB - dateA : dateA - dateB;
     });
   }, [filteredItems, sortOption]);
-  
+
+  const displayedItems = useMemo(() => {
+    return sortedItems.slice(0, visibleItemsCount);
+  }, [sortedItems, visibleItemsCount]);
+
   const currentFeedTitle = useMemo(() => {
-    if (!selectedFeedUrl) return "All Feeds";
-    return feeds.find(f => f.url === selectedFeedUrl)?.title || "Feed";
+    if (!selectedFeedUrl) return 'All Feeds';
+    return feeds.find((f) => f.url === selectedFeedUrl)?.title || 'Feed';
   }, [feeds, selectedFeedUrl]);
 
+  const handleLoadMore = () => {
+    setVisibleItemsCount(
+      (prevCount) => prevCount + ITEMS_PER_PAGE
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -70,7 +90,9 @@ export default function MainContent({
         onUserPreferencesChange={handleSetUserPreferences}
       />
 
-      <h2 className="text-2xl font-semibold tracking-tight">{currentFeedTitle}</h2>
+      <h2 className="text-2xl font-semibold tracking-tight">
+        {currentFeedTitle}
+      </h2>
 
       {error && (
         <div
@@ -82,10 +104,13 @@ export default function MainContent({
         </div>
       )}
 
-      {isLoading && sortedItems.length === 0 && (
+      {isLoading && displayedItems.length === 0 && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="flex flex-col space-y-3 p-4 border rounded-lg bg-card">
+            <div
+              key={i}
+              className="flex flex-col space-y-3 p-4 border rounded-lg bg-card"
+            >
               <Skeleton className="h-6 w-3/4" />
               <Skeleton className="h-4 w-1/2" />
               <div className="space-y-2 pt-2">
@@ -99,25 +124,37 @@ export default function MainContent({
       )}
 
       {!isLoading && sortedItems.length === 0 && feeds.length > 0 && (
-         <div className="text-center py-16 text-muted-foreground">
+        <div className="text-center py-16 text-muted-foreground">
           <p>No articles or podcasts found in {currentFeedTitle}.</p>
           <p className="text-sm">Try refreshing or checking the feed URL.</p>
         </div>
       )}
-      
+
       {!isLoading && items.length === 0 && feeds.length === 0 && (
-         <div className="text-center py-16 text-muted-foreground">
+        <div className="text-center py-16 text-muted-foreground">
           <p>Your feed is empty.</p>
           <p className="text-sm">Click &quot;Add Feed&quot; to get started.</p>
         </div>
       )}
 
-
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {sortedItems.map((item) => (
-          <FeedItemCard key={item.guid || `${item.feedUrl}-${item.link}`} item={item} userPreferences={userPreferences} />
+        {displayedItems.map((item) => (
+          <FeedItemCard
+            key={item.guid || `${item.feedUrl}-${item.link}`}
+            item={item}
+            userPreferences={userPreferences}
+          />
         ))}
       </div>
+
+      {visibleItemsCount < sortedItems.length && (
+        <div className="flex justify-center pt-4">
+          <Button onClick={handleLoadMore} variant="outline">
+            <Loader2 className="mr-2 h-4 w-4" />
+            Load More
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
