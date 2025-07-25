@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, ExternalLink } from 'lucide-react';
+import { BrainCircuit, Loader2, ExternalLink, BookOpen } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
+import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import type { FeedItem } from '@/lib/types';
 import {
   Card,
@@ -17,6 +18,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
+import ArticleReaderDialog from './article-reader-dialog';
+
 
 interface FeedItemCardProps {
   item: FeedItem;
@@ -26,6 +29,9 @@ interface FeedItemCardProps {
 export default function FeedItemCard({ item, userPreferences }: FeedItemCardProps) {
   const [summary, setSummary] = useState<string | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
+  const [isReading, setIsReading] = useState(false);
+  const [articleContent, setArticleContent] = useState<string | null>(null);
+  const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
 
   const handleSummarize = async () => {
@@ -51,9 +57,30 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
     }
   };
 
+  const handleReadArticle = async () => {
+    setIsReading(true);
+    try {
+      const result = await extractArticleContent({ url: item.link });
+      setArticleContent(result.content);
+      setIsReaderOpen(true);
+    } catch (error) {
+       console.error('Error extracting article content:', error);
+       toast({
+         variant: 'destructive',
+         title: 'Failed to Load Article',
+         description: 'The article content could not be extracted. You can still view it on the original site.',
+       });
+    } finally {
+      setIsReading(false);
+    }
+  };
+
+
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
+  const isArticle = !isPodcast;
 
   return (
+    <>
     <Card className="flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden">
       <CardHeader>
         <div className='flex justify-between items-start gap-2'>
@@ -118,15 +145,37 @@ export default function FeedItemCard({ item, userPreferences }: FeedItemCardProp
       </CardContent>
       <CardFooter className="flex-col items-start gap-3">
         {isPodcast && <Badge variant="secondary">Podcast</Badge>}
-        <Button variant="outline" size="sm" onClick={handleSummarize} disabled={isSummarizing}>
-          {isSummarizing ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <BrainCircuit className="mr-2 h-4 w-4" />
-          )}
-          {summary ? 'Summarize Again' : 'AI Summary'}
-        </Button>
+        <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleSummarize} disabled={isSummarizing}>
+              {isSummarizing ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <BrainCircuit className="mr-2 h-4 w-4" />
+              )}
+              {summary ? 'Summarize Again' : 'AI Summary'}
+            </Button>
+            {isArticle && (
+                <Button variant="outline" size="sm" onClick={handleReadArticle} disabled={isReading}>
+                    {isReading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <BookOpen className="mr-2 h-4 w-4" />
+                    )}
+                    Read Full Article
+                </Button>
+            )}
+        </div>
       </CardFooter>
     </Card>
+    {articleContent && (
+        <ArticleReaderDialog
+            isOpen={isReaderOpen}
+            onOpenChange={setIsReaderOpen}
+            title={item.title}
+            content={articleContent}
+            sourceUrl={item.link}
+        />
+    )}
+    </>
   );
 }

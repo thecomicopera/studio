@@ -1,0 +1,66 @@
+// Extracts the main content of an article from a given URL.
+//
+// - extractArticleContent - A function that takes a URL and returns the article's text content.
+// - ExtractArticleContentInput - The input type for the extractArticleContent function.
+// - ExtractArticleContentOutput - The return type for the extractArticleContent function.
+
+'use server';
+
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+
+const ExtractArticleContentInputSchema = z.object({
+  url: z.string().url().describe('The URL of the article to read.'),
+});
+export type ExtractArticleContentInput = z.infer<typeof ExtractArticleContentInputSchema>;
+
+
+const ExtractArticleContentOutputSchema = z.object({
+  content: z.string().describe('The extracted main content of the article, formatted as clean HTML.'),
+});
+export type ExtractArticleContentOutput = z.infer<typeof ExtractArticleContentOutputSchema>;
+
+
+export async function extractArticleContent(input: ExtractArticleContentInput): Promise<ExtractArticleContentOutput> {
+  return extractArticleContentFlow(input);
+}
+
+
+const extractArticleContentFlow = ai.defineFlow(
+  {
+    name: 'extractArticleContentFlow',
+    inputSchema: ExtractArticleContentInputSchema,
+    outputSchema: ExtractArticleContentOutputSchema,
+  },
+  async (input) => {
+    console.log(`Attempting to extract content from ${input.url}`);
+    
+    // Use a simple fetch to get the HTML content of the page.
+    // Note: This runs on the server, so no CORS issues.
+    const response = await fetch(input.url);
+    if (!response.ok) {
+        throw new Error(`Failed to fetch URL: ${response.statusText}`);
+    }
+    const htmlContent = await response.text();
+
+    const { output } = await ai.generate({
+        prompt: `You are a web content extractor. Your task is to extract the main article content from the following HTML. 
+        Return only the core article text and its original HTML formatting (paragraphs, links, etc.). 
+        Exclude all navigation, ads, sidebars, comments, and other non-essential elements.
+        
+        HTML Content:
+        \`\`\`html
+        ${htmlContent}
+        \`\`\`
+        `,
+        output: {
+            schema: ExtractArticleContentOutputSchema
+        },
+        config: {
+          temperature: 0.1, // Lower temperature for more deterministic output
+        }
+    });
+    
+    return output!;
+  }
+);
