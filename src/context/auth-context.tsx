@@ -1,3 +1,4 @@
+
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -38,16 +39,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [isFirebaseConfigured]);
 
   const value = { user, isLoading, isFirebaseConfigured };
-
-  // This loading state is important to prevent flashes of un-authenticated content
-  // on page load when firebase is configured.
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
