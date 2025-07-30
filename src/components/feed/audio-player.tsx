@@ -1,8 +1,9 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import type { FeedItem } from '@/lib/types';
 import { PlayIcon } from '@/components/icons/play-icon';
 import { PauseIcon } from '@/components/icons/pause-icon';
+import { useAudioPlayer } from '@/context/audio-player-context';
 
 interface AudioPlayerProps {
   item: FeedItem;
@@ -10,39 +11,94 @@ interface AudioPlayerProps {
 
 export default function AudioPlayer({ item }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
-  const [currentTime, setCurrentTime] = useState(0);
+  const [isReady, setIsReady] = useState(false);
+  
+  const { 
+    activePlayer, 
+    setActivePlayer, 
+    isPlaying, 
+    setIsPlaying, 
+    currentTime, 
+    setCurrentTime 
+  } = useAudioPlayer();
+
+  const isCurrentPlayerActive = activePlayer?.id === item.guid;
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    
+    const savedTime = localStorage.getItem(`progress-${item.guid}`);
+    if (savedTime) {
+      audio.currentTime = parseFloat(savedTime);
+    }
+
+    const handleLoadedMetadata = () => {
+      setDuration(audio.duration);
+      setIsReady(true);
+      if (savedTime) {
+          setCurrentTime(isCurrentPlayerActive ? audio.currentTime : parseFloat(savedTime));
+      }
+    };
+    
+    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+
+    return () => {
+      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+    };
+
+  }, [item.guid]);
+
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !isCurrentPlayerActive) return;
+
+    const handleTimeUpdate = () => {
+      const now = audio.currentTime;
+      setCurrentTime(now);
+      localStorage.setItem(`progress-${item.guid}`, String(now));
+    };
+
+    const handleEnded = () => {
+      setIsPlaying(false);
+      setCurrentTime(0);
+      localStorage.removeItem(`progress-${item.guid}`);
+    };
+
+    if (isPlaying) {
+      audio.play().catch(e => console.error("Audio play failed:", e));
+    } else {
+      audio.pause();
+    }
+    
+    audio.addEventListener('timeupdate', handleTimeUpdate);
+    audio.addEventListener('ended', handleEnded);
+
+    return () => {
+      audio.removeEventListener('timeupdate', handleTimeUpdate);
+      audio.removeEventListener('ended', handleEnded);
+    };
+  }, [isPlaying, isCurrentPlayerActive, item.guid, setCurrentTime, setIsPlaying]);
+
 
   const togglePlayPause = () => {
-    const prevValue = isPlaying;
-    setIsPlaying(!prevValue);
-    if (!prevValue) {
-      audioRef.current?.play();
+    if (isCurrentPlayerActive) {
+      setIsPlaying(!isPlaying);
     } else {
-      audioRef.current?.pause();
+      setActivePlayer({ id: item.guid, ref: audioRef });
+      setIsPlaying(true);
     }
   };
 
-  const onLoadedMetadata = () => {
-    if (audioRef.current) {
-      setDuration(audioRef.current.duration);
-    }
-  };
-
-  const onTimeUpdate = () => {
-    if (audioRef.current) {
-      setCurrentTime(audioRef.current.currentTime);
-    }
-  };
-  
-  const onEnded = () => {
-    setIsPlaying(false);
-    setCurrentTime(0);
-  }
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (audioRef.current) {
+      if (!isCurrentPlayerActive) {
+         setActivePlayer({ id: item.guid, ref: audioRef });
+         setIsPlaying(true);
+      }
       const seekTime = Number(e.target.value);
       audioRef.current.currentTime = seekTime;
       setCurrentTime(seekTime);
@@ -55,36 +111,36 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
   };
 
+  const displayTime = isCurrentPlayerActive ? currentTime : (Number(localStorage.getItem(`progress-${item.guid}`)) || 0);
+  
   return (
     <div className="mt-4 p-3 bg-secondary/70 rounded-lg space-y-2 border border-black/5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.5)]">
        <audio
           ref={audioRef}
           src={item.enclosure?.url}
-          onLoadedMetadata={onLoadedMetadata}
-          onTimeUpdate={onTimeUpdate}
-          onEnded={onEnded}
           preload="metadata"
         />
       <div className="flex items-center gap-3">
         <button
           onClick={togglePlayPause}
           className="flex-shrink-0"
-          aria-label={isPlaying ? 'Pause' : 'Play'}
+          aria-label={isCurrentPlayerActive && isPlaying ? 'Pause' : 'Play'}
+          disabled={!isReady && !isCurrentPlayerActive}
         >
-          {isPlaying ? <PauseIcon /> : <PlayIcon />}
+          {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
         </button>
         <div className="w-full flex flex-col justify-center">
             <input
               type="range"
               min="0"
               max={duration || 0}
-              value={currentTime}
+              value={displayTime}
               onChange={handleSeek}
               className="w-full h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary"
-              style={{ backgroundSize: `${(currentTime / duration) * 100}% 100%` }}
+              style={{ backgroundSize: `${(displayTime / duration) * 100}% 100%` }}
             />
             <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                <span>{formatTime(currentTime)}</span>
+                <span>{formatTime(displayTime)}</span>
                 <span>{formatTime(duration)}</span>
             </div>
         </div>

@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/context/auth-context';
+import { AudioPlayerProvider } from '@/context/audio-player-context';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 
@@ -20,7 +21,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className={`${inter.variable} font-body antialiased`}>
         <AuthProvider>
-          {children}
+          <AudioPlayerProvider>{children}</AudioPlayerProvider>
           <Toaster />
         </AuthProvider>
       </body>

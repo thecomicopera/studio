@@ -32,6 +32,7 @@ export default function MainContent({
   const [userPreferences, setUserPreferences] = useState('');
   const [ttsVoice, setTtsVoice] = useState<TtsVoice>('Algenib');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
+  const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
 
   useEffect(() => {
     const savedPrefs = localStorage.getItem('userSummaryPreferences');
@@ -84,9 +85,15 @@ export default function MainContent({
   }, [feeds, selectedFeedUrl]);
 
   const handleLoadMore = () => {
-    setVisibleItemsCount(
-      (prevCount) => prevCount + ITEMS_PER_PAGE
-    );
+    setIsLoadMoreLoading(true);
+    // Simulate a network request for loading more items if needed
+    // For now, we'll just increase the count with a small delay
+    setTimeout(() => {
+       setVisibleItemsCount(
+         (prevCount) => prevCount + ITEMS_PER_PAGE
+       );
+       setIsLoadMoreLoading(false);
+    }, 500);
   };
 
   return (
@@ -162,8 +169,8 @@ export default function MainContent({
 
       {visibleItemsCount < sortedItems.length && (
         <div className="flex justify-center pt-4">
-          <Button onClick={handleLoadMore} variant="outline">
-            <Loader2 className="mr-2 h-4 w-4" />
+          <Button onClick={handleLoadMore} variant="outline" disabled={isLoadMoreLoading}>
+             {isLoadMoreLoading ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : null}
             Load More
           </Button>
         </div>
