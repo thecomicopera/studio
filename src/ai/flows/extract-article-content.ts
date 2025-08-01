@@ -1,8 +1,6 @@
 // Extracts the main content of an article from a given URL.
 //
 // - extractArticleContent - A function that takes a URL and returns the article's text content.
-// - ExtractArticleContentInput - The input type for the extractArticleContent function.
-// - ExtractArticleContentOutput - The return type for the extractArticleContent function.
 
 'use server';
 
