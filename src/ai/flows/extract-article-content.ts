@@ -43,6 +43,11 @@ const extractArticleContentFlow = ai.defineFlow(
         throw new Error(`Failed to fetch URL: ${response.statusText}`);
     }
     const htmlContent = await response.text();
+    
+    // Add a check to ensure the response is not empty
+    if (!htmlContent || htmlContent.trim() === '') {
+        throw new Error(`Received an empty response from the proxy for URL: ${input.url}. The site may be blocking requests.`);
+    }
 
     const { output } = await ai.generate({
         prompt: `You are a web content extractor. Your task is to extract the main article content from the following HTML. 
