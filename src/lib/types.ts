@@ -12,6 +12,7 @@ export interface FeedItem {
   title: string;
   link: string;
   description: string;
+  fullContent: string | null;
   pubDate: string;
   enclosure: {
     url: string;

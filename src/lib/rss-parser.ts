@@ -5,6 +5,22 @@ function getElementText(element: Element, tagName: string): string {
   return node?.textContent?.trim() || '';
 }
 
+function getCData(element: Element, tagName: string): string | null {
+    const node = Array.from(element.getElementsByTagName(tagName)).find(el => el.namespaceURI?.includes('content')) as Element | undefined;
+    if (node) {
+        // Find the CDATA section within the node
+        for(let i=0; i< node.childNodes.length; i++) {
+            if(node.childNodes[i].nodeType === 4) { // CDATA_SECTION_NODE
+                return node.childNodes[i].textContent?.trim() || null;
+            }
+        }
+        // Fallback for non-CDATA content
+        return node.textContent?.trim() || null;
+    }
+    return null;
+}
+
+
 function getElementAttribute(element: Element, tagName: string, attribute: string): string {
     const node = element.querySelector(tagName);
     return node?.getAttribute(attribute) || '';
@@ -47,7 +63,8 @@ export function parseRSS(
       link = getElementAttribute(entry, 'link', 'href');
     }
 
-    const descriptionContent = getElementText(entry, 'description') || getElementText(entry, 'summary') || getElementText(entry, 'content');
+    const descriptionContent = getElementText(entry, 'description') || getElementText(entry, 'summary');
+    const fullContent = getCData(entry, 'encoded') || getElementText(entry, 'content');
     
     const pubDate = getElementText(entry, 'pubDate') || getElementText(entry, 'published') || getElementText(entry, 'updated');
 
@@ -91,6 +108,7 @@ export function parseRSS(
       title,
       link,
       description: descriptionContent,
+      fullContent: fullContent && fullContent !== descriptionContent ? fullContent : null,
       pubDate,
       enclosure,
       thumbnailUrl: thumbnailUrl || null,

@@ -63,12 +63,22 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
   };
 
   const handleReadArticle = async () => {
-    setIsReading(true);
-    try {
-      if (articleContent) {
+    // If full content is already in the feed item, just show it.
+    if (item.fullContent) {
+        setArticleContent(item.fullContent);
         setIsReaderOpen(true);
         return;
-      }
+    }
+    
+    // If we have already fetched it, show it.
+    if (articleContent) {
+        setIsReaderOpen(true);
+        return;
+    }
+    
+    // Otherwise, fetch it with the AI flow.
+    setIsReading(true);
+    try {
       const result = await extractArticleContent({ url: item.link });
       setArticleContent(result.content);
       setIsReaderOpen(true);
@@ -89,7 +99,7 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
     setArticleAudioDataUri(null);
     try {
       // Step 1: Get article content if we haven't already.
-      let contentToSpeak = articleContent;
+      let contentToSpeak = articleContent || item.fullContent;
       if (!contentToSpeak) {
         // To prevent UI lag, we show the toast *before* extracting.
         toast({
@@ -119,7 +129,9 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
 
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
-  const isArticle = !isPodcast;
+  // An item is an article if it's not a podcast and has a link.
+  const isArticle = !isPodcast && item.link;
+
 
   return (
     <>
