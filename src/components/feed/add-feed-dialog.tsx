@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -39,10 +40,15 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
       setUrl('');
       setOpen(false);
     } catch (error: any) {
+      const errorMessage = error.message || 'An unknown error occurred.';
+      let description = 'Please check the URL and try again.';
+      if (errorMessage.includes('Failed to parse XML')) {
+          description = 'The provided URL does not appear to be a valid RSS or Atom feed.'
+      }
       toast({
         variant: 'destructive',
         title: 'Failed to add feed',
-        description: error.message || 'Please check the URL and try again.',
+        description: description,
       });
     } finally {
       setIsLoading(false);
