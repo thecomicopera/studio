@@ -6,6 +6,7 @@ import { AuthProvider } from '@/context/auth-context';
 import { AudioPlayerProvider } from '@/context/audio-player-context';
 import { QueueProvider } from '@/context/queue-context';
 import QueuePlayer from '@/components/queue/queue-player';
+import { ThemeProvider } from '@/context/theme-context';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 
@@ -20,19 +21,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} font-body antialiased`}>
-        <AuthProvider>
-          <AudioPlayerProvider>
-            <QueueProvider>
-              <div className="relative min-h-screen">
-                <main className="pb-28">{children}</main>
-                <QueuePlayer />
-              </div>
-              <Toaster />
-            </QueueProvider>
-          </AudioPlayerProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <AudioPlayerProvider>
+              <QueueProvider>
+                <div className="relative min-h-screen">
+                  <main className="pb-28">{children}</main>
+                  <QueuePlayer />
+                </div>
+                <Toaster />
+              </QueueProvider>
+            </AudioPlayerProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
