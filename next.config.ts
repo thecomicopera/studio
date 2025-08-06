@@ -40,6 +40,12 @@ const nextConfig: NextConfig = {
         hostname: 'static.libsyn.com',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.dhunplugged.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
