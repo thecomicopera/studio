@@ -31,7 +31,7 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-background bg-gradient-to-br from-background via-secondary/50 to-background">
+    <div className="flex flex-col min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
       <Header
         feeds={feeds}
         onRemoveFeed={removeFeed}
