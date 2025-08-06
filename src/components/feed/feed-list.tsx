@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -5,6 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import type { Feed } from '@/lib/types';
 import { Library, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 interface FeedListProps {
   feeds: Feed[];
@@ -30,6 +32,8 @@ export default function FeedList({
     e.stopPropagation();
     onRemoveFeed(url);
   };
+  
+  const unreadCount = feeds.filter(f => f.hasNewItems).length;
 
   return (
     <div className="flex flex-col h-full pt-4">
@@ -40,7 +44,8 @@ export default function FeedList({
           onClick={() => handleSelect(null)}
         >
           <Library className="mr-3 h-5 w-5" />
-          All Feeds
+          <span className="flex-1">All Feeds</span>
+          {unreadCount > 0 && <Badge variant="default" className="ml-auto">{unreadCount}</Badge>}
         </Button>
       </div>
       <Separator className="my-4" />
@@ -54,12 +59,13 @@ export default function FeedList({
                   className="w-full justify-start truncate h-auto py-2 px-2 text-left"
                   onClick={() => handleSelect(feed.url)}
                 >
-                  <span className="flex-1">{feed.title || feed.url}</span>
+                  <span className="flex-1 mr-2">{feed.title || feed.url}</span>
+                   {feed.hasNewItems && <Badge variant="default" className="flex-shrink-0">New</Badge>}
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="flex-shrink-0 h-8 w-8"
+                  className="flex-shrink-0 h-8 w-8 opacity-50 group-hover:opacity-100"
                   onClick={(e) => handleRemove(e, feed.url)}
                   aria-label={`Remove ${feed.title || feed.url}`}
                 >

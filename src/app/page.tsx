@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -14,6 +15,7 @@ export default function Home() {
     addFeed,
     removeFeed,
     refreshFeeds,
+    markFeedAsRead,
   } = useFeeds();
   const [selectedFeedUrl, setSelectedFeedUrl] = useState<string | null>(null);
 
@@ -22,6 +24,11 @@ export default function Home() {
     setSelectedFeedUrl(newUrl);
     return newUrl;
   };
+  
+  const handleSelectFeed = (url: string | null) => {
+    setSelectedFeedUrl(url);
+    markFeedAsRead(url);
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background bg-gradient-to-br from-background via-secondary/50 to-background">
@@ -29,7 +36,7 @@ export default function Home() {
         feeds={feeds}
         onRemoveFeed={removeFeed}
         selectedFeedUrl={selectedFeedUrl}
-        onSelectFeed={setSelectedFeedUrl}
+        onSelectFeed={handleSelectFeed}
         onAddFeed={handleAddFeed}
       />
       <main className="flex-1 container mx-auto p-4 md:p-6 lg:p-8">

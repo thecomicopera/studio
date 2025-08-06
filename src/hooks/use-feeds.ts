@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
@@ -6,6 +7,7 @@ import { useAuth } from '@/context/auth-context';
 import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds } from '@/lib/firestore';
 
 const CORS_PROXY_URL = 'https://corsproxy.io/?';
+const SEEN_ITEMS_KEY = 'seenItemGuids';
 
 const defaultFeeds: Feed[] = [
     { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
@@ -19,6 +21,31 @@ export function useFeeds() {
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    try {
+      const storedGuids = localStorage.getItem(SEEN_ITEMS_KEY);
+      if (storedGuids) {
+        setSeenItemGuids(new Set(JSON.parse(storedGuids)));
+      }
+    } catch (e) {
+      console.error("Failed to load seen items from localStorage", e);
+    }
+  }, []);
+
+  const markItemsAsSeen = useCallback((guids: string[]) => {
+    setSeenItemGuids(prevGuids => {
+      const newGuids = new Set(prevGuids);
+      guids.forEach(guid => newGuids.add(guid));
+      try {
+        localStorage.setItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newGuids)));
+      } catch (e) {
+        console.error("Failed to save seen items to localStorage", e);
+      }
+      return newGuids;
+    });
+  }, []);
 
   const fetchAndParseFeed = useCallback(
     async (
@@ -41,7 +68,7 @@ export function useFeeds() {
     []
   );
 
-  const refreshFeeds = useCallback(async (currentFeeds: Feed[]) => {
+  const refreshFeeds = useCallback(async (currentFeeds: Feed[], guidsToCompare: Set<string>) => {
     if (currentFeeds.length === 0) {
       setItems([]);
       setError(null);
@@ -57,14 +84,20 @@ export function useFeeds() {
 
     const successfulFeeds = new Map<string, { title: string; items: FeedItem[] }>();
     const failedFeedUrls = new Set<string>();
-    const updatedFeeds = currentFeeds.map(f => ({...f}));
+    const updatedFeeds = currentFeeds.map(f => ({...f, hasNewItems: false}));
     let anyFeedTitleChanged = false;
 
     results.forEach((result, index) => {
       const feedUrl = currentFeeds[index].url;
       if (result.status === 'fulfilled') {
-        const { title, items } = result.value;
-        successfulFeeds.set(feedUrl, { title, items });
+        const { title, items: newItems } = result.value;
+        successfulFeeds.set(feedUrl, { title, items: newItems });
+        
+        const hasNew = newItems.some(item => !guidsToCompare.has(item.guid));
+        if (hasNew) {
+            updatedFeeds[index].hasNewItems = true;
+        }
+
         if (updatedFeeds[index].title !== title) {
           updatedFeeds[index].title = title;
           anyFeedTitleChanged = true;
@@ -82,9 +115,9 @@ export function useFeeds() {
     });
     
     if (anyFeedTitleChanged && user) {
-        await updateUserFeeds(user.uid, updatedFeeds);
-        setFeeds(updatedFeeds);
+        await updateUserFeeds(user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
     }
+    setFeeds(updatedFeeds);
 
     setItems(currentItems => {
         const newItemsFromSuccess = Array.from(successfulFeeds.values()).flatMap(result => result.items);
@@ -102,22 +135,17 @@ export function useFeeds() {
       if (user) {
         const userFeeds = await getUserFeeds(user.uid);
         if(userFeeds.length === 0) {
-            // First time user, give them defaults
             await updateUserFeeds(user.uid, defaultFeeds);
-            setFeeds(defaultFeeds);
-            refreshFeeds(defaultFeeds);
+            refreshFeeds(defaultFeeds, seenItemGuids);
         } else {
-            setFeeds(userFeeds);
-            refreshFeeds(userFeeds);
+            refreshFeeds(userFeeds, seenItemGuids);
         }
       } else {
-        // Not logged in, use default feeds without saving
-        setFeeds(defaultFeeds);
-        refreshFeeds(defaultFeeds);
+        refreshFeeds(defaultFeeds, seenItemGuids);
       }
     }
     loadFeeds();
-  }, [user, refreshFeeds]);
+  }, [user, refreshFeeds, seenItemGuids]);
 
 
   const addFeed = async (newFeedData: { url: string; category?: string }): Promise<string> => {
@@ -136,8 +164,7 @@ export function useFeeds() {
     
     await addFeedForUser(user.uid, newFeed);
     const newFeedList = [...feeds, newFeed];
-    setFeeds(newFeedList);
-    await refreshFeeds(newFeedList);
+    await refreshFeeds(newFeedList, seenItemGuids);
     return newFeed.url;
   };
 
@@ -146,12 +173,26 @@ export function useFeeds() {
         throw new Error('You must be signed in to remove feeds.');
     }
     await removeFeedForUser(user.uid, url);
-    const newFeeds = feeds.filter((f) => f.url !== url);
-    setFeeds(newFeeds);
+    setFeeds(currentFeeds => currentFeeds.filter(f => f.url !== url));
     setItems((currentItems) =>
       currentItems.filter((item) => item.feedUrl !== url)
     );
   };
+  
+  const markFeedAsRead = useCallback((feedUrl: string | null) => {
+    const guidsToMark = items
+      .filter(item => feedUrl === null || item.feedUrl === feedUrl)
+      .map(item => item.guid);
+      
+    markItemsAsSeen(guidsToMark);
 
-  return { feeds, items, isLoading, error, addFeed, removeFeed, refreshFeeds: () => refreshFeeds(feeds) };
+    setFeeds(currentFeeds => currentFeeds.map(feed => {
+        if (feedUrl === null || feed.url === feedUrl) {
+            return { ...feed, hasNewItems: false };
+        }
+        return feed;
+    }));
+  }, [items, markItemsAsSeen]);
+
+  return { feeds, items, isLoading, error, addFeed, removeFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead };
 }
