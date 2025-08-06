@@ -126,6 +126,22 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
     }
   }
 
+  const copyLinkToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(item.link);
+      toast({
+        title: 'Link Copied',
+        description: 'The link has been copied to your clipboard.',
+      });
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to Copy',
+        description: 'Could not copy the link to the clipboard.',
+      });
+    }
+  };
+
   const handleShare = async () => {
     if (navigator.share) {
       try {
@@ -135,24 +151,13 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
           url: item.link,
         });
       } catch (error) {
-        if ((error as DOMException).name !== 'AbortError') {
-          console.error('Error sharing:', error);
+        if ((error as DOMException).name === 'AbortError') {
+          return;
         }
+        copyLinkToClipboard();
       }
     } else {
-      try {
-        await navigator.clipboard.writeText(item.link);
-        toast({
-          title: 'Link Copied',
-          description: 'The link has been copied to your clipboard.',
-        });
-      } catch (err) {
-        toast({
-          variant: 'destructive',
-          title: 'Failed to Copy',
-          description: 'Could not copy the link to the clipboard.',
-        });
-      }
+      copyLinkToClipboard();
     }
   };
 

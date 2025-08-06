@@ -139,6 +139,22 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
     }
   }
 
+  const copyLinkToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(item.link);
+      toast({
+        title: 'Link Copied',
+        description: 'The link has been copied to your clipboard.',
+      });
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to Copy',
+        description: 'Could not copy the link to the clipboard.',
+      });
+    }
+  };
+
   const handleShare = async () => {
     if (navigator.share) {
       try {
@@ -148,26 +164,16 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
           url: item.link,
         });
       } catch (error) {
-        // Silently fail if user cancels share dialog
-        if ((error as DOMException).name !== 'AbortError') {
-          console.error('Error sharing:', error);
+        // If the user cancels the share dialog, do nothing.
+        if ((error as DOMException).name === 'AbortError') {
+          return;
         }
+        // If sharing fails for other reasons, fall back to clipboard.
+        copyLinkToClipboard();
       }
     } else {
-      // Fallback to copying link to clipboard
-      try {
-        await navigator.clipboard.writeText(item.link);
-        toast({
-          title: 'Link Copied',
-          description: 'The link has been copied to your clipboard.',
-        });
-      } catch (err) {
-        toast({
-          variant: 'destructive',
-          title: 'Failed to Copy',
-          description: 'Could not copy the link to the clipboard.',
-        });
-      }
+      // Fallback for browsers that don't support navigator.share
+      copyLinkToClipboard();
     }
   };
 
