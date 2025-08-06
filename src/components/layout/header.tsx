@@ -90,6 +90,7 @@ export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectF
               <DropdownMenuItem onClick={() => setTheme('theme-sunset')}>Sunset</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setTheme('theme-matrix')}>Matrix</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setTheme('theme-cyber')}>Cyber</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme('theme-hot-lava')}>Hot Lava</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 

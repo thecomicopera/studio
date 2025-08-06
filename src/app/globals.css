@@ -172,6 +172,28 @@ body {
     --ring: 320 100% 80%;
   }
 
+  .theme-hot-lava {
+    --background: 20 20% 5%;
+    --foreground: 30 100% 85%;
+    --card: 20 20% 8%;
+    --card-foreground: 30 100% 85%;
+    --popover: 20 20% 7%;
+    --popover-foreground: 30 100% 85%;
+    --primary: 15 100% 60%;
+    --primary-foreground: 15 100% 5%;
+    --secondary: 10 90% 30%;
+    --secondary-foreground: 10 100% 90%;
+    --muted: 20 20% 12%;
+    --muted-foreground: 30 100% 70%;
+    --accent: 40 100% 60%;
+    --accent-foreground: 40 100% 5%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 0 100% 95%;
+    --border: 20 20% 15%;
+    --input: 20 20% 20%;
+    --ring: 15 100% 70%;
+  }
+
 }
 
 @layer base {
