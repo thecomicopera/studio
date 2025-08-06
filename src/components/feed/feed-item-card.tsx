@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic, ListPlus } from 'lucide-react';
+import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic, ListPlus, Share2 } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
@@ -139,6 +139,38 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
     }
   }
 
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: item.title,
+          text: `Check out: ${item.title}`,
+          url: item.link,
+        });
+      } catch (error) {
+        // Silently fail if user cancels share dialog
+        if ((error as DOMException).name !== 'AbortError') {
+          console.error('Error sharing:', error);
+        }
+      }
+    } else {
+      // Fallback to copying link to clipboard
+      try {
+        await navigator.clipboard.writeText(item.link);
+        toast({
+          title: 'Link Copied',
+          description: 'The link has been copied to your clipboard.',
+        });
+      } catch (err) {
+        toast({
+          variant: 'destructive',
+          title: 'Failed to Copy',
+          description: 'Could not copy the link to the clipboard.',
+        });
+      }
+    }
+  };
+
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
   // An item is an article if it's not a podcast and has a link.
@@ -248,6 +280,10 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
                     Add to Queue
                 </Button>
             )}
+            <Button variant="outline" size="sm" onClick={handleShare}>
+                <Share2 className="mr-2 h-4 w-4" />
+                Share
+            </Button>
         </div>
       </CardFooter>
     </Card>

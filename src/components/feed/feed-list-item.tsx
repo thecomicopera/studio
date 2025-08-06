@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, BookOpen, Mic, ListPlus } from 'lucide-react';
+import { BrainCircuit, Loader2, BookOpen, Mic, ListPlus, Share2 } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
@@ -126,6 +126,37 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
     }
   }
 
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: item.title,
+          text: `Check out: ${item.title}`,
+          url: item.link,
+        });
+      } catch (error) {
+        if ((error as DOMException).name !== 'AbortError') {
+          console.error('Error sharing:', error);
+        }
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(item.link);
+        toast({
+          title: 'Link Copied',
+          description: 'The link has been copied to your clipboard.',
+        });
+      } catch (err) {
+        toast({
+          variant: 'destructive',
+          title: 'Failed to Copy',
+          description: 'Could not copy the link to the clipboard.',
+        });
+      }
+    }
+  };
+
+
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
   const isArticle = !isPodcast && item.link;
 
@@ -210,6 +241,14 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
                             <TooltipContent><p>Add to Queue</p></TooltipContent>
                         </Tooltip>
                     )}
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" onClick={handleShare}>
+                                <Share2 className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent><p>Share</p></TooltipContent>
+                    </Tooltip>
                  </TooltipProvider>
             </div>
         </div>
