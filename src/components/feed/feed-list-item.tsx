@@ -1,7 +1,6 @@
 
 'use client';
 import { useState } from 'react';
-import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
 import { BrainCircuit, Loader2, BookOpen, Mic, ListPlus, Share2 } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
@@ -171,14 +170,13 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             {imageSrc && (
                 <div className="relative w-16 h-16 flex-shrink-0">
-                <Image
+                <img
                     src={imageSrc}
                     alt={item.title}
-                    fill
-                    className="object-cover rounded-md"
-                    sizes="64px"
+                    className="w-full h-full object-cover rounded-md"
                     data-ai-hint="thumbnail image"
                     onError={() => setImageSrc(null)}
+                    loading="lazy"
                 />
                 </div>
             )}

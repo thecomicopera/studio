@@ -1,7 +1,6 @@
 
 'use client';
 import { useState } from 'react';
-import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
 import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic, ListPlus, Share2 } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
@@ -218,14 +217,13 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
         <div className="flex gap-4">
           {imageSrc && (
             <div className="relative w-24 h-24 flex-shrink-0">
-              <Image
+              <img
                 src={imageSrc}
                 alt={item.title}
-                fill
-                className="object-cover rounded-md"
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                className="w-full h-full object-cover rounded-md"
                 data-ai-hint="thumbnail image"
                 onError={() => setImageSrc(null)}
+                loading="lazy"
               />
             </div>
           )}
