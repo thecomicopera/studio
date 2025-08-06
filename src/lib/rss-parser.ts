@@ -26,6 +26,12 @@ function getElementAttribute(element: Element, tagName: string, attribute: strin
     return node?.getAttribute(attribute) || '';
 }
 
+function sanitizeHTML(htmlString: string | null): string {
+    if (!htmlString) return '';
+    // A basic sanitizer that removes script tags. For a production app, a more robust library like DOMPurify would be recommended.
+    return htmlString.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, '');
+}
+
 
 export function parseRSS(
   xmlString: string,
@@ -100,6 +106,9 @@ export function parseRSS(
         }
       : null;
 
+    const sanitizedDescription = sanitizeHTML(descriptionContent);
+    const sanitizedFullContent = sanitizeHTML(fullContent);
+
     return {
       guid,
       feedTitle,
@@ -107,8 +116,8 @@ export function parseRSS(
       feedCategory: feedInfo.category,
       title,
       link,
-      description: descriptionContent,
-      fullContent: fullContent && fullContent !== descriptionContent ? fullContent : null,
+      description: sanitizedDescription,
+      fullContent: sanitizedFullContent && sanitizedFullContent !== sanitizedDescription ? sanitizedFullContent : null,
       pubDate,
       enclosure,
       thumbnailUrl: thumbnailUrl || null,
