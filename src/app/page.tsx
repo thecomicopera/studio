@@ -39,7 +39,7 @@ export default function Home() {
         onSelectFeed={handleSelectFeed}
         onAddFeed={handleAddFeed}
       />
-      <main className="flex-1 container mx-auto p-4 md:p-6 lg:p-8">
+      <div className="flex-1 container mx-auto p-4 md:p-6 lg:p-8">
         <MainContent
           items={items}
           isLoading={isLoading}
@@ -48,7 +48,7 @@ export default function Home() {
           feeds={feeds}
           selectedFeedUrl={selectedFeedUrl}
         />
-      </main>
+      </div>
       <footer className="py-4">
         <p className="text-center text-xs text-muted-foreground">
           AeroReader - Your personal feed curator.

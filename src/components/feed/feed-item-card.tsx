@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic } from 'lucide-react';
+import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic, ListPlus } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
@@ -22,6 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
 import ArticleReaderDialog from './article-reader-dialog';
 import ArticleAudioPlayer from './article-audio-player';
+import { useQueue } from '@/context/queue-context';
 
 
 interface FeedItemCardProps {
@@ -40,6 +41,15 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
   const [articleAudioDataUri, setArticleAudioDataUri] = useState<string | null>(null);
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
+  const { addToQueue } = useQueue();
+
+  const handleAddToQueue = () => {
+    addToQueue(item);
+    toast({
+      title: 'Added to Queue',
+      description: `"${item.title}" has been added to the playback queue.`,
+    });
+  };
 
   const handleSummarize = async () => {
     setIsSummarizing(true);
@@ -230,6 +240,12 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
                         <Mic className="mr-2 h-4 w-4" />
                     )}
                     Listen
+                </Button>
+            )}
+             {(isArticle || isPodcast) && (
+                <Button variant="outline" size="sm" onClick={handleAddToQueue}>
+                    <ListPlus className="mr-2 h-4 w-4" />
+                    Add to Queue
                 </Button>
             )}
         </div>

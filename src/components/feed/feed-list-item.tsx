@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, BookOpen, Mic } from 'lucide-react';
+import { BrainCircuit, Loader2, BookOpen, Mic, ListPlus } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
@@ -19,6 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useQueue } from '@/context/queue-context';
 
 
 interface FeedListItemProps {
@@ -37,6 +38,15 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
   const [articleAudioDataUri, setArticleAudioDataUri] = useState<string | null>(null);
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
+  const { addToQueue } = useQueue();
+
+  const handleAddToQueue = () => {
+    addToQueue(item);
+    toast({
+      title: 'Added to Queue',
+      description: `"${item.title}" has been added to the playback queue.`,
+    });
+  };
 
   const handleSummarize = async () => {
     setIsSummarizing(true);
@@ -188,6 +198,16 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
                                 </Button>
                             </TooltipTrigger>
                              <TooltipContent><p>Listen to Article</p></TooltipContent>
+                        </Tooltip>
+                    )}
+                     {(isArticle || isPodcast) && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" onClick={handleAddToQueue}>
+                                    <ListPlus className="h-4 w-4" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Add to Queue</p></TooltipContent>
                         </Tooltip>
                     )}
                  </TooltipProvider>

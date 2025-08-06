@@ -4,6 +4,8 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/context/auth-context';
 import { AudioPlayerProvider } from '@/context/audio-player-context';
+import { QueueProvider } from '@/context/queue-context';
+import QueuePlayer from '@/components/queue/queue-player';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 
@@ -21,8 +23,15 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className={`${inter.variable} font-body antialiased`}>
         <AuthProvider>
-          <AudioPlayerProvider>{children}</AudioPlayerProvider>
-          <Toaster />
+          <AudioPlayerProvider>
+            <QueueProvider>
+              <div className="relative min-h-screen">
+                <main className="pb-28">{children}</main>
+                <QueuePlayer />
+              </div>
+              <Toaster />
+            </QueueProvider>
+          </AudioPlayerProvider>
         </AuthProvider>
       </body>
     </html>
