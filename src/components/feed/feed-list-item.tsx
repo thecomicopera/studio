@@ -35,6 +35,7 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isGeneratingSpeech, setIsGeneratingSpeech] = useState(false);
   const [articleAudioDataUri, setArticleAudioDataUri] = useState<string | null>(null);
+  const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
 
   const handleSummarize = async () => {
@@ -122,15 +123,16 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
     <>
     <div className="p-4 bg-card/50 hover:bg-accent/10 transition-colors duration-200">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            {item.thumbnailUrl && (
+            {imageSrc && (
                 <div className="relative w-16 h-16 flex-shrink-0">
                 <Image
-                    src={item.thumbnailUrl}
+                    src={imageSrc}
                     alt={item.title}
                     fill
                     className="object-cover rounded-md"
                     sizes="64px"
                     data-ai-hint="thumbnail image"
+                    onError={() => setImageSrc(null)}
                 />
                 </div>
             )}

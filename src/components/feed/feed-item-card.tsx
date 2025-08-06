@@ -38,6 +38,7 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isGeneratingSpeech, setIsGeneratingSpeech] = useState(false);
   const [articleAudioDataUri, setArticleAudioDataUri] = useState<string | null>(null);
+  const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
 
   const handleSummarize = async () => {
@@ -167,15 +168,16 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
       </CardHeader>
       <CardContent className="flex-grow flex flex-col justify-between gap-4">
         <div className="flex gap-4">
-          {item.thumbnailUrl && (
+          {imageSrc && (
             <div className="relative w-24 h-24 flex-shrink-0">
               <Image
-                src={item.thumbnailUrl}
+                src={imageSrc}
                 alt={item.title}
                 fill
                 className="object-cover rounded-md"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 data-ai-hint="thumbnail image"
+                onError={() => setImageSrc(null)}
               />
             </div>
           )}
