@@ -1,5 +1,5 @@
 'use client';
-import type { SortOption } from '@/lib/types';
+import type { SortOption, ViewMode } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { RefreshCw, BrainCircuit } from 'lucide-react';
+import { RefreshCw, BrainCircuit, Grid3x3, List } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -35,6 +35,8 @@ interface FeedControlsProps {
   onUserPreferencesChange: (value: string) => void;
   ttsVoice: TtsVoice;
   onTtsVoiceChange: (value: TtsVoice) => void;
+  viewMode: ViewMode;
+  onViewModeChange: (value: ViewMode) => void;
 }
 
 export default function FeedControls({
@@ -46,6 +48,8 @@ export default function FeedControls({
   onUserPreferencesChange,
   ttsVoice,
   onTtsVoiceChange,
+  viewMode,
+  onViewModeChange,
 }: FeedControlsProps) {
   return (
     <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 bg-card rounded-lg shadow-md border border-black/5">
@@ -60,6 +64,17 @@ export default function FeedControls({
             <SelectItem value="oldest">Oldest First</SelectItem>
           </SelectContent>
         </Select>
+      </div>
+      
+      <div className="flex items-center gap-2">
+        <div className="flex items-center rounded-md bg-secondary p-0.5">
+            <Button variant={viewMode === 'grid' ? 'outline' : 'ghost'} size="icon" onClick={() => onViewModeChange('grid')} className="h-8 w-8 bg-background" aria-label="Grid View">
+                <Grid3x3 className="h-4 w-4" />
+            </Button>
+             <Button variant={viewMode === 'list' ? 'outline' : 'ghost'} size="icon" onClick={() => onViewModeChange('list')} className="h-8 w-8 bg-background" aria-label="List View">
+                <List className="h-4 w-4" />
+            </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-2">

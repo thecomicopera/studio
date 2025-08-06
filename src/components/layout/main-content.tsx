@@ -2,12 +2,20 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import type { Feed, FeedItem, SortOption, TtsVoice } from '@/lib/types';
+import type { Feed, FeedItem, SortOption, TtsVoice, ViewMode } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
 import FeedControls from '@/components/feed/feed-controls';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import FeedListItem from '../feed/feed-list-item';
+
 
 const ITEMS_PER_PAGE = 12;
 
@@ -33,6 +41,7 @@ export default function MainContent({
   const [ttsVoice, setTtsVoice] = useState<TtsVoice>('Algenib');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
   useEffect(() => {
     const savedPrefs = localStorage.getItem('userSummaryPreferences');
@@ -43,12 +52,21 @@ export default function MainContent({
     if (savedVoice) {
         setTtsVoice(savedVoice as TtsVoice);
     }
+    const savedViewMode = localStorage.getItem('userViewMode');
+    if (savedViewMode) {
+        setViewMode(savedViewMode as ViewMode);
+    }
   }, []);
 
   // Reset visible items when the feed or items change
   useEffect(() => {
     setVisibleItemsCount(ITEMS_PER_PAGE);
   }, [items, selectedFeedUrl]);
+  
+  const handleViewModeChange = (mode: ViewMode) => {
+    setViewMode(mode);
+    localStorage.setItem('userViewMode', mode);
+  };
 
   const handleSetUserPreferences = (prefs: string) => {
     setUserPreferences(prefs);
@@ -79,6 +97,27 @@ export default function MainContent({
     return sortedItems.slice(0, visibleItemsCount);
   }, [sortedItems, visibleItemsCount]);
 
+  const groupedItems = useMemo(() => {
+    if (viewMode !== 'list') return null;
+
+    const groups = sortedItems.reduce((acc, item) => {
+      const feedTitle = item.feedTitle || 'Uncategorized';
+      if (!acc[feedTitle]) {
+        acc[feedTitle] = [];
+      }
+      acc[feedTitle].push(item);
+      return acc;
+    }, {} as Record<string, FeedItem[]>);
+    
+    // Sort feeds by the date of their newest item
+    return Object.entries(groups).sort(([, itemsA], [, itemsB]) => {
+        const newestA = new Date(itemsA[0]?.pubDate || 0).getTime();
+        const newestB = new Date(itemsB[0]?.pubDate || 0).getTime();
+        return newestB - newestA;
+    });
+  }, [sortedItems, viewMode]);
+
+
   const currentFeedTitle = useMemo(() => {
     if (!selectedFeedUrl) return 'All Feeds';
     return feeds.find((f) => f.url === selectedFeedUrl)?.title || 'Feed';
@@ -95,6 +134,44 @@ export default function MainContent({
        setIsLoadMoreLoading(false);
     }, 500);
   };
+  
+  const renderGridSkeleton = () => (
+     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {[...Array(6)].map((_, i) => (
+          <div
+            key={i}
+            className="flex flex-col space-y-3 p-4 border rounded-lg bg-card"
+          >
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <div className="space-y-2 pt-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+            </div>
+          </div>
+        ))}
+      </div>
+  );
+  
+  const renderListSkeleton = () => (
+    <div className="space-y-4">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="border rounded-lg bg-card p-4">
+            <Skeleton className="h-6 w-1/3 mb-4" />
+            {[...Array(2)].map((_, j) => (
+                <div key={j} className="flex items-center space-x-4 py-3">
+                    <div className="space-y-2 flex-1">
+                        <Skeleton className="h-5 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                    </div>
+                    <Skeleton className="h-8 w-24" />
+                </div>
+            ))}
+          </div>
+        ))}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -107,6 +184,8 @@ export default function MainContent({
         onUserPreferencesChange={handleSetUserPreferences}
         ttsVoice={ttsVoice}
         onTtsVoiceChange={handleTtsVoiceChange}
+        viewMode={viewMode}
+        onViewModeChange={handleViewModeChange}
       />
 
       <h2 className="text-2xl font-semibold tracking-tight">
@@ -124,22 +203,7 @@ export default function MainContent({
       )}
 
       {isLoading && displayedItems.length === 0 && (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[...Array(6)].map((_, i) => (
-            <div
-              key={i}
-              className="flex flex-col space-y-3 p-4 border rounded-lg bg-card"
-            >
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-              <div className="space-y-2 pt-2">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-              </div>
-            </div>
-          ))}
-        </div>
+         viewMode === 'grid' ? renderGridSkeleton() : renderListSkeleton()
       )}
 
       {!isLoading && sortedItems.length === 0 && feeds.length > 0 && (
@@ -156,18 +220,44 @@ export default function MainContent({
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {displayedItems.map((item) => (
-          <FeedItemCard
-            key={item.guid || `${item.feedUrl}-${item.link}`}
-            item={item}
-            userPreferences={userPreferences}
-            ttsVoice={ttsVoice}
-          />
-        ))}
-      </div>
+      {viewMode === 'grid' && (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {displayedItems.map((item) => (
+            <FeedItemCard
+              key={item.guid || `${item.feedUrl}-${item.link}`}
+              item={item}
+              userPreferences={userPreferences}
+              ttsVoice={ttsVoice}
+            />
+          ))}
+        </div>
+      )}
 
-      {visibleItemsCount < sortedItems.length && (
+      {viewMode === 'list' && groupedItems && (
+        <Accordion type="multiple" className="space-y-2" defaultValue={groupedItems.slice(0, 3).map(([title]) => title)}>
+            {groupedItems.map(([feedTitle, items]) => (
+                <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/5 overflow-hidden">
+                    <AccordionTrigger className="p-4 hover:no-underline text-lg">
+                        {feedTitle}
+                    </AccordionTrigger>
+                    <AccordionContent className="p-0">
+                       <div className="divide-y divide-border">
+                         {items.map(item => (
+                            <FeedListItem 
+                                key={item.guid || `${item.feedUrl}-${item.link}`}
+                                item={item}
+                                userPreferences={userPreferences}
+                                ttsVoice={ttsVoice}
+                            />
+                         ))}
+                       </div>
+                    </AccordionContent>
+                </AccordionItem>
+            ))}
+        </Accordion>
+      )}
+
+      {viewMode === 'grid' && visibleItemsCount < sortedItems.length && (
         <div className="flex justify-center pt-4">
           <Button onClick={handleLoadMore} variant="outline" disabled={isLoadMoreLoading}>
              {isLoadMoreLoading ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : null}
