@@ -129,7 +129,7 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
                     alt={item.title}
                     fill
                     className="object-cover rounded-md"
-                    unoptimized
+                    sizes="64px"
                     data-ai-hint="thumbnail image"
                 />
                 </div>

@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import Image from 'next/image';
@@ -173,7 +174,7 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
                 alt={item.title}
                 fill
                 className="object-cover rounded-md"
-                unoptimized
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 data-ai-hint="thumbnail image"
               />
             </div>
