@@ -1,3 +1,4 @@
+
 import {
   collection,
   doc,
@@ -8,7 +9,7 @@ import {
   arrayRemove,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Feed } from './types';
+import type { Feed, FeedItem } from './types';
 
 // Gets the document for a user, creating it if it doesn't exist.
 async function getUserDoc(userId: string) {
@@ -18,7 +19,7 @@ async function getUserDoc(userId: string) {
 
   if (!userDocSnap.exists()) {
     // If the user document doesn't exist, create it with an empty feeds array.
-    await setDoc(userDocRef, { feeds: [] });
+    await setDoc(userDocRef, { feeds: [], bookmarks: [] });
     return getDoc(userDocRef); // Re-fetch the newly created doc
   }
   return userDocSnap;
@@ -75,4 +76,32 @@ export async function updateUserFeeds(userId: string, feeds: Feed[]): Promise<vo
     }
     const userDocRef = doc(collection(db, 'users'), userId);
     await setDoc(userDocRef, { feeds }, { merge: true });
+}
+
+export async function getUserBookmarks(userId: string): Promise<string[]> {
+    if (!db) return [];
+    try {
+        const userDoc = await getUserDoc(userId);
+        const userData = userDoc.data();
+        return userData?.bookmarks || [];
+    } catch (error) {
+        console.error('Error fetching user bookmarks:', error);
+        return [];
+    }
+}
+
+export async function addBookmarkForUser(userId: string, itemGuid: string): Promise<void> {
+    if (!db) return;
+    const userDocRef = doc(collection(db, 'users'), userId);
+    await updateDoc(userDocRef, {
+        bookmarks: arrayUnion(itemGuid),
+    });
+}
+
+export async function removeBookmarkForUser(userId: string, itemGuid: string): Promise<void> {
+    if (!db) return;
+    const userDocRef = doc(collection(db, 'users'), userId);
+    await updateDoc(userDocRef, {
+        bookmarks: arrayRemove(itemGuid),
+    });
 }

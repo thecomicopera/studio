@@ -2,7 +2,7 @@
 'use client';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic, ListPlus, Share2 } from 'lucide-react';
+import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
@@ -22,15 +22,17 @@ import AudioPlayer from './audio-player';
 import ArticleReaderDialog from './article-reader-dialog';
 import ArticleAudioPlayer from './article-audio-player';
 import { useQueue } from '@/context/queue-context';
+import { cn } from '@/lib/utils';
 
 
 interface FeedItemCardProps {
   item: FeedItem;
   userPreferences: string;
   ttsVoice: TtsVoice;
+  toggleBookmark: (guid: string) => void;
 }
 
-export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedItemCardProps) {
+export default function FeedItemCard({ item, userPreferences, ttsVoice, toggleBookmark }: FeedItemCardProps) {
   const [summary, setSummary] = useState<string | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [isReading, setIsReading] = useState(false);
@@ -163,12 +165,10 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
           url: item.link,
         });
       } catch (error) {
-        // If the user cancels the share dialog, do nothing.
-        if ((error as DOMException).name === 'AbortError') {
-          return;
+        // If sharing fails for any reason other than the user aborting it, fall back to clipboard.
+        if ((error as DOMException).name !== 'AbortError') {
+            copyLinkToClipboard();
         }
-        // If sharing fails for other reasons, fall back to clipboard.
-        copyLinkToClipboard();
       }
     } else {
       // Fallback for browsers that don't support navigator.share
@@ -197,9 +197,14 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice }: FeedIt
             {item.title}
           </a>
         </CardTitle>
-          <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab">
-            <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
-          </a>
+        <div className="flex items-center flex-shrink-0">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => toggleBookmark(item.guid)}>
+                <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
+            </Button>
+            <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab">
+                <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
+            </a>
+        </div>
         </div>
         <CardDescription className="text-xs text-muted-foreground pt-1">
           <span>{item.feedTitle}</span>

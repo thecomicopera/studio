@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
 import { useAuth } from '@/context/auth-context';
-import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds } from '@/lib/firestore';
+import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser } from '@/lib/firestore';
 
 const CORS_PROXY_URL = 'https://corsproxy.io/?';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
@@ -22,6 +22,7 @@ export function useFeeds() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
+  const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     try {
@@ -33,6 +34,16 @@ export function useFeeds() {
       console.error("Failed to load seen items from localStorage", e);
     }
   }, []);
+  
+  useEffect(() => {
+    if (user) {
+        getUserBookmarks(user.uid).then(bookmarks => {
+            setBookmarkedGuids(new Set(bookmarks));
+        });
+    } else {
+        setBookmarkedGuids(new Set());
+    }
+  }, [user]);
 
   const markItemsAsSeen = useCallback((guids: string[]) => {
     setSeenItemGuids(prevGuids => {
@@ -193,6 +204,29 @@ export function useFeeds() {
         return feed;
     }));
   }, [items, markItemsAsSeen]);
+  
+  const toggleBookmark = useCallback(async (itemGuid: string) => {
+    if (!user) return;
+    
+    setBookmarkedGuids(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(itemGuid)) {
+            newSet.delete(itemGuid);
+            removeBookmarkForUser(user.uid, itemGuid);
+        } else {
+            newSet.add(itemGuid);
+            addBookmarkForUser(user.uid, itemGuid);
+        }
+        return newSet;
+    });
 
-  return { feeds, items, isLoading, error, addFeed, removeFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead };
+  }, [user]);
+
+  const itemsWithBookmarks = items.map(item => ({
+    ...item,
+    isBookmarked: bookmarkedGuids.has(item.guid)
+  }));
+
+
+  return { feeds, items: itemsWithBookmarks, isLoading, error, addFeed, removeFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead, toggleBookmark };
 }

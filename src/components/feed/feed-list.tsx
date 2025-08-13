@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import type { Feed } from '@/lib/types';
-import { Library, Trash2 } from 'lucide-react';
+import { Library, Trash2, Bookmark } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 interface FeedListProps {
   feeds: Feed[];
   selectedFeedUrl: string | null;
-  onSelectFeed: (url: string | null) => void;
+  onSelectFeed: (url: string | null | 'bookmarks') => void;
   onRemoveFeed: (url: string) => void;
   onClose: () => void;
 }
@@ -23,7 +23,7 @@ export default function FeedList({
   onRemoveFeed,
   onClose,
 }: FeedListProps) {
-  const handleSelect = (url: string | null) => {
+  const handleSelect = (url: string | null | 'bookmarks') => {
     onSelectFeed(url);
     onClose();
   };
@@ -37,7 +37,7 @@ export default function FeedList({
 
   return (
     <div className="flex flex-col h-full pt-4">
-      <div className="px-4">
+      <div className="px-4 space-y-1">
         <Button
           variant={selectedFeedUrl === null ? 'secondary' : 'ghost'}
           className="w-full justify-start text-base px-2 py-3"
@@ -46,6 +46,14 @@ export default function FeedList({
           <Library className="mr-3 h-5 w-5" />
           <span className="flex-1">All Feeds</span>
           {unreadCount > 0 && <Badge variant="default" className="ml-auto">{unreadCount}</Badge>}
+        </Button>
+        <Button
+          variant={selectedFeedUrl === 'bookmarks' ? 'secondary' : 'ghost'}
+          className="w-full justify-start text-base px-2 py-3"
+          onClick={() => handleSelect('bookmarks')}
+        >
+          <Bookmark className="mr-3 h-5 w-5" />
+          <span className="flex-1">Bookmarked</span>
         </Button>
       </div>
       <Separator className="my-4" />

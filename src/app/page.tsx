@@ -16,6 +16,7 @@ export default function Home() {
     removeFeed,
     refreshFeeds,
     markFeedAsRead,
+    toggleBookmark,
   } = useFeeds();
   const [selectedFeedUrl, setSelectedFeedUrl] = useState<string | null>(null);
 
@@ -27,7 +28,9 @@ export default function Home() {
   
   const handleSelectFeed = (url: string | null) => {
     setSelectedFeedUrl(url);
-    markFeedAsRead(url);
+    if (url !== 'bookmarks') {
+      markFeedAsRead(url);
+    }
   }
 
   return (
@@ -47,6 +50,7 @@ export default function Home() {
           onRefresh={refreshFeeds}
           feeds={feeds}
           selectedFeedUrl={selectedFeedUrl}
+          toggleBookmark={toggleBookmark}
         />
       </div>
       <footer className="py-4">

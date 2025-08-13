@@ -2,7 +2,7 @@
 'use client';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, BookOpen, Mic, ListPlus, Share2 } from 'lucide-react';
+import { BrainCircuit, Loader2, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
 import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
@@ -19,15 +19,17 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useQueue } from '@/context/queue-context';
+import { cn } from '@/lib/utils';
 
 
 interface FeedListItemProps {
   item: FeedItem;
   userPreferences: string;
   ttsVoice: TtsVoice;
+  toggleBookmark: (guid: string) => void;
 }
 
-export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedListItemProps) {
+export default function FeedListItem({ item, userPreferences, ttsVoice, toggleBookmark }: FeedListItemProps) {
   const [summary, setSummary] = useState<string | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [isReading, setIsReading] = useState(false);
@@ -150,10 +152,9 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
           url: item.link,
         });
       } catch (error) {
-        if ((error as DOMException).name === 'AbortError') {
-          return;
+        if ((error as DOMException).name !== 'AbortError') {
+            copyLinkToClipboard();
         }
-        copyLinkToClipboard();
       }
     } else {
       copyLinkToClipboard();
@@ -202,6 +203,14 @@ export default function FeedListItem({ item, userPreferences, ttsVoice }: FeedLi
             </div>
             <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center">
                  <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                             <Button variant="ghost" size="icon" onClick={() => toggleBookmark(item.guid)}>
+                                <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent><p>Bookmark</p></TooltipContent>
+                    </Tooltip>
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <Button variant="ghost" size="icon" onClick={handleSummarize} disabled={isSummarizing}>

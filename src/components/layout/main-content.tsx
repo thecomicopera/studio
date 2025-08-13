@@ -26,6 +26,7 @@ interface MainContentProps {
   onRefresh: () => void;
   feeds: Feed[];
   selectedFeedUrl: string | null;
+  toggleBookmark: (guid: string) => void;
 }
 
 export default function MainContent({
@@ -35,6 +36,7 @@ export default function MainContent({
   onRefresh,
   feeds,
   selectedFeedUrl,
+  toggleBookmark,
 }: MainContentProps) {
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [userPreferences, setUserPreferences] = useState('');
@@ -79,6 +81,9 @@ export default function MainContent({
   }
 
   const filteredItems = useMemo(() => {
+    if (selectedFeedUrl === 'bookmarks') {
+      return items.filter(item => item.isBookmarked);
+    }
     if (!selectedFeedUrl) {
       return items;
     }
@@ -89,7 +94,7 @@ export default function MainContent({
     return [...filteredItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
-      return sortOption === 'newest' ? dateB - dateA : dateA - dateB;
+      return sortOption === 'newest' ? dateB - dateA : dateA - b.pubDate;
     });
   }, [filteredItems, sortOption]);
 
@@ -119,6 +124,7 @@ export default function MainContent({
 
 
   const currentFeedTitle = useMemo(() => {
+    if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
     if (!selectedFeedUrl) return 'All Feeds';
     return feeds.find((f) => f.url === selectedFeedUrl)?.title || 'Feed';
   }, [feeds, selectedFeedUrl]);
@@ -206,17 +212,14 @@ export default function MainContent({
          viewMode === 'grid' ? renderGridSkeleton() : renderListSkeleton()
       )}
 
-      {!isLoading && sortedItems.length === 0 && feeds.length > 0 && (
+      {!isLoading && sortedItems.length === 0 && (
         <div className="text-center py-16 text-muted-foreground">
-          <p>No articles or podcasts found in {currentFeedTitle}.</p>
-          <p className="text-sm">Try refreshing or checking the feed URL.</p>
-        </div>
-      )}
-
-      {!isLoading && items.length === 0 && feeds.length === 0 && (
-        <div className="text-center py-16 text-muted-foreground">
-          <p>Your feed is empty.</p>
-          <p className="text-sm">Click &quot;Add Feed&quot; to get started.</p>
+          {selectedFeedUrl === 'bookmarks' 
+            ? <p>You have no bookmarked items.</p>
+            : feeds.length > 0
+              ? <><p>No articles or podcasts found in {currentFeedTitle}.</p><p className="text-sm">Try refreshing or checking the feed URL.</p></>
+              : <><p>Your feed is empty.</p><p className="text-sm">Click &quot;Add Feed&quot; to get started.</p></>
+          }
         </div>
       )}
 
@@ -228,6 +231,7 @@ export default function MainContent({
               item={item}
               userPreferences={userPreferences}
               ttsVoice={ttsVoice}
+              toggleBookmark={toggleBookmark}
             />
           ))}
         </div>
@@ -248,6 +252,7 @@ export default function MainContent({
                                 item={item}
                                 userPreferences={userPreferences}
                                 ttsVoice={ttsVoice}
+                                toggleBookmark={toggleBookmark}
                             />
                          ))}
                        </div>

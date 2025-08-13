@@ -17,11 +17,12 @@ export interface FeedItem {
   fullContent: string | null;
   pubDate: string;
   enclosure: {
-    url: string;
+    url:string;
     type: string;
     length: string;
   } | null;
   thumbnailUrl?: string | null;
+  isBookmarked?: boolean;
 }
 
 export type SortOption = 'newest' | 'oldest';
