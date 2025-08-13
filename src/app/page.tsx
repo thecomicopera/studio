@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import Header from '@/components/layout/header';
 import MainContent from '@/components/layout/main-content';
+import Sidebar from '@/components/layout/sidebar';
 import { useFeeds } from '@/hooks/use-feeds';
 
 export default function Home() {
@@ -34,30 +35,40 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
-      <Header
-        feeds={feeds}
-        onRemoveFeed={removeFeed}
-        selectedFeedUrl={selectedFeedUrl}
-        onSelectFeed={handleSelectFeed}
-        onAddFeed={handleAddFeed}
-      />
-      <div className="flex-1 container mx-auto p-4 md:p-6 lg:p-8">
-        <MainContent
-          items={items}
-          isLoading={isLoading}
-          error={error}
-          onRefresh={refreshFeeds}
+    <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
+      <div className="flex">
+        <Sidebar
           feeds={feeds}
           selectedFeedUrl={selectedFeedUrl}
-          toggleBookmark={toggleBookmark}
+          onSelectFeed={handleSelectFeed}
+          onRemoveFeed={removeFeed}
         />
+        <div className="flex flex-col flex-1 w-full lg:w-[calc(100%-20rem)] lg:ml-80">
+          <Header
+            feeds={feeds}
+            onRemoveFeed={removeFeed}
+            selectedFeedUrl={selectedFeedUrl}
+            onSelectFeed={handleSelectFeed}
+            onAddFeed={handleAddFeed}
+          />
+          <div className="flex-1 container mx-auto p-4 md:p-6 lg:p-8">
+            <MainContent
+              items={items}
+              isLoading={isLoading}
+              error={error}
+              onRefresh={refreshFeeds}
+              feeds={feeds}
+              selectedFeedUrl={selectedFeedUrl}
+              toggleBookmark={toggleBookmark}
+            />
+          </div>
+          <footer className="py-4">
+            <p className="text-center text-xs text-muted-foreground">
+              AeroReader - Your personal feed curator.
+            </p>
+          </footer>
+        </div>
       </div>
-      <footer className="py-4">
-        <p className="text-center text-xs text-muted-foreground">
-          AeroReader - Your personal feed curator.
-        </p>
-      </footer>
     </div>
   );
 }
