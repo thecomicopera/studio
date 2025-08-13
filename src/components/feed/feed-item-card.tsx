@@ -165,13 +165,11 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice, toggleBo
           url: item.link,
         });
       } catch (error) {
-        // If sharing fails for any reason other than the user aborting it, fall back to clipboard.
         if ((error as DOMException).name !== 'AbortError') {
             copyLinkToClipboard();
         }
       }
     } else {
-      // Fallback for browsers that don't support navigator.share
       copyLinkToClipboard();
     }
   };

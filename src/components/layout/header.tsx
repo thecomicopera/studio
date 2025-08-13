@@ -78,7 +78,10 @@ export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectF
                 />
               </SheetContent>
             </Sheet>
-            <Link href="/" className="flex items-center gap-3">
+        </div>
+        
+        <div className="hidden lg:flex items-center">
+          <Link href="/" className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
                 <Rss className="w-5 h-5 text-primary-foreground" />
               </div>
