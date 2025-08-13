@@ -59,6 +59,7 @@ export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectF
               </SheetTrigger>
               <SheetContent side="left" className="w-[300px] sm:w-[350px] p-0">
                 <SheetHeader className="p-4 pb-2 border-b">
+                   <SheetTitle className="sr-only">Feeds Menu</SheetTitle>
                    <Link href="/" className="flex items-center gap-3" onClick={() => setIsSheetOpen(false)}>
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
                           <Rss className="w-5 h-5 text-primary-foreground" />
