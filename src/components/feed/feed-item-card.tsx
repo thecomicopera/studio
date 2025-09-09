@@ -3,9 +3,6 @@
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
-import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
-import { extractArticleContent } from '@/ai/flows/extract-article-content';
-import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
 import type { FeedItem, TtsVoice } from '@/lib/types';
 import {
   Card,
@@ -23,7 +20,7 @@ import ArticleReaderDialog from './article-reader-dialog';
 import ArticleAudioPlayer from './article-audio-player';
 import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
-
+import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 
 interface FeedItemCardProps {
   item: FeedItem;
@@ -33,16 +30,25 @@ interface FeedItemCardProps {
 }
 
 export default function FeedItemCard({ item, userPreferences, ttsVoice, toggleBookmark }: FeedItemCardProps) {
-  const [summary, setSummary] = useState<string | null>(null);
-  const [isSummarizing, setIsSummarizing] = useState(false);
-  const [isReading, setIsReading] = useState(false);
-  const [articleContent, setArticleContent] = useState<string | null>(null);
-  const [isReaderOpen, setIsReaderOpen] = useState(false);
-  const [isGeneratingSpeech, setIsGeneratingSpeech] = useState(false);
-  const [articleAudioDataUri, setArticleAudioDataUri] = useState<string | null>(null);
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
+
+  const {
+    summary,
+    isSummarizing,
+    handleSummarize,
+    articleContent,
+    isReading,
+    isReaderOpen,
+    setIsReaderOpen,
+    handleReadArticle,
+    articleAudioDataUri,
+    isGeneratingSpeech,
+    handleListenToArticle,
+    handleShare,
+  } = useFeedItemActions({ item, userPreferences, ttsVoice });
+
 
   const handleAddToQueue = () => {
     addToQueue(item);
@@ -52,133 +58,8 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice, toggleBo
     });
   };
 
-  const handleSummarize = async () => {
-    setIsSummarizing(true);
-    setSummary(null);
-    try {
-      const result = await summarizeFeedItem({
-        title: item.title,
-        description: item.description,
-        userPreferences,
-      });
-      setSummary(result.summary);
-    } catch (error) {
-      console.error('Error summarizing feed item:', error);
-      toast({
-        variant: 'destructive',
-        title: 'AI Summary Failed',
-        description:
-          'Could not generate a summary. Please try again later.',
-      });
-    } finally {
-      setIsSummarizing(false);
-    }
-  };
-
-  const handleReadArticle = async () => {
-    // If full content is already in the feed item, just show it.
-    if (item.fullContent) {
-        setArticleContent(item.fullContent);
-        setIsReaderOpen(true);
-        return;
-    }
-    
-    // If we have already fetched it, show it.
-    if (articleContent) {
-        setIsReaderOpen(true);
-        return;
-    }
-    
-    // Otherwise, fetch it with the AI flow.
-    setIsReading(true);
-    try {
-      const result = await extractArticleContent({ url: item.link });
-      setArticleContent(result.content);
-      setIsReaderOpen(true);
-    } catch (error) {
-       console.error('Error extracting article content:', error);
-       toast({
-         variant: 'destructive',
-         title: 'Failed to Load Article',
-         description: 'The article content could not be extracted. You can still view it on the original site.',
-       });
-    } finally {
-      setIsReading(false);
-    }
-  };
-
-  const handleListenToArticle = async () => {
-    setIsGeneratingSpeech(true);
-    setArticleAudioDataUri(null);
-    try {
-      // Step 1: Get article content if we haven't already.
-      let contentToSpeak = articleContent || item.fullContent;
-      if (!contentToSpeak) {
-        // To prevent UI lag, we show the toast *before* extracting.
-        toast({
-          title: 'Preparing Audio...',
-          description: 'Extracting article content. This may take a moment.'
-        });
-        const extractResult = await extractArticleContent({ url: item.link });
-        setArticleContent(extractResult.content); // Save for reader view
-        contentToSpeak = extractResult.content;
-      }
-      
-      // Step 2: Convert the extracted text to speech.
-      const ttsResult = await convertTextToSpeech({ text: contentToSpeak, voice: ttsVoice });
-      setArticleAudioDataUri(ttsResult.audioDataUri);
-
-    } catch (error) {
-      console.error('Error generating audio for article:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Failed to Generate Audio',
-        description: 'Could not generate audio for this article. Please try again later.',
-      });
-    } finally {
-      setIsGeneratingSpeech(false);
-    }
-  }
-
-  const copyLinkToClipboard = async () => {
-    try {
-      await navigator.clipboard.writeText(item.link);
-      toast({
-        title: 'Link Copied',
-        description: 'The link has been copied to your clipboard.',
-      });
-    } catch (err) {
-      toast({
-        variant: 'destructive',
-        title: 'Failed to Copy',
-        description: 'Could not copy the link to the clipboard.',
-      });
-    }
-  };
-
-  const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: item.title,
-          text: `Check out: ${item.title}`,
-          url: item.link,
-        });
-      } catch (error) {
-        if ((error as DOMException).name !== 'AbortError') {
-            copyLinkToClipboard();
-        }
-      }
-    } else {
-      copyLinkToClipboard();
-    }
-  };
-
-
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
-  // An item is an article if it's not a podcast and has a link.
   const isArticle = !isPodcast && item.link;
-
 
   return (
     <>
