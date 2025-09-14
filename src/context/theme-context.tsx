@@ -29,22 +29,26 @@ export function ThemeProvider({
   storageKey = 'vite-ui-theme',
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(defaultTheme);
-
-   useEffect(() => {
-    const storedTheme = (localStorage.getItem(storageKey) as Theme) || defaultTheme;
-    setTheme(storedTheme);
-  }, [storageKey, defaultTheme]);
-
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === 'undefined') {
+      return defaultTheme;
+    }
+    return (localStorage.getItem(storageKey) as Theme) || defaultTheme;
+  });
 
   useEffect(() => {
     const root = window.document.documentElement;
-    root.classList.remove('light', 'dark', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-matrix', 'theme-cyber', 'theme-hot-lava');
     
+    // Clean up all possible theme classes
+    root.classList.remove('light', 'dark', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-matrix', 'theme-cyber', 'theme-hot-lava');
+
+    // Add the current theme class. 
+    // The 'dark' class is a special case for the default dark theme.
+    // Other themes are applied directly.
     if (theme === 'light') {
-        root.classList.remove('dark');
+       // 'light' is the absence of 'dark' class in this setup, but we remove it just in case.
     } else {
-        root.classList.add(theme);
+       root.classList.add(theme);
     }
   }, [theme]);
 
