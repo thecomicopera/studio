@@ -70,16 +70,6 @@ export default function MainContent({
     localStorage.setItem('userViewMode', mode);
   };
 
-  const handleSetUserPreferences = (prefs: string) => {
-    setUserPreferences(prefs);
-    localStorage.setItem('userSummaryPreferences', prefs);
-  };
-  
-  const handleTtsVoiceChange = (voice: TtsVoice) => {
-    setTtsVoice(voice);
-    localStorage.setItem('userTtsVoice', voice);
-  }
-
   const filteredItems = useMemo(() => {
     if (selectedFeedUrl === 'bookmarks') {
       return items.filter(item => item.isBookmarked);
@@ -186,10 +176,6 @@ export default function MainContent({
         onSortChange={setSortOption}
         onRefresh={onRefresh}
         isLoading={isLoading}
-        userPreferences={userPreferences}
-        onUserPreferencesChange={handleSetUserPreferences}
-        ttsVoice={ttsVoice}
-        onTtsVoiceChange={handleTtsVoiceChange}
         viewMode={viewMode}
         onViewModeChange={handleViewModeChange}
       />

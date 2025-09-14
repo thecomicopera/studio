@@ -1,12 +1,12 @@
 
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, ReactNode } from 'react';
 
 type Theme = 'dark' | 'light' | 'theme-ocean' | 'theme-forest' | 'theme-sunset' | 'theme-matrix' | 'theme-cyber' | 'theme-hot-lava';
 
 interface ThemeProviderProps {
-  children: React.ReactNode;
+  children: ReactNode;
   defaultTheme?: Theme;
   storageKey?: string;
 }
@@ -29,25 +29,28 @@ export function ThemeProvider({
   storageKey = 'vite-ui-theme',
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window === 'undefined') {
-      return defaultTheme;
+  const [theme, setTheme] = useState<Theme>(defaultTheme);
+
+  useEffect(() => {
+    // On mount, read the theme from storage and set it.
+    // This effect runs only on the client, avoiding server/client mismatch.
+    try {
+        const storedTheme = localStorage.getItem(storageKey) as Theme | null;
+        if (storedTheme) {
+            setTheme(storedTheme);
+        }
+    } catch (e) {
+        console.error('Failed to read theme from localStorage', e);
     }
-    return (localStorage.getItem(storageKey) as Theme) || defaultTheme;
-  });
+  }, [storageKey]);
 
   useEffect(() => {
     const root = window.document.documentElement;
     
     // Clean up all possible theme classes
     root.classList.remove('light', 'dark', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-matrix', 'theme-cyber', 'theme-hot-lava');
-
-    // Add the current theme class. 
-    // The 'dark' class is a special case for the default dark theme.
-    // Other themes are applied directly.
-    if (theme === 'light') {
-       // 'light' is the absence of 'dark' class in this setup, but we remove it just in case.
-    } else {
+    
+    if (theme) {
        root.classList.add(theme);
     }
   }, [theme]);
@@ -55,8 +58,10 @@ export function ThemeProvider({
   const value = useMemo(() => ({
     theme,
     setTheme: (newTheme: Theme) => {
-      if (typeof window !== 'undefined') {
+      try {
         localStorage.setItem(storageKey, newTheme);
+      } catch (e) {
+        console.error('Failed to save theme to localStorage', e);
       }
       setTheme(newTheme);
     },

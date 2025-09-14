@@ -2,7 +2,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { Rss, User, LogOut, Loader2, Palette, Menu } from 'lucide-react';
+import { Rss, User, LogOut, Loader2, Settings, Menu } from 'lucide-react';
 import AddFeedDialog from '@/components/feed/add-feed-dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import FeedList from '@/components/feed/feed-list';
@@ -18,13 +18,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuPortal,
-  DropdownMenuSubContent
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { useTheme } from '@/context/theme-context';
 
 
 interface HeaderProps {
@@ -38,7 +33,6 @@ interface HeaderProps {
 export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectFeed, onAddFeed }: HeaderProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { user, isLoading } = useAuth();
-  const { setTheme } = useTheme();
 
   const handleSignOut = async () => {
     if (auth) {
@@ -92,26 +86,6 @@ export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectF
         </div>
         
         <div className="flex items-center gap-4">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <Palette className="h-5 w-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Select Theme</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setTheme('dark')}>Aero</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('light')}>Light</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('theme-ocean')}>Ocean</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('theme-forest')}>Forest</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('theme-sunset')}>Sunset</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('theme-matrix')}>Matrix</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('theme-cyber')}>Cyber</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('theme-hot-lava')}>Hot Lava</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
           {user && <AddFeedDialog onAddFeed={onAddFeed} />}
           {isLoading ? (
             <Loader2 className="h-6 w-6 animate-spin" />
@@ -137,6 +111,12 @@ export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectF
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/settings">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleSignOut}>
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>
