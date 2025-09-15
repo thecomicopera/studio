@@ -1,6 +1,5 @@
 
 'use client';
-import Image from 'next/image';
 import { useQueue } from '@/context/queue-context';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -30,11 +29,10 @@ export default function QueueList() {
           >
             <div className="relative h-12 w-12 flex-shrink-0">
               {item.thumbnailUrl && (
-                <Image
+                <img
                   src={item.thumbnailUrl}
                   alt={item.title}
-                  fill
-                  className="rounded-md object-cover"
+                  className="w-full h-full rounded-md object-cover"
                 />
               )}
             </div>

@@ -2,7 +2,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import { useQueue, PlayerStatus } from '@/context/queue-context';
 import {
   Play,
@@ -108,11 +107,10 @@ export default function QueuePlayer() {
         <div className="container mx-auto flex items-center gap-4">
           <div className="relative h-12 w-12 flex-shrink-0">
             {currentItem.thumbnailUrl ? (
-              <Image
+              <img
                 src={currentItem.thumbnailUrl}
                 alt={currentItem.title}
-                fill
-                className="rounded-md object-cover"
+                className="w-full h-full rounded-md object-cover"
               />
             ) : (
               <div className="h-full w-full bg-secondary rounded-md" />
