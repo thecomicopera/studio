@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { TtsVoice } from '@/lib/types';
+import { useFeeds } from '@/hooks/use-feeds';
+import { useRouter } from 'next/navigation';
 
 const availableVoices: { value: TtsVoice, label: string }[] = [
     { value: 'Algenib', label: 'Algenib (Male)' },
@@ -31,7 +33,7 @@ const themes = [
     { value: 'theme-vintage-book', label: 'Vintage Book' },
 ];
 
-export default function SettingsPage() {
+function SettingsContent() {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [ttsVoice, setTtsVoice] = useState<TtsVoice>('Algenib');
@@ -62,82 +64,104 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
-       <Header feeds={[]} onRemoveFeed={() => {}} selectedFeedUrl={null} onSelectFeed={() => {}} onAddFeed={async () => ''} />
-       <div className="container mx-auto p-4 md:p-6 lg:p-8">
-            <header className="mb-8">
-                <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-                <p className="text-muted-foreground">Manage your application preferences.</p>
-            </header>
-            <div className="grid gap-6 max-w-4xl mx-auto">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Appearance</CardTitle>
-                        <CardDescription>Customize the look and feel of the application.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-4">
-                            <Label>Theme</Label>
-                             <RadioGroup value={theme} onValueChange={(value) => setTheme(value as any)} className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                {themes.map((t) => (
-                                <Label key={t.value} htmlFor={`theme-${t.value}`} className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
-                                    <RadioGroupItem value={t.value} id={`theme-${t.value}`} className="sr-only" />
-                                    <span className="text-sm font-medium">{t.label}</span>
-                                </Label>
+    <div className="container mx-auto p-4 md:p-6 lg:p-8">
+        <header className="mb-8">
+            <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+            <p className="text-muted-foreground">Manage your application preferences.</p>
+        </header>
+        <div className="grid gap-6 max-w-4xl mx-auto">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Appearance</CardTitle>
+                    <CardDescription>Customize the look and feel of the application.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-4">
+                        <Label>Theme</Label>
+                         <RadioGroup value={theme} onValueChange={(value) => setTheme(value as any)} className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {themes.map((t) => (
+                            <Label key={t.value} htmlFor={`theme-${t.value}`} className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
+                                <RadioGroupItem value={t.value} id={`theme-${t.value}`} className="sr-only" />
+                                <span className="text-sm font-medium">{t.label}</span>
+                            </Label>
+                            ))}
+                        </RadioGroup>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Content</CardTitle>
+                    <CardDescription>Tailor how content is presented to you.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="space-y-2">
+                        <Label htmlFor="tts-voice">Text-to-Speech Voice</Label>
+                        <Select value={ttsVoice} onValueChange={(value) => setTtsVoice(value as TtsVoice)}>
+                            <SelectTrigger id="tts-voice" className="w-full md:w-1/2">
+                                <SelectValue placeholder="Select a voice" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {availableVoices.map(voice => (
+                                    <SelectItem key={voice.value} value={voice.value}>{voice.label}</SelectItem>
+
                                 ))}
-                            </RadioGroup>
-                        </div>
-                    </CardContent>
-                </Card>
+                            </SelectContent>
+                        </Select>
+                        <p className="text-sm text-muted-foreground">
+                            Choose the voice for listening to articles.
+                        </p>
+                    </div>
+                    <Button onClick={handleSavePreferences}>Save Preferences</Button>
+                </CardContent>
+            </Card>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Content</CardTitle>
-                        <CardDescription>Tailor how content is presented to you.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                        <div className="space-y-2">
-                            <Label htmlFor="tts-voice">Text-to-Speech Voice</Label>
-                            <Select value={ttsVoice} onValueChange={(value) => setTtsVoice(value as TtsVoice)}>
-                                <SelectTrigger id="tts-voice" className="w-full md:w-1/2">
-                                    <SelectValue placeholder="Select a voice" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {availableVoices.map(voice => (
-                                        <SelectItem key={voice.value} value={voice.value}>{voice.label}</SelectItem>
-
-                                    ))}
-                                </SelectContent>
-                            </Select>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Data Management</CardTitle>
+                    <CardDescription>Manage your local application data.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-1">
+                            <p className="font-medium">Clear Read History</p>
                             <p className="text-sm text-muted-foreground">
-                                Choose the voice for listening to articles.
+                                This will permanently delete the record of which articles you've seen.
                             </p>
                         </div>
-                        <Button onClick={handleSavePreferences}>Save Preferences</Button>
-                    </CardContent>
-                </Card>
+                        <Button variant="destructive" className="mt-2 sm:mt-0" onClick={handleClearCache}>
+                            Clear Cache
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+   </div>
+  );
+}
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Data Management</CardTitle>
-                        <CardDescription>Manage your local application data.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4">
-                            <div className="space-y-1">
-                                <p className="font-medium">Clear Read History</p>
-                                <p className="text-sm text-muted-foreground">
-                                    This will permanently delete the record of which articles you've seen.
-                                </p>
-                            </div>
-                            <Button variant="destructive" className="mt-2 sm:mt-0" onClick={handleClearCache}>
-                                Clear Cache
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-       </div>
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const { feeds, addFeed, removeFeed } = useFeeds();
+  
+  const handleSelectFeed = (url: string | null) => {
+    // When a feed is selected in the mobile menu, it should navigate home
+    // The main page will handle the state update
+    router.push('/');
+  };
+
+  return (
+    <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
+      <Header
+        feeds={feeds}
+        onRemoveFeed={removeFeed}
+        selectedFeedUrl={'settings'} // A unique value to show no feed is selected
+        onSelectFeed={handleSelectFeed}
+        onAddFeed={addFeed}
+      />
+      <SettingsContent />
     </div>
   );
 }
