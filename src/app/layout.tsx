@@ -14,6 +14,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 export const metadata: Metadata = {
   title: 'AeroReader',
   description: 'An RSS and Podcast reader with a Frutiger Aero aesthetic.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
