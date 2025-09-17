@@ -2,7 +2,7 @@
 'use client';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, ExternalLink, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
+import { Loader2, ExternalLink, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
 import type { FeedItem, TtsVoice } from '@/lib/types';
 import {
   Card,
@@ -24,20 +24,16 @@ import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 
 interface FeedItemCardProps {
   item: FeedItem;
-  userPreferences: string;
   ttsVoice: TtsVoice;
   toggleBookmark: (guid: string) => void;
 }
 
-export default function FeedItemCard({ item, userPreferences, ttsVoice, toggleBookmark }: FeedItemCardProps) {
+export default function FeedItemCard({ item, ttsVoice, toggleBookmark }: FeedItemCardProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
 
   const {
-    summary,
-    isSummarizing,
-    handleSummarize,
     articleContent,
     isReading,
     isReaderOpen,
@@ -47,7 +43,7 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice, toggleBo
     isGeneratingSpeech,
     handleListenToArticle,
     handleShare,
-  } = useFeedItemActions({ item, userPreferences, ttsVoice });
+  } = useFeedItemActions({ item, ttsVoice });
 
 
   const handleAddToQueue = () => {
@@ -112,20 +108,10 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice, toggleBo
             </div>
           )}
           <div>
-            {summary ? (
-              <p className="text-sm text-foreground/90 italic p-3 bg-primary/10 rounded-md border-l-2 border-primary">
-                {summary}
-              </p>
-            ) : isSummarizing ? (
-              <div className="flex items-center justify-center p-4">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              </div>
-            ) : (
-              <p
-                className="text-sm text-muted-foreground line-clamp-4"
-                dangerouslySetInnerHTML={{ __html: item.description }}
-              />
-            )}
+            <p
+              className="text-sm text-muted-foreground line-clamp-4"
+              dangerouslySetInnerHTML={{ __html: item.description }}
+            />
           </div>
         </div>
         {isPodcast && <AudioPlayer item={item} />}
@@ -134,14 +120,6 @@ export default function FeedItemCard({ item, userPreferences, ttsVoice, toggleBo
       <CardFooter className="flex-col items-start gap-3">
         {isPodcast && <Badge variant="secondary">Podcast</Badge>}
         <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleSummarize} disabled={isSummarizing}>
-              {isSummarizing ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <BrainCircuit className="mr-2 h-4 w-4" />
-              )}
-              {summary ? 'Summarize Again' : 'AI Summary'}
-            </Button>
             {isArticle && (
                 <Button variant="outline" size="sm" onClick={handleReadArticle} disabled={isReading}>
                     {isReading ? (

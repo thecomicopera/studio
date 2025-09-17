@@ -2,7 +2,7 @@
 'use client';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { BrainCircuit, Loader2, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
+import { Loader2, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
 import type { FeedItem, TtsVoice } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -21,20 +21,16 @@ import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 
 interface FeedListItemProps {
   item: FeedItem;
-  userPreferences: string;
   ttsVoice: TtsVoice;
   toggleBookmark: (guid: string) => void;
 }
 
-export default function FeedListItem({ item, userPreferences, ttsVoice, toggleBookmark }: FeedListItemProps) {
+export default function FeedListItem({ item, ttsVoice, toggleBookmark }: FeedListItemProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
 
   const {
-    summary,
-    isSummarizing,
-    handleSummarize,
     articleContent,
     isReading,
     isReaderOpen,
@@ -44,7 +40,7 @@ export default function FeedListItem({ item, userPreferences, ttsVoice, toggleBo
     isGeneratingSpeech,
     handleListenToArticle,
     handleShare,
-  } = useFeedItemActions({ item, userPreferences, ttsVoice });
+  } = useFeedItemActions({ item, ttsVoice });
 
   const handleAddToQueue = () => {
     addToQueue(item);
@@ -85,11 +81,6 @@ export default function FeedListItem({ item, userPreferences, ttsVoice, toggleBo
                 <p className="text-xs text-muted-foreground mt-1">
                     {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
                 </p>
-                {summary && (
-                    <p className="text-sm text-foreground/80 italic p-2 mt-2 bg-primary/10 rounded-md border-l-2 border-primary line-clamp-2">
-                        {summary}
-                    </p>
-                )}
                  {isPodcast && <AudioPlayer item={item} />}
                  {articleAudioDataUri && <ArticleAudioPlayer audioDataUri={articleAudioDataUri} />}
             </div>
@@ -102,18 +93,6 @@ export default function FeedListItem({ item, userPreferences, ttsVoice, toggleBo
                             </Button>
                         </TooltipTrigger>
                         <TooltipContent><p>Bookmark</p></TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon" onClick={handleSummarize} disabled={isSummarizing}>
-                                {isSummarizing ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                    <BrainCircuit className="h-4 w-4" />
-                                )}
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent><p>AI Summary</p></TooltipContent>
                     </Tooltip>
                     {isArticle && (
                         <Tooltip>

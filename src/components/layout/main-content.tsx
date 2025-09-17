@@ -39,17 +39,12 @@ export default function MainContent({
   toggleBookmark,
 }: MainContentProps) {
   const [sortOption, setSortOption] = useState<SortOption>('newest');
-  const [userPreferences, setUserPreferences] = useState('');
   const [ttsVoice, setTtsVoice] = useState<TtsVoice>('Algenib');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
   useEffect(() => {
-    const savedPrefs = localStorage.getItem('userSummaryPreferences');
-    if (savedPrefs) {
-      setUserPreferences(savedPrefs);
-    }
     const savedVoice = localStorage.getItem('userTtsVoice');
     if (savedVoice) {
         setTtsVoice(savedVoice as TtsVoice);
@@ -215,7 +210,6 @@ export default function MainContent({
             <FeedItemCard
               key={item.guid || `${item.feedUrl}-${item.link}`}
               item={item}
-              userPreferences={userPreferences}
               ttsVoice={ttsVoice}
               toggleBookmark={toggleBookmark}
             />
@@ -236,7 +230,6 @@ export default function MainContent({
                             <FeedListItem 
                                 key={item.guid || `${item.feedUrl}-${item.link}`}
                                 item={item}
-                                userPreferences={userPreferences}
                                 ttsVoice={ttsVoice}
                                 toggleBookmark={toggleBookmark}
                             />

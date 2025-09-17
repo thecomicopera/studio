@@ -3,48 +3,22 @@
 
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { summarizeFeedItem } from '@/ai/flows/summarize-feed-item';
 import { extractArticleContent } from '@/ai/flows/extract-article-content';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
 import type { FeedItem, TtsVoice } from '@/lib/types';
 
 interface UseFeedItemActionsProps {
   item: FeedItem;
-  userPreferences: string;
   ttsVoice: TtsVoice;
 }
 
-export function useFeedItemActions({ item, userPreferences, ttsVoice }: UseFeedItemActionsProps) {
+export function useFeedItemActions({ item, ttsVoice }: UseFeedItemActionsProps) {
   const { toast } = useToast();
-  const [summary, setSummary] = useState<string | null>(null);
-  const [isSummarizing, setIsSummarizing] = useState(false);
   const [articleContent, setArticleContent] = useState<string | null>(null);
   const [isReading, setIsReading] = useState(false);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [articleAudioDataUri, setArticleAudioDataUri] = useState<string | null>(null);
   const [isGeneratingSpeech, setIsGeneratingSpeech] = useState(false);
-
-  const handleSummarize = async () => {
-    setIsSummarizing(true);
-    setSummary(null);
-    try {
-      const result = await summarizeFeedItem({
-        title: item.title,
-        description: item.description,
-        userPreferences,
-      });
-      setSummary(result.summary);
-    } catch (error) {
-      console.error('Error summarizing feed item:', error);
-      toast({
-        variant: 'destructive',
-        title: 'AI Summary Failed',
-        description: 'Could not generate a summary. Please try again later.',
-      });
-    } finally {
-      setIsSummarizing(false);
-    }
-  };
 
   const handleReadArticle = async () => {
     if (item.fullContent) {
@@ -139,9 +113,6 @@ export function useFeedItemActions({ item, userPreferences, ttsVoice }: UseFeedI
   };
 
   return {
-    summary,
-    isSummarizing,
-    handleSummarize,
     articleContent,
     isReading,
     isReaderOpen,
