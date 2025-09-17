@@ -28,6 +28,7 @@ const themes = [
     { value: 'theme-matrix', label: 'Matrix' },
     { value: 'theme-cyber', label: 'Cyber' },
     { value: 'theme-hot-lava', label: 'Hot Lava' },
+    { value: 'theme-vintage-book', label: 'Vintage Book' },
 ];
 
 export default function SettingsPage() {

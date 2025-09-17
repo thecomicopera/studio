@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useMemo, ReactNode } from 'react';
 
-type Theme = 'dark' | 'light' | 'theme-ocean' | 'theme-forest' | 'theme-sunset' | 'theme-matrix' | 'theme-cyber' | 'theme-hot-lava';
+type Theme = 'dark' | 'light' | 'theme-ocean' | 'theme-forest' | 'theme-sunset' | 'theme-matrix' | 'theme-cyber' | 'theme-hot-lava' | 'theme-vintage-book';
 
 interface ThemeProviderProps {
   children: ReactNode;
@@ -48,7 +48,7 @@ export function ThemeProvider({
     const root = window.document.documentElement;
     
     // Clean up all possible theme classes
-    root.classList.remove('light', 'dark', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-matrix', 'theme-cyber', 'theme-hot-lava');
+    root.classList.remove('light', 'dark', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-matrix', 'theme-cyber', 'theme-hot-lava', 'theme-vintage-book');
     
     if (theme) {
        root.classList.add(theme);
