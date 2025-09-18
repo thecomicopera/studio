@@ -32,6 +32,15 @@ function sanitizeHTML(htmlString: string | null): string {
     return htmlString.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, '');
 }
 
+function calculateReadingTime(htmlString: string | null): number {
+    if (!htmlString) return 0;
+    // Strip HTML tags to get plain text
+    const text = htmlString.replace(/<[^>]+>/g, '');
+    const wordsPerMinute = 200;
+    const wordCount = text.split(/\s+/).filter(Boolean).length;
+    return Math.ceil(wordCount / wordsPerMinute);
+}
+
 
 export function parseRSS(
   xmlString: string,
@@ -109,6 +118,8 @@ export function parseRSS(
     const sanitizedDescription = sanitizeHTML(descriptionContent);
     const sanitizedFullContent = sanitizeHTML(fullContent);
 
+    const readingTime = calculateReadingTime(sanitizedFullContent || sanitizedDescription);
+
     return {
       guid,
       feedTitle,
@@ -121,6 +132,7 @@ export function parseRSS(
       pubDate,
       enclosure,
       thumbnailUrl: thumbnailUrl || null,
+      readingTime: readingTime > 0 ? readingTime : undefined,
     };
   });
 

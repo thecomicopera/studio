@@ -67,7 +67,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
             </a>
         </div>
         </div>
-        <CardDescription className="text-xs text-muted-foreground pt-1">
+        <CardDescription className="text-xs text-muted-foreground pt-1 flex items-center flex-wrap">
           <span>{item.feedTitle}</span>
           <span className="mx-1.5">&middot;</span>
           <span>
@@ -77,6 +77,12 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
                 })
               : 'Date unknown'}
           </span>
+          {item.readingTime && !isPodcast && (
+            <>
+              <span className="mx-1.5">&middot;</span>
+              <span>{item.readingTime} min read</span>
+            </>
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-grow flex flex-col justify-between gap-4">

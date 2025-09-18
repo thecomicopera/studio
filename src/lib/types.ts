@@ -23,6 +23,7 @@ export interface FeedItem {
   } | null;
   thumbnailUrl?: string | null;
   isBookmarked?: boolean;
+  readingTime?: number;
 }
 
 export type SortOption = 'newest' | 'oldest';

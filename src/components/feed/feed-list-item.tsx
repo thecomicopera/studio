@@ -64,8 +64,16 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                 >
                     {item.title}
                 </a>
-                <p className="text-xs text-muted-foreground mt-1">
-                    {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
+                <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
+                    <span>
+                        {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
+                    </span>
+                    {item.readingTime && !isPodcast && (
+                        <>
+                        <span className="mx-1.5">&middot;</span>
+                        <span>{item.readingTime} min read</span>
+                        </>
+                    )}
                 </p>
                  {isPodcast && <AudioPlayer item={item} />}
             </div>
