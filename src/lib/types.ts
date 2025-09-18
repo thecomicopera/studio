@@ -27,6 +27,4 @@ export interface FeedItem {
 
 export type SortOption = 'newest' | 'oldest';
 
-export type TtsVoice = 'Algenib' | 'Sirius' | 'Enif' | 'Hadar';
-
 export type ViewMode = 'grid' | 'list';

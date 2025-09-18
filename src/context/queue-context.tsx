@@ -4,14 +4,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { FeedItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { readAndListenToArticle } from '@/ai/flows/read-and-listen';
-import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
 
 export enum PlayerStatus {
   IDLE,
   PLAYING,
   PAUSED,
-  LOADING, // For when we are generating speech
+  LOADING,
   ERROR,
 }
 
@@ -50,21 +48,15 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
 
   const loadItem = useCallback(async (item: FeedItem) => {
     setState(prevState => ({ ...prevState, status: PlayerStatus.LOADING, audioSrc: null }));
-    try {
-        const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
-        if (isPodcast) {
-            setState(prevState => ({ ...prevState, status: PlayerStatus.PLAYING, audioSrc: item.enclosure!.url }));
-        } else {
-            // It's an article, generate TTS
-            const ttsResult = await readAndListenToArticle({ url: item.link });
-            setState(prevState => ({...prevState, status: PlayerStatus.PLAYING, audioSrc: ttsResult.audioDataUri}));
-        }
-    } catch (error) {
-        console.error("Error loading item for playback:", error);
+    const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
+    if (isPodcast) {
+        setState(prevState => ({ ...prevState, status: PlayerStatus.PLAYING, audioSrc: item.enclosure!.url }));
+    } else {
+        console.error("Attempted to play an item with no audio enclosure:", item);
         toast({
             variant: 'destructive',
             title: 'Playback Error',
-            description: `Could not load audio for "${item.title}".`,
+            description: `This item is not a podcast and cannot be played.`,
         });
         setState(prevState => ({ ...prevState, status: PlayerStatus.ERROR }));
     }
@@ -83,6 +75,16 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
 
 
   const addToQueue = (item: FeedItem) => {
+    const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
+    if (!isPodcast) {
+        toast({
+            variant: 'destructive',
+            title: 'Cannot Add to Queue',
+            description: 'Only podcast episodes can be added to the queue.',
+        });
+        return;
+    }
+
     setState(prevState => {
         // Avoid adding duplicates
         if (prevState.queue.some(i => i.guid === item.guid)) return prevState;

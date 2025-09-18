@@ -2,8 +2,8 @@
 'use client';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Loader2, ExternalLink, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
-import type { FeedItem, TtsVoice } from '@/lib/types';
+import { Loader2, ExternalLink, BookOpen, ListPlus, Share2, Bookmark } from 'lucide-react';
+import type { FeedItem } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -17,18 +17,16 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
 import ArticleReaderDialog from './article-reader-dialog';
-import ArticleAudioPlayer from './article-audio-player';
 import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 
 interface FeedItemCardProps {
   item: FeedItem;
-  ttsVoice: TtsVoice;
   toggleBookmark: (guid: string) => void;
 }
 
-export default function FeedItemCard({ item, ttsVoice, toggleBookmark }: FeedItemCardProps) {
+export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
@@ -39,11 +37,8 @@ export default function FeedItemCard({ item, ttsVoice, toggleBookmark }: FeedIte
     isReaderOpen,
     setIsReaderOpen,
     handleReadArticle,
-    articleAudioDataUri,
-    isGeneratingSpeech,
-    handleListenToArticle,
     handleShare,
-  } = useFeedItemActions({ item, ttsVoice });
+  } = useFeedItemActions({ item });
 
 
   const handleAddToQueue = () => {
@@ -115,7 +110,6 @@ export default function FeedItemCard({ item, ttsVoice, toggleBookmark }: FeedIte
           </div>
         </div>
         {isPodcast && <AudioPlayer item={item} />}
-        {articleAudioDataUri && <ArticleAudioPlayer audioDataUri={articleAudioDataUri} />}
       </CardContent>
       <CardFooter className="flex-col items-start gap-3">
         {isPodcast && <Badge variant="secondary">Podcast</Badge>}
@@ -130,17 +124,7 @@ export default function FeedItemCard({ item, ttsVoice, toggleBookmark }: FeedIte
                     Read
                 </Button>
             )}
-            {isArticle && (
-                <Button variant="outline" size="sm" onClick={handleListenToArticle} disabled={isGeneratingSpeech}>
-                    {isGeneratingSpeech ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                        <Mic className="mr-2 h-4 w-4" />
-                    )}
-                    Listen
-                </Button>
-            )}
-             {(isArticle || isPodcast) && (
+             {isPodcast && (
                 <Button variant="outline" size="sm" onClick={handleAddToQueue}>
                     <ListPlus className="mr-2 h-4 w-4" />
                     Add to Queue

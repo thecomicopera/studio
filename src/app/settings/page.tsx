@@ -9,17 +9,8 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { TtsVoice } from '@/lib/types';
 import { useFeeds } from '@/hooks/use-feeds';
 import { useRouter } from 'next/navigation';
-
-const availableVoices: { value: TtsVoice, label: string }[] = [
-    { value: 'Algenib', label: 'Algenib (Male)' },
-    { value: 'Sirius', label: 'Sirius (Male)' },
-    { value: 'Enif', label: 'Enif (Female)' },
-    { value: 'Hadar', label: 'Hadar (Female)' },
-];
 
 const themes = [
     { value: 'dark', label: 'Aero (Default)' },
@@ -36,22 +27,6 @@ const themes = [
 function SettingsContent() {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
-  const [ttsVoice, setTtsVoice] = useState<TtsVoice>('Algenib');
-
-  useEffect(() => {
-    const savedVoice = localStorage.getItem('userTtsVoice');
-    if (savedVoice) {
-        setTtsVoice(savedVoice as TtsVoice);
-    }
-  }, []);
-
-  const handleSavePreferences = () => {
-    localStorage.setItem('userTtsVoice', ttsVoice);
-    toast({
-      title: 'Preferences Saved',
-      description: 'Your voice settings have been updated.',
-    });
-  };
 
   const handleClearCache = () => {
     localStorage.removeItem('seenItemGuids');
@@ -59,8 +34,6 @@ function SettingsContent() {
       title: 'Cache Cleared',
       description: 'Your "seen" items history has been cleared.',
     });
-    // Optionally, you could trigger a state update in a global context
-    // to immediately reflect this change in the UI, e.g., showing all items as unread.
   };
 
   return (
@@ -87,33 +60,6 @@ function SettingsContent() {
                             ))}
                         </RadioGroup>
                     </div>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Content</CardTitle>
-                    <CardDescription>Tailor how content is presented to you.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="space-y-2">
-                        <Label htmlFor="tts-voice">Text-to-Speech Voice</Label>
-                        <Select value={ttsVoice} onValueChange={(value) => setTtsVoice(value as TtsVoice)}>
-                            <SelectTrigger id="tts-voice" className="w-full md:w-1/2">
-                                <SelectValue placeholder="Select a voice" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {availableVoices.map(voice => (
-                                    <SelectItem key={voice.value} value={voice.value}>{voice.label}</SelectItem>
-
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <p className="text-sm text-muted-foreground">
-                            Choose the voice for listening to articles.
-                        </p>
-                    </div>
-                    <Button onClick={handleSavePreferences}>Save Preferences</Button>
                 </CardContent>
             </Card>
 

@@ -2,13 +2,12 @@
 'use client';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Loader2, BookOpen, Mic, ListPlus, Share2, Bookmark } from 'lucide-react';
-import type { FeedItem, TtsVoice } from '@/lib/types';
+import { Loader2, BookOpen, ListPlus, Share2, Bookmark } from 'lucide-react';
+import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
 import ArticleReaderDialog from './article-reader-dialog';
-import ArticleAudioPlayer from './article-audio-player';
 import {
   Tooltip,
   TooltipContent,
@@ -21,11 +20,10 @@ import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 
 interface FeedListItemProps {
   item: FeedItem;
-  ttsVoice: TtsVoice;
   toggleBookmark: (guid: string) => void;
 }
 
-export default function FeedListItem({ item, ttsVoice, toggleBookmark }: FeedListItemProps) {
+export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
@@ -36,11 +34,8 @@ export default function FeedListItem({ item, ttsVoice, toggleBookmark }: FeedLis
     isReaderOpen,
     setIsReaderOpen,
     handleReadArticle,
-    articleAudioDataUri,
-    isGeneratingSpeech,
-    handleListenToArticle,
     handleShare,
-  } = useFeedItemActions({ item, ttsVoice });
+  } = useFeedItemActions({ item });
 
   const handleAddToQueue = () => {
     addToQueue(item);
@@ -82,7 +77,6 @@ export default function FeedListItem({ item, ttsVoice, toggleBookmark }: FeedLis
                     {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
                 </p>
                  {isPodcast && <AudioPlayer item={item} />}
-                 {articleAudioDataUri && <ArticleAudioPlayer audioDataUri={articleAudioDataUri} />}
             </div>
             <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center">
                  <TooltipProvider>
@@ -104,17 +98,7 @@ export default function FeedListItem({ item, ttsVoice, toggleBookmark }: FeedLis
                              <TooltipContent><p>Read Article</p></TooltipContent>
                         </Tooltip>
                     )}
-                    {isArticle && (
-                         <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" onClick={handleListenToArticle} disabled={isGeneratingSpeech}>
-                                    {isGeneratingSpeech ? ( <Loader2 className="h-4 w-4 animate-spin" /> ) : ( <Mic className="h-4 w-4" /> )}
-                                </Button>
-                            </TooltipTrigger>
-                             <TooltipContent><p>Listen to Article</p></TooltipContent>
-                        </Tooltip>
-                    )}
-                     {(isArticle || isPodcast) && (
+                     {isPodcast && (
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" onClick={handleAddToQueue}>

@@ -3,22 +3,18 @@
 
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { readAndListenToArticle } from '@/ai/flows/read-and-listen';
-import type { FeedItem, TtsVoice } from '@/lib/types';
+import type { FeedItem } from '@/lib/types';
 import { extractArticleContent } from '@/ai/flows/read-and-listen';
 
 interface UseFeedItemActionsProps {
   item: FeedItem;
-  ttsVoice: TtsVoice;
 }
 
-export function useFeedItemActions({ item, ttsVoice }: UseFeedItemActionsProps) {
+export function useFeedItemActions({ item }: UseFeedItemActionsProps) {
   const { toast } = useToast();
   const [articleContent, setArticleContent] = useState<string | null>(null);
   const [isReading, setIsReading] = useState(false);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
-  const [articleAudioDataUri, setArticleAudioDataUri] = useState<string | null>(null);
-  const [isGeneratingSpeech, setIsGeneratingSpeech] = useState(false);
 
   const handleReadArticle = async () => {
     if (item.fullContent) {
@@ -45,27 +41,6 @@ export function useFeedItemActions({ item, ttsVoice }: UseFeedItemActionsProps) 
       });
     } finally {
       setIsReading(false);
-    }
-  };
-
-  const handleListenToArticle = async () => {
-    setIsGeneratingSpeech(true);
-    setArticleAudioDataUri(null);
-    try {
-      const result = await readAndListenToArticle({
-        url: item.link,
-        voice: ttsVoice,
-      });
-      setArticleAudioDataUri(result.audioDataUri);
-    } catch (error) {
-      console.error('Error generating audio for article:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Failed to Generate Audio',
-        description: 'Could not generate audio for this article. Please try again later.',
-      });
-    } finally {
-      setIsGeneratingSpeech(false);
     }
   };
 
@@ -112,9 +87,6 @@ export function useFeedItemActions({ item, ttsVoice }: UseFeedItemActionsProps) 
     isReaderOpen,
     setIsReaderOpen,
     handleReadArticle,
-    articleAudioDataUri,
-    isGeneratingSpeech,
-    handleListenToArticle,
     handleShare,
   };
 }
