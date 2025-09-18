@@ -3,9 +3,9 @@
 
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { extractArticleContent } from '@/ai/flows/extract-article-content';
-import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
+import { readAndListenToArticle } from '@/ai/flows/read-and-listen';
 import type { FeedItem, TtsVoice } from '@/lib/types';
+import { extractArticleContent } from '@/ai/flows/read-and-listen';
 
 interface UseFeedItemActionsProps {
   item: FeedItem;
@@ -40,7 +40,8 @@ export function useFeedItemActions({ item, ttsVoice }: UseFeedItemActionsProps) 
       toast({
         variant: 'destructive',
         title: 'Failed to Load Article',
-        description: 'The article content could not be extracted. You can still view it on the original site.',
+        description:
+          'The article content could not be extracted. You can still view it on the original site.',
       });
     } finally {
       setIsReading(false);
@@ -51,18 +52,11 @@ export function useFeedItemActions({ item, ttsVoice }: UseFeedItemActionsProps) 
     setIsGeneratingSpeech(true);
     setArticleAudioDataUri(null);
     try {
-      let contentToSpeak = articleContent || item.fullContent;
-      if (!contentToSpeak) {
-        toast({
-          title: 'Preparing Audio...',
-          description: 'Extracting article content. This may take a moment.',
-        });
-        const extractResult = await extractArticleContent({ url: item.link });
-        setArticleContent(extractResult.content);
-        contentToSpeak = extractResult.content;
-      }
-      const ttsResult = await convertTextToSpeech({ text: contentToSpeak, voice: ttsVoice });
-      setArticleAudioDataUri(ttsResult.audioDataUri);
+      const result = await readAndListenToArticle({
+        url: item.link,
+        voice: ttsVoice,
+      });
+      setArticleAudioDataUri(result.audioDataUri);
     } catch (error) {
       console.error('Error generating audio for article:', error);
       toast({

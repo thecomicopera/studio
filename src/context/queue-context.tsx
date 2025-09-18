@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { FeedItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { extractArticleContent } from '@/ai/flows/extract-article-content';
+import { readAndListenToArticle } from '@/ai/flows/read-and-listen';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech';
 
 export enum PlayerStatus {
@@ -56,12 +56,7 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
             setState(prevState => ({ ...prevState, status: PlayerStatus.PLAYING, audioSrc: item.enclosure!.url }));
         } else {
             // It's an article, generate TTS
-            let contentToSpeak = item.fullContent;
-            if (!contentToSpeak) {
-                 const extractResult = await extractArticleContent({ url: item.link });
-                 contentToSpeak = extractResult.content;
-            }
-            const ttsResult = await convertTextToSpeech({ text: contentToSpeak });
+            const ttsResult = await readAndListenToArticle({ url: item.link });
             setState(prevState => ({...prevState, status: PlayerStatus.PLAYING, audioSrc: ttsResult.audioDataUri}));
         }
     } catch (error) {
