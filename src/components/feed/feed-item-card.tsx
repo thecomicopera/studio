@@ -2,7 +2,7 @@
 'use client';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Loader2, ExternalLink, BookOpen, ListPlus, Share2, Bookmark } from 'lucide-react';
+import { ExternalLink, ListPlus, Share2, Bookmark } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import {
   Card,
@@ -16,7 +16,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
-import ArticleReaderDialog from './article-reader-dialog';
 import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
@@ -31,14 +30,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
   const { toast } = useToast();
   const { addToQueue } = useQueue();
 
-  const {
-    articleContent,
-    isReading,
-    isReaderOpen,
-    setIsReaderOpen,
-    handleReadArticle,
-    handleShare,
-  } = useFeedItemActions({ item });
+  const { handleShare } = useFeedItemActions({ item });
 
 
   const handleAddToQueue = () => {
@@ -50,7 +42,6 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
-  const isArticle = !isPodcast && item.link;
 
   return (
     <>
@@ -114,16 +105,6 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
       <CardFooter className="flex-col items-start gap-3">
         {isPodcast && <Badge variant="secondary">Podcast</Badge>}
         <div className="flex flex-wrap items-center gap-2">
-            {isArticle && (
-                <Button variant="outline" size="sm" onClick={handleReadArticle} disabled={isReading}>
-                    {isReading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                        <BookOpen className="mr-2 h-4 w-4" />
-                    )}
-                    Read
-                </Button>
-            )}
              {isPodcast && (
                 <Button variant="outline" size="sm" onClick={handleAddToQueue}>
                     <ListPlus className="mr-2 h-4 w-4" />
@@ -137,15 +118,6 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
         </div>
       </CardFooter>
     </Card>
-    {articleContent && (
-        <ArticleReaderDialog
-            isOpen={isReaderOpen}
-            onOpenChange={setIsReaderOpen}
-            title={item.title}
-            content={articleContent}
-            sourceUrl={item.link}
-        />
-    )}
     </>
   );
 }

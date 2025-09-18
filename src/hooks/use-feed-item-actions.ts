@@ -1,10 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import type { FeedItem } from '@/lib/types';
-import { extractArticleContent } from '@/ai/flows/read-and-listen';
 
 interface UseFeedItemActionsProps {
   item: FeedItem;
@@ -12,37 +10,6 @@ interface UseFeedItemActionsProps {
 
 export function useFeedItemActions({ item }: UseFeedItemActionsProps) {
   const { toast } = useToast();
-  const [articleContent, setArticleContent] = useState<string | null>(null);
-  const [isReading, setIsReading] = useState(false);
-  const [isReaderOpen, setIsReaderOpen] = useState(false);
-
-  const handleReadArticle = async () => {
-    if (item.fullContent) {
-      setArticleContent(item.fullContent);
-      setIsReaderOpen(true);
-      return;
-    }
-    if (articleContent) {
-      setIsReaderOpen(true);
-      return;
-    }
-    setIsReading(true);
-    try {
-      const result = await extractArticleContent({ url: item.link });
-      setArticleContent(result.content);
-      setIsReaderOpen(true);
-    } catch (error) {
-      console.error('Error extracting article content:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Failed to Load Article',
-        description:
-          'The article content could not be extracted. You can still view it on the original site.',
-      });
-    } finally {
-      setIsReading(false);
-    }
-  };
 
   const copyLinkToClipboard = async () => {
     try {
@@ -82,11 +49,6 @@ export function useFeedItemActions({ item }: UseFeedItemActionsProps) {
   };
 
   return {
-    articleContent,
-    isReading,
-    isReaderOpen,
-    setIsReaderOpen,
-    handleReadArticle,
     handleShare,
   };
 }

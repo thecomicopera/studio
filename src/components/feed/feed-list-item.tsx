@@ -2,12 +2,11 @@
 'use client';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Loader2, BookOpen, ListPlus, Share2, Bookmark } from 'lucide-react';
+import { ListPlus, Share2, Bookmark } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import AudioPlayer from './audio-player';
-import ArticleReaderDialog from './article-reader-dialog';
 import {
   Tooltip,
   TooltipContent,
@@ -28,14 +27,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
   const { toast } = useToast();
   const { addToQueue } = useQueue();
 
-  const {
-    articleContent,
-    isReading,
-    isReaderOpen,
-    setIsReaderOpen,
-    handleReadArticle,
-    handleShare,
-  } = useFeedItemActions({ item });
+  const { handleShare } = useFeedItemActions({ item });
 
   const handleAddToQueue = () => {
     addToQueue(item);
@@ -46,7 +38,6 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
-  const isArticle = !isPodcast && item.link;
 
   return (
     <>
@@ -88,16 +79,6 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                         </TooltipTrigger>
                         <TooltipContent><p>Bookmark</p></TooltipContent>
                     </Tooltip>
-                    {isArticle && (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" onClick={handleReadArticle} disabled={isReading}>
-                                    {isReading ? ( <Loader2 className="h-4 w-4 animate-spin" /> ) : ( <BookOpen className="h-4 w-4" /> )}
-                                </Button>
-                            </TooltipTrigger>
-                             <TooltipContent><p>Read Article</p></TooltipContent>
-                        </Tooltip>
-                    )}
                      {isPodcast && (
                         <Tooltip>
                             <TooltipTrigger asChild>
@@ -120,15 +101,6 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
             </div>
         </div>
     </div>
-    {articleContent && (
-        <ArticleReaderDialog
-            isOpen={isReaderOpen}
-            onOpenChange={setIsReaderOpen}
-            title={item.title}
-            content={articleContent}
-            sourceUrl={item.link}
-        />
-    )}
     </>
   );
 }
