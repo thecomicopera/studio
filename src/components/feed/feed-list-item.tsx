@@ -16,6 +16,7 @@ import {
 import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
+import VideoPlayer from './video-player';
 
 interface FeedListItemProps {
   item: FeedItem;
@@ -38,12 +39,13 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
+  const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
 
   return (
     <>
     <div className="p-4 bg-card/50 hover:bg-accent/10 transition-colors duration-200">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            {imageSrc && (
+            {imageSrc && !isVideo && (
                 <div className="relative w-16 h-16 flex-shrink-0">
                 <img
                     src={imageSrc}
@@ -68,7 +70,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                     <span>
                         {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
                     </span>
-                    {item.readingTime && !isPodcast && (
+                    {item.readingTime && !isPodcast && !isVideo && (
                         <>
                         <span className="mx-1.5">&middot;</span>
                         <span>{item.readingTime} min read</span>
@@ -76,6 +78,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                     )}
                 </p>
                  {isPodcast && <AudioPlayer item={item} />}
+                 {isVideo && <div className="mt-2"><VideoPlayer item={item} /></div>}
             </div>
             <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center">
                  <TooltipProvider>

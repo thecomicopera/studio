@@ -19,6 +19,7 @@ import AudioPlayer from './audio-player';
 import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
+import VideoPlayer from './video-player';
 
 interface FeedItemCardProps {
   item: FeedItem;
@@ -42,10 +43,12 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
+  const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
 
   return (
     <>
     <Card className="flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden">
+      {isVideo && <VideoPlayer item={item} />}
       <CardHeader>
         <div className='flex justify-between items-start gap-2'>
         <CardTitle className="text-lg leading-tight">
@@ -77,7 +80,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
                 })
               : 'Date unknown'}
           </span>
-          {item.readingTime && !isPodcast && (
+          {item.readingTime && !isPodcast && !isVideo && (
             <>
               <span className="mx-1.5">&middot;</span>
               <span>{item.readingTime} min read</span>
@@ -87,7 +90,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
       </CardHeader>
       <CardContent className="flex-grow flex flex-col justify-between gap-4">
         <div className="flex gap-4">
-          {imageSrc && (
+          {imageSrc && !isVideo && (
             <div className="relative w-24 h-24 flex-shrink-0">
               <img
                 src={imageSrc}
@@ -109,7 +112,10 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
         {isPodcast && <AudioPlayer item={item} />}
       </CardContent>
       <CardFooter className="flex-col items-start gap-3">
-        {isPodcast && <Badge variant="secondary">Podcast</Badge>}
+        <div className="flex flex-wrap gap-2">
+            {isPodcast && <Badge variant="secondary">Podcast</Badge>}
+            {isVideo && <Badge variant="secondary">Video</Badge>}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
              {isPodcast && (
                 <Button variant="outline" size="sm" onClick={handleAddToQueue}>
