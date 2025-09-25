@@ -4,10 +4,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
-import FeedControls from '@/components/feed/feed-controls';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -161,18 +160,17 @@ export default function MainContent({
 
   return (
     <div className="space-y-6">
-      <FeedControls
-        sortOption={sortOption}
-        onSortChange={setSortOption}
-        onRefresh={onRefresh}
-        isLoading={isLoading}
-        viewMode={viewMode}
-        onViewModeChange={handleViewModeChange}
-      />
-
-      <h2 className="text-2xl font-semibold tracking-tight">
-        {currentFeedTitle}
-      </h2>
+      <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-semibold tracking-tight">
+            {currentFeedTitle}
+          </h2>
+          <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
+            />
+            Refresh
+          </Button>
+      </div>
 
       {error && (
         <div

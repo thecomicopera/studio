@@ -1,10 +1,10 @@
 
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { Rss, User, LogOut, Loader2, Settings, Menu, Pencil, Check } from 'lucide-react';
+import { Rss, User, LogOut, Loader2, Settings, Menu } from 'lucide-react';
 import AddFeedDialog from '@/components/feed/add-feed-dialog';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTrigger } from '@/components/ui/sheet';
 import FeedList from '@/components/feed/feed-list';
 import type { Feed } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
@@ -33,15 +33,7 @@ interface HeaderProps {
 
 export default function Header({ feeds, onRemoveFeed, onReorderFeeds, selectedFeedUrl, onSelectFeed, onAddFeed }: HeaderProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
   const { user, isLoading } = useAuth();
-  
-  // Use a local state for feeds within the sheet to allow reordering without affecting main page until "Done"
-  const [sheetFeeds, setSheetFeeds] = useState(feeds);
-
-  useEffect(() => {
-    setSheetFeeds(feeds);
-  }, [feeds, isSheetOpen]);
 
   const handleSignOut = async () => {
     if (auth) {
@@ -49,14 +41,8 @@ export default function Header({ feeds, onRemoveFeed, onReorderFeeds, selectedFe
     }
   };
   
-  const handleDoneEditing = () => {
-    onReorderFeeds(sheetFeeds);
-    setIsEditing(false);
-  };
-  
   const handleSheetClose = () => {
     setIsSheetOpen(false);
-    setIsEditing(false);
   }
 
   return (
@@ -72,7 +58,6 @@ export default function Header({ feeds, onRemoveFeed, onReorderFeeds, selectedFe
               </SheetTrigger>
               <SheetContent side="left" className="w-[300px] sm:w-[350px] p-0 flex flex-col">
                 <SheetHeader className="p-4 pb-2 border-b flex flex-row items-center justify-between">
-                  <SheetTitle className="sr-only">Feeds Menu</SheetTitle>
                    <Link href="/" className="flex items-center gap-3" onClick={handleSheetClose}>
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
                           <Rss className="w-5 h-5 text-primary-foreground" />
@@ -81,19 +66,14 @@ export default function Header({ feeds, onRemoveFeed, onReorderFeeds, selectedFe
                           AeroReader
                       </h1>
                    </Link>
-                    <Button variant={isEditing ? "default" : "outline"} size="sm" onClick={() => isEditing ? handleDoneEditing() : setIsEditing(true)}>
-                        {isEditing ? <Check className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}
-                        {isEditing ? 'Done' : 'Edit'}
-                    </Button>
                 </SheetHeader>
                 <FeedList
-                  feeds={sheetFeeds}
-                  setFeeds={setSheetFeeds}
+                  feeds={feeds}
+                  setFeeds={onReorderFeeds}
                   selectedFeedUrl={selectedFeedUrl}
                   onSelectFeed={onSelectFeed}
                   onRemoveFeed={onRemoveFeed}
                   onClose={handleSheetClose}
-                  isEditing={isEditing}
                 />
               </SheetContent>
             </Sheet>

@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import type { Feed } from '@/lib/types';
-import { Library, Trash2, Bookmark, ArrowUp, ArrowDown } from 'lucide-react';
+import { Library, Trash2, Bookmark, GripVertical } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import React, { useState } from 'react';
 
 interface FeedListProps {
   feeds: Feed[];
@@ -14,7 +15,6 @@ interface FeedListProps {
   onSelectFeed: (url: string | null | 'bookmarks') => void;
   onRemoveFeed: (url: string) => void;
   onClose: () => void;
-  isEditing: boolean;
 }
 
 export default function FeedList({
@@ -24,8 +24,9 @@ export default function FeedList({
   onSelectFeed,
   onRemoveFeed,
   onClose,
-  isEditing,
 }: FeedListProps) {
+  const [draggedItem, setDraggedItem] = useState<Feed | null>(null);
+
   const handleSelect = (url: string | null | 'bookmarks') => {
     onSelectFeed(url);
     onClose();
@@ -36,18 +37,36 @@ export default function FeedList({
     onRemoveFeed(url);
   };
   
-  const handleMove = (index: number, direction: 'up' | 'down') => {
-    const newFeeds = [...feeds];
-    const item = newFeeds[index];
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    
-    if (newIndex < 0 || newIndex >= newFeeds.length) return;
+  const handleDragStart = (e: React.DragEvent<HTMLDivElement>, item: Feed) => {
+    setDraggedItem(item);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', item.url);
+  };
 
-    newFeeds.splice(index, 1);
-    newFeeds.splice(newIndex, 0, item);
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+  };
+  
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>, targetItem: Feed) => {
+    e.preventDefault();
+    if (!draggedItem || draggedItem.url === targetItem.url) {
+      return;
+    }
+    
+    const currentIndex = feeds.findIndex(f => f.url === draggedItem.url);
+    const targetIndex = feeds.findIndex(f => f.url === targetItem.url);
+    
+    const newFeeds = [...feeds];
+    newFeeds.splice(currentIndex, 1);
+    newFeeds.splice(targetIndex, 0, draggedItem);
     
     setFeeds(newFeeds);
-  }
+    setDraggedItem(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedItem(null);
+  };
 
   const unreadCount = feeds.filter(f => f.hasNewItems).length;
 
@@ -58,7 +77,6 @@ export default function FeedList({
           variant={selectedFeedUrl === null ? 'secondary' : 'ghost'}
           className="w-full justify-start text-base px-2 py-3"
           onClick={() => handleSelect(null)}
-          disabled={isEditing}
         >
           <Library className="mr-3 h-5 w-5" />
           <span className="flex-1">All Feeds</span>
@@ -68,46 +86,46 @@ export default function FeedList({
           variant={selectedFeedUrl === 'bookmarks' ? 'secondary' : 'ghost'}
           className="w-full justify-start text-base px-2 py-3"
           onClick={() => handleSelect('bookmarks')}
-           disabled={isEditing}
         >
           <Bookmark className="mr-3 h-5 w-5" />
           <span className="flex-1">Bookmarked</span>
         </Button>
       </div>
       <Separator className="my-4" />
+      <h3 className="px-4 text-sm font-semibold text-muted-foreground tracking-wider uppercase mb-2">Feeds</h3>
       <ScrollArea className="flex-1">
-        <div className="px-4 space-y-1">
+        <div className="px-4 space-y-1" onDragOver={handleDragOver}>
           {feeds.length > 0 ? (
-            feeds.map((feed, index) => (
-              <div key={feed.url} className="flex items-center group">
+            feeds.map((feed) => (
+              <div 
+                key={feed.url} 
+                className="group flex items-center rounded-md"
+                draggable
+                onDragStart={(e) => handleDragStart(e, feed)}
+                onDrop={(e) => handleDrop(e, feed)}
+                onDragEnd={handleDragEnd}
+                style={{ opacity: draggedItem?.url === feed.url ? 0.5 : 1 }}
+              >
+                <div className="p-2 cursor-move text-muted-foreground hover:text-foreground">
+                   <GripVertical className="h-5 w-5" />
+                </div>
                 <Button
                   variant={selectedFeedUrl === feed.url ? 'secondary' : 'ghost'}
-                  className="w-full justify-start truncate h-auto py-2 px-2 text-left"
+                  className="w-full justify-start truncate h-auto py-2 px-2 text-left flex-1"
                   onClick={() => handleSelect(feed.url)}
-                  disabled={isEditing}
                 >
                   <span className="flex-1 mr-2">{feed.title || feed.url}</span>
-                   {feed.hasNewItems && !isEditing && <Badge variant="default" className="flex-shrink-0">New</Badge>}
+                   {feed.hasNewItems && <Badge variant="default" className="flex-shrink-0">New</Badge>}
                 </Button>
-                {isEditing && (
-                    <div className="flex items-center">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleMove(index, 'up')} disabled={index === 0}>
-                            <ArrowUp className="h-4 w-4" />
-                        </Button>
-                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleMove(index, 'down')} disabled={index === feeds.length - 1}>
-                            <ArrowDown className="h-4 w-4" />
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                            onClick={(e) => handleRemove(e, feed.url)}
-                            aria-label={`Remove ${feed.title || feed.url}`}
-                        >
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    </div>
-                )}
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive"
+                    onClick={(e) => handleRemove(e, feed.url)}
+                    aria-label={`Remove ${feed.title || feed.url}`}
+                >
+                    <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
             ))
           ) : (

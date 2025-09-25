@@ -35,10 +35,6 @@ export default function Home() {
       markFeedAsRead(url);
     }
   }
-  
-  const handleReorderFeeds = (newFeeds: Feed[]) => {
-    reorderFeeds(newFeeds);
-  }
 
   return (
     <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
@@ -48,13 +44,13 @@ export default function Home() {
           selectedFeedUrl={selectedFeedUrl}
           onSelectFeed={handleSelectFeed}
           onRemoveFeed={removeFeed}
-          onReorderFeeds={handleReorderFeeds}
+          onReorderFeeds={reorderFeeds}
         />
         <div className="flex flex-col flex-1 w-full lg:w-[calc(100%-20rem)] lg:ml-80">
           <Header
             feeds={feeds}
             onRemoveFeed={removeFeed}
-            onReorderFeeds={handleReorderFeeds}
+            onReorderFeeds={reorderFeeds}
             selectedFeedUrl={selectedFeedUrl}
             onSelectFeed={handleSelectFeed}
             onAddFeed={handleAddFeed}
