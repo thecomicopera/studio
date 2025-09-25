@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Rss, User, LogOut, Loader2, Settings, Menu, Pencil, Check } from 'lucide-react';
 import AddFeedDialog from '@/components/feed/add-feed-dialog';
@@ -25,20 +25,33 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 interface HeaderProps {
   feeds: Feed[];
   onRemoveFeed: (url: string) => void;
+  onReorderFeeds: (newFeeds: Feed[]) => void;
   selectedFeedUrl: string | null;
   onSelectFeed: (url: string | null) => void;
   onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
 }
 
-export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectFeed, onAddFeed }: HeaderProps) {
+export default function Header({ feeds, onRemoveFeed, onReorderFeeds, selectedFeedUrl, onSelectFeed, onAddFeed }: HeaderProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { user, isLoading } = useAuth();
+  
+  // Use a local state for feeds within the sheet to allow reordering without affecting main page until "Done"
+  const [sheetFeeds, setSheetFeeds] = useState(feeds);
+
+  useEffect(() => {
+    setSheetFeeds(feeds);
+  }, [feeds, isSheetOpen]);
 
   const handleSignOut = async () => {
     if (auth) {
       await signOut(auth);
     }
+  };
+  
+  const handleDoneEditing = () => {
+    onReorderFeeds(sheetFeeds);
+    setIsEditing(false);
   };
   
   const handleSheetClose = () => {
@@ -67,13 +80,14 @@ export default function Header({ feeds, onRemoveFeed, selectedFeedUrl, onSelectF
                           AeroReader
                       </h1>
                    </Link>
-                    <Button variant={isEditing ? "default" : "outline"} size="sm" onClick={() => setIsEditing(!isEditing)}>
+                    <Button variant={isEditing ? "default" : "outline"} size="sm" onClick={() => isEditing ? handleDoneEditing() : setIsEditing(true)}>
                         {isEditing ? <Check className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}
                         {isEditing ? 'Done' : 'Edit'}
                     </Button>
                 </SheetHeader>
                 <FeedList
-                  feeds={feeds}
+                  feeds={sheetFeeds}
+                  setFeeds={setSheetFeeds}
                   selectedFeedUrl={selectedFeedUrl}
                   onSelectFeed={onSelectFeed}
                   onRemoveFeed={onRemoveFeed}

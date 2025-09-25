@@ -6,6 +6,7 @@ import Header from '@/components/layout/header';
 import MainContent from '@/components/layout/main-content';
 import Sidebar from '@/components/layout/sidebar';
 import { useFeeds } from '@/hooks/use-feeds';
+import type { Feed } from '@/lib/types';
 
 export default function Home() {
   const {
@@ -15,6 +16,7 @@ export default function Home() {
     error,
     addFeed,
     removeFeed,
+    reorderFeeds,
     refreshFeeds,
     markFeedAsRead,
     toggleBookmark,
@@ -29,9 +31,13 @@ export default function Home() {
   
   const handleSelectFeed = (url: string | null) => {
     setSelectedFeedUrl(url);
-    if (url !== 'bookmarks') {
+    if (url && url !== 'bookmarks') {
       markFeedAsRead(url);
     }
+  }
+  
+  const handleReorderFeeds = (newFeeds: Feed[]) => {
+    reorderFeeds(newFeeds);
   }
 
   return (
@@ -42,11 +48,13 @@ export default function Home() {
           selectedFeedUrl={selectedFeedUrl}
           onSelectFeed={handleSelectFeed}
           onRemoveFeed={removeFeed}
+          onReorderFeeds={handleReorderFeeds}
         />
         <div className="flex flex-col flex-1 w-full lg:w-[calc(100%-20rem)] lg:ml-80">
           <Header
             feeds={feeds}
             onRemoveFeed={removeFeed}
+            onReorderFeeds={handleReorderFeeds}
             selectedFeedUrl={selectedFeedUrl}
             onSelectFeed={handleSelectFeed}
             onAddFeed={handleAddFeed}

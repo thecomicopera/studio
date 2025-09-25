@@ -7,9 +7,10 @@ import {
   updateDoc,
   arrayUnion,
   arrayRemove,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Feed, FeedItem } from './types';
+import type { Feed } from './types';
 
 // Gets the document for a user, creating it if it doesn't exist.
 async function getUserDoc(userId: string) {
@@ -50,16 +51,16 @@ export async function addFeedForUser(userId: string, newFeed: Feed): Promise<voi
   // To be safe, we can ensure the doc exists before updating.
   await getUserDoc(userId);
   await updateDoc(userDocRef, {
-    feeds: arrayUnion(newFeed),
+    feeds: arrayUnion({ url: newFeed.url, title: newFeed.title, category: newFeed.category }),
   });
 }
 
-export async function removeFeedForUser(userId: string, feedUrl: string): Promise<void> {
+export async function removeFeedForUser(userId: string, feedUrl: string, currentFeeds: Feed[]): Promise<void> {
   if (!db) {
     throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
   }
-  const userFeeds = await getUserFeeds(userId);
-  const feedToRemove = userFeeds.find(feed => feed.url === feedUrl);
+  // This function now receives the entire feed object to ensure correct removal.
+  const feedToRemove = currentFeeds.find(feed => feed.url === feedUrl);
 
   if (feedToRemove) {
     const userDocRef = doc(collection(db, 'users'), userId);
@@ -75,7 +76,7 @@ export async function updateUserFeeds(userId: string, feeds: Feed[]): Promise<vo
       throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
     }
     const userDocRef = doc(collection(db, 'users'), userId);
-    await setDoc(userDocRef, { feeds }, { merge: true });
+    await setDoc(userDocRef, { feeds: feeds.map(({url, title, category}) => ({url, title, category})) }, { merge: true });
 }
 
 export async function getUserBookmarks(userId: string): Promise<string[]> {
@@ -93,6 +94,7 @@ export async function getUserBookmarks(userId: string): Promise<string[]> {
 export async function addBookmarkForUser(userId: string, itemGuid: string): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
+    await getUserDoc(userId);
     await updateDoc(userDocRef, {
         bookmarks: arrayUnion(itemGuid),
     });

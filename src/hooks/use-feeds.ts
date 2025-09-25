@@ -81,6 +81,7 @@ export function useFeeds() {
 
   const refreshFeeds = useCallback(async (currentFeeds: Feed[], guidsToCompare: Set<string>) => {
     if (currentFeeds.length === 0) {
+      setFeeds([]);
       setItems([]);
       setError(null);
       setIsLoading(false);
@@ -93,16 +94,15 @@ export function useFeeds() {
       currentFeeds.map((feed) => fetchAndParseFeed(feed))
     );
 
-    const successfulFeeds = new Map<string, { title: string; items: FeedItem[] }>();
-    const failedFeedUrls = new Set<string>();
-    const updatedFeeds = currentFeeds.map(f => ({...f, hasNewItems: false}));
+    let allNewItems: FeedItem[] = [];
+    const updatedFeeds = [...currentFeeds];
     let anyFeedTitleChanged = false;
 
     results.forEach((result, index) => {
       const feedUrl = currentFeeds[index].url;
       if (result.status === 'fulfilled') {
         const { title, items: newItems } = result.value;
-        successfulFeeds.set(feedUrl, { title, items: newItems });
+        allNewItems.push(...newItems);
         
         const hasNew = newItems.some(item => !guidsToCompare.has(item.guid));
         if (hasNew) {
@@ -118,25 +118,19 @@ export function useFeeds() {
           `Failed to refresh feed ${feedUrl}:`,
           result.reason
         );
-        failedFeedUrls.add(feedUrl);
         setError(
           'Some feeds could not be refreshed. Content may be outdated.'
         );
       }
     });
     
+    setFeeds(updatedFeeds);
+    setItems(allNewItems);
+    
     if (anyFeedTitleChanged && user) {
         await updateUserFeeds(user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
     }
-    setFeeds(updatedFeeds);
 
-    setItems(currentItems => {
-        const newItemsFromSuccess = Array.from(successfulFeeds.values()).flatMap(result => result.items);
-        const oldItemsToKeep = currentItems.filter(item => failedFeedUrls.has(item.feedUrl));
-        
-        return [...newItemsFromSuccess, ...oldItemsToKeep];
-    });
-    
     setIsLoading(false);
   }, [fetchAndParseFeed, user]);
 
@@ -147,11 +141,14 @@ export function useFeeds() {
         const userFeeds = await getUserFeeds(user.uid);
         if(userFeeds.length === 0) {
             await updateUserFeeds(user.uid, defaultFeeds);
+            setFeeds(defaultFeeds);
             refreshFeeds(defaultFeeds, seenItemGuids);
         } else {
+            setFeeds(userFeeds);
             refreshFeeds(userFeeds, seenItemGuids);
         }
       } else {
+        setFeeds(defaultFeeds);
         refreshFeeds(defaultFeeds, seenItemGuids);
       }
     }
@@ -163,18 +160,23 @@ export function useFeeds() {
     if (!user) {
       throw new Error('You must be signed in to add feeds.');
     }
-    if (feeds.some((f) => f.url === newFeedData.url)) {
+    const currentFeeds = feeds;
+    if (currentFeeds.some((f) => f.url === newFeedData.url)) {
       throw new Error('This feed URL has already been added.');
     }
+  
+    // Fetch and parse to get the real title
+    const { title: feedTitle } = await fetchAndParseFeed({ url: newFeedData.url, category: newFeedData.category || 'default' });
 
     const newFeed: Feed = {
       url: newFeedData.url,
-      title: 'Loading feed...', // Placeholder title
+      title: feedTitle || newFeedData.url,
       category: newFeedData.category || 'default',
     };
     
     await addFeedForUser(user.uid, newFeed);
-    const newFeedList = [...feeds, newFeed];
+    const newFeedList = [...currentFeeds, newFeed];
+    setFeeds(newFeedList);
     await refreshFeeds(newFeedList, seenItemGuids);
     return newFeed.url;
   };
@@ -183,8 +185,9 @@ export function useFeeds() {
     if (!user) {
         throw new Error('You must be signed in to remove feeds.');
     }
-    await removeFeedForUser(user.uid, url);
-    setFeeds(currentFeeds => currentFeeds.filter(f => f.url !== url));
+    const newFeeds = feeds.filter(f => f.url !== url);
+    await removeFeedForUser(user.uid, url, newFeeds);
+    setFeeds(newFeeds);
     setItems((currentItems) =>
       currentItems.filter((item) => item.feedUrl !== url)
     );
@@ -221,6 +224,13 @@ export function useFeeds() {
     });
 
   }, [user]);
+  
+  const reorderFeeds = (newFeeds: Feed[]) => {
+    setFeeds(newFeeds);
+    if(user) {
+        updateUserFeeds(user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+    }
+  }
 
   const itemsWithBookmarks = items.map(item => ({
     ...item,
@@ -228,5 +238,5 @@ export function useFeeds() {
   }));
 
 
-  return { feeds, items: itemsWithBookmarks, isLoading, error, addFeed, removeFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead, toggleBookmark };
+  return { feeds, items: itemsWithBookmarks, isLoading, error, addFeed, removeFeed, reorderFeeds, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead, toggleBookmark };
 }
