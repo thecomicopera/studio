@@ -4,7 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Rss, User, LogOut, Loader2, Settings, Menu } from 'lucide-react';
 import AddFeedDialog from '@/components/feed/add-feed-dialog';
-import { Sheet, SheetContent, SheetHeader, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import FeedList from '@/components/feed/feed-list';
 import type { Feed } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
@@ -20,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-
+import { Separator } from '../ui/separator';
 
 interface HeaderProps {
   feeds: Feed[];
@@ -31,7 +37,14 @@ interface HeaderProps {
   onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
 }
 
-export default function Header({ feeds, onRemoveFeed, onReorderFeeds, selectedFeedUrl, onSelectFeed, onAddFeed }: HeaderProps) {
+export default function Header({
+  feeds,
+  onRemoveFeed,
+  onReorderFeeds,
+  selectedFeedUrl,
+  onSelectFeed,
+  onAddFeed,
+}: HeaderProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { user, isLoading } = useAuth();
 
@@ -40,68 +53,77 @@ export default function Header({ feeds, onRemoveFeed, onReorderFeeds, selectedFe
       await signOut(auth);
     }
   };
-  
+
   const handleSheetClose = () => {
     setIsSheetOpen(false);
-  }
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b backdrop-blur-sm bg-background/80">
       <div className="container mx-auto flex h-16 items-center justify-between p-4 md:p-6 lg:justify-end">
         <div className="lg:hidden flex items-center gap-3">
-           <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Menu className="h-6 w-6" />
-                  <span className="sr-only">Open Menu</span>
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[300px] sm:w-[350px] p-0 flex flex-col">
-                <SheetHeader className="p-4 pb-2 border-b flex flex-row items-center justify-between">
-                   <Link href="/" className="flex items-center gap-3" onClick={handleSheetClose}>
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                          <Rss className="w-5 h-5 text-primary-foreground" />
-                      </div>
-                      <h1 className="text-xl font-bold text-foreground tracking-tight font-headline">
-                          AeroReader
-                      </h1>
-                   </Link>
-                </SheetHeader>
-                <FeedList
-                  feeds={feeds}
-                  setFeeds={onReorderFeeds}
-                  selectedFeedUrl={selectedFeedUrl}
-                  onSelectFeed={onSelectFeed}
-                  onRemoveFeed={onRemoveFeed}
-                  onClose={handleSheetClose}
-                />
-              </SheetContent>
-            </Sheet>
+          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Menu className="h-6 w-6" />
+                <span className="sr-only">Open Menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="left"
+              className="w-[300px] sm:w-[350px] p-0 flex flex-col"
+            >
+              <SheetHeader className="p-4 border-b">
+                <SheetTitle>Menu</SheetTitle>
+              </SheetHeader>
+              <FeedList
+                feeds={feeds}
+                setFeeds={onReorderFeeds}
+                selectedFeedUrl={selectedFeedUrl}
+                onSelectFeed={onSelectFeed}
+                onRemoveFeed={onRemoveFeed}
+                onClose={handleSheetClose}
+              />
+            </SheetContent>
+          </Sheet>
         </div>
-        
+
         <div className="hidden lg:flex items-center">
           <Link href="/" className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                <Rss className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight font-headline">
-                AeroReader
-              </h1>
-            </Link>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+              <Rss className="w-5 h-5 text-primary-foreground" />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight font-headline">
+              AeroReader
+            </h1>
+          </Link>
         </div>
-        
+
         <div className="flex items-center gap-4">
-          {user && <AddFeedDialog onAddFeed={onAddFeed} />}
+          <AddFeedDialog onAddFeed={onAddFeed} />
+          <Separator orientation="vertical" className="h-6" />
           {isLoading ? (
             <Loader2 className="h-6 w-6 animate-spin" />
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                <Button
+                  variant="ghost"
+                  className="relative h-8 w-8 rounded-full"
+                >
                   <Avatar className="h-8 w-8">
-                    {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />}
+                    {user.photoURL && (
+                      <AvatarImage
+                        src={user.photoURL}
+                        alt={user.displayName || 'User'}
+                      />
+                    )}
                     <AvatarFallback>
-                      {user.email ? user.email.charAt(0).toUpperCase() : <User className="h-4 w-4" />}
+                      {user.email ? (
+                        user.email.charAt(0).toUpperCase()
+                      ) : (
+                        <User className="h-4 w-4" />
+                      )}
                     </AvatarFallback>
                   </Avatar>
                 </Button>
@@ -109,7 +131,9 @@ export default function Header({ feeds, onRemoveFeed, onReorderFeeds, selectedFe
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">My Account</p>
+                    <p className="text-sm font-medium leading-none">
+                      My Account
+                    </p>
                     <p className="text-xs leading-none text-muted-foreground">
                       {user.email}
                     </p>
