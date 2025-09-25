@@ -61,7 +61,7 @@ export default function FeedList({
         <div className="px-4 space-y-1">
           {feeds.length > 0 ? (
             feeds.map((feed) => (
-              <div key={feed.url} className="flex items-center group">
+              <div key={feed.url} className="flex items-center">
                 <Button
                   variant={selectedFeedUrl === feed.url ? 'secondary' : 'ghost'}
                   className="w-full justify-start truncate h-auto py-2 px-2 text-left"
