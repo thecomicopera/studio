@@ -1,6 +1,7 @@
 
 'use client';
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
 import { ListPlus, Share2, Bookmark } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
@@ -17,7 +18,8 @@ import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
-import ModelViewer from './model-viewer';
+
+const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 
 interface FeedListItemProps {
   item: FeedItem;
@@ -41,7 +43,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
   const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
-  const isModel = item.enclosure && item.enclosure.type.startsWith('model');
+  const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
 
   return (
     <>
