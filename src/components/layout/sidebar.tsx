@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -28,7 +29,7 @@ export default function Sidebar({
                 <Rss className="w-5 h-5 text-primary-foreground" />
               </div>
               <h1 className="text-2xl font-bold text-foreground tracking-tight font-headline">
-                AeroReader
+                Rhizome
               </h1>
             </Link>
         </div>

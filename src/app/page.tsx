@@ -50,7 +50,6 @@ export default function Home() {
           <Header
             feeds={feeds}
             onRemoveFeed={removeFeed}
-            onReorderFeeds={reorderFeeds}
             selectedFeedUrl={selectedFeedUrl}
             onSelectFeed={handleSelectFeed}
             onAddFeed={handleAddFeed}
@@ -68,7 +67,7 @@ export default function Home() {
           </div>
           <footer className="py-4">
             <p className="text-center text-xs text-muted-foreground">
-              AeroReader - Your personal feed curator.
+              Rhizome - Your personal feed curator.
             </p>
           </footer>
         </div>

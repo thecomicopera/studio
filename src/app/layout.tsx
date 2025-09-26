@@ -12,8 +12,8 @@ import { ThemeProvider } from '@/context/theme-context';
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 
 export const metadata: Metadata = {
-  title: 'AeroReader',
-  description: 'An RSS and Podcast reader with a Frutiger Aero aesthetic.',
+  title: 'Rhizome',
+  description: 'Your personal content cockpit.',
   manifest: '/manifest.json',
 };
 

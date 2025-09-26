@@ -1,5 +1,6 @@
 
 'use client';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { Rss, User, LogOut, Loader2, Settings, Menu } from 'lucide-react';
@@ -94,7 +95,7 @@ export default function Header({
               <Rss className="w-5 h-5 text-primary-foreground" />
             </div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight font-headline">
-              AeroReader
+              Rhizome
             </h1>
           </Link>
         </div>
