@@ -84,7 +84,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                  <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                             <Button variant="ghost" size="icon" onClick={() => toggleBookmark(item.guid)}>
+                             <Button variant="ghost" size="icon-sm" onClick={() => toggleBookmark(item.guid)}>
                                 <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
                             </Button>
                         </TooltipTrigger>
@@ -93,7 +93,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                      {isPodcast && (
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" onClick={handleAddToQueue}>
+                                <Button variant="ghost" size="icon-sm" onClick={handleAddToQueue}>
                                     <ListPlus className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -102,7 +102,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                     )}
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon" onClick={handleShare}>
+                            <Button variant="ghost" size="icon-sm" onClick={handleShare}>
                                 <Share2 className="h-4 w-4" />
                             </Button>
                         </TooltipTrigger>

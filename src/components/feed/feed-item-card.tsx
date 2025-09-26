@@ -62,12 +62,14 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
           </a>
         </CardTitle>
         <div className="flex items-center flex-shrink-0">
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => toggleBookmark(item.guid)}>
+            <Button variant="ghost" size="icon-sm" onClick={() => toggleBookmark(item.guid)}>
                 <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
             </Button>
-            <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab">
-                <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
-            </a>
+            <Button variant="ghost" size="icon-sm" asChild>
+                <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab">
+                    <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
+                </a>
+            </Button>
         </div>
         </div>
         <CardDescription className="text-xs text-muted-foreground pt-1 flex items-center flex-wrap">
