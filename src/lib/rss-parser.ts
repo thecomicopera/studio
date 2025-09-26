@@ -1,3 +1,4 @@
+
 import type { FeedItem } from './types';
 
 function getElementText(element: Element, tagName: string): string {
