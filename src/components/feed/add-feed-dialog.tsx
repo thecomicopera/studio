@@ -16,6 +16,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface AddFeedDialogProps {
   onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
@@ -43,7 +49,8 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
       const errorMessage = error.message || 'An unknown error occurred.';
       let description = 'Please check the URL and try again.';
       if (errorMessage.includes('Failed to parse XML')) {
-          description = 'The provided URL does not appear to be a valid RSS or Atom feed.'
+        description =
+          'The provided URL does not appear to be a valid RSS or Atom feed.';
       }
       toast({
         variant: 'destructive',
@@ -57,12 +64,20 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="-ml-1 mr-2 h-5 w-5" />
-          Add Feed
-        </Button>
-      </DialogTrigger>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="icon">
+                <Plus className="h-4 w-4" />
+              </Button>
+            </DialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Add Feed</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <DialogContent className="sm:max-w-[425px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
