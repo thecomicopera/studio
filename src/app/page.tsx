@@ -67,7 +67,7 @@ export default function Home() {
           </div>
           <footer className="py-4">
             <p className="text-center text-xs text-muted-foreground">
-              Rhizome - Your personal feed curator.
+              Loom - Your personal feed curator.
             </p>
           </footer>
         </div>

@@ -32,7 +32,6 @@ import { Separator } from '../ui/separator';
 interface HeaderProps {
   feeds: Feed[];
   onRemoveFeed: (url: string) => void;
-  onReorderFeeds: (newFeeds: Feed[]) => void;
   selectedFeedUrl: string | null;
   onSelectFeed: (url: string | null) => void;
   onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
@@ -41,7 +40,6 @@ interface HeaderProps {
 export default function Header({
   feeds,
   onRemoveFeed,
-  onReorderFeeds,
   selectedFeedUrl,
   onSelectFeed,
   onAddFeed,
@@ -79,7 +77,7 @@ export default function Header({
               </SheetHeader>
               <FeedList
                 feeds={feeds}
-                setFeeds={onReorderFeeds}
+                setFeeds={() => {}}
                 selectedFeedUrl={selectedFeedUrl}
                 onSelectFeed={onSelectFeed}
                 onRemoveFeed={onRemoveFeed}
@@ -95,7 +93,7 @@ export default function Header({
               <Rss className="w-5 h-5 text-primary-foreground" />
             </div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight font-headline">
-              Rhizome
+              Loom
             </h1>
           </Link>
         </div>

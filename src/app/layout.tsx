@@ -12,7 +12,7 @@ import { ThemeProvider } from '@/context/theme-context';
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 
 export const metadata: Metadata = {
-  title: 'Rhizome',
+  title: 'Loom',
   description: 'Your personal content cockpit.',
   manifest: '/manifest.json',
 };
