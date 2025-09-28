@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 interface FeedListProps {
   feeds: Feed[];
@@ -28,15 +29,11 @@ export default function FeedList({
   onClose,
 }: FeedListProps) {
   const [draggedItem, setDraggedItem] = useState<Feed | null>(null);
+  const [isOverTrash, setIsOverTrash] = useState(false);
 
   const handleSelect = (url: string | null | 'bookmarks') => {
     onSelectFeed(url);
     onClose();
-  };
-
-  const handleRemove = (e: React.MouseEvent, url: string) => {
-    e.stopPropagation();
-    onRemoveFeed(url);
   };
   
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>, item: Feed) => {
@@ -49,7 +46,7 @@ export default function FeedList({
     e.preventDefault();
   };
   
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>, targetItem: Feed) => {
+  const handleDropOnItem = (e: React.DragEvent<HTMLDivElement>, targetItem: Feed) => {
     e.preventDefault();
     if (!draggedItem || draggedItem.url === targetItem.url) {
       return;
@@ -68,7 +65,27 @@ export default function FeedList({
 
   const handleDragEnd = () => {
     setDraggedItem(null);
+    setIsOverTrash(false);
   };
+
+  const handleTrashDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const feedUrl = e.dataTransfer.getData('text/plain');
+    if (feedUrl) {
+      onRemoveFeed(feedUrl);
+    }
+    setIsOverTrash(false);
+  };
+  
+  const handleTrashDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsOverTrash(true);
+  }
+  
+  const handleTrashDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsOverTrash(false);
+  }
 
   const unreadCount = feeds.filter(f => f.hasNewItems).length;
 
@@ -104,7 +121,7 @@ export default function FeedList({
                 className="group flex items-center rounded-md w-full"
                 draggable
                 onDragStart={(e) => handleDragStart(e, feed)}
-                onDrop={(e) => handleDrop(e, feed)}
+                onDrop={(e) => handleDropOnItem(e, feed)}
                 onDragEnd={handleDragEnd}
                 style={{ opacity: draggedItem?.url === feed.url ? 0.5 : 1 }}
               >
@@ -123,7 +140,7 @@ export default function FeedList({
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 text-muted-foreground hover:text-destructive flex-shrink-0"
-                    onClick={(e) => handleRemove(e, feed.url)}
+                    onClick={(e) => { e.stopPropagation(); onRemoveFeed(feed.url); }}
                     aria-label={`Remove ${feed.title || feed.url}`}
                 >
                     <Trash2 className="h-4 w-4" />
@@ -137,6 +154,21 @@ export default function FeedList({
           )}
         </div>
       </ScrollArea>
+       <Separator />
+        <div 
+          onDrop={handleTrashDrop}
+          onDragOver={handleDragOver}
+          onDragEnter={handleTrashDragEnter}
+          onDragLeave={handleTrashDragLeave}
+          className={cn(
+            "flex items-center justify-center p-4 text-muted-foreground transition-colors duration-300",
+            isOverTrash ? "bg-destructive/20 text-destructive" : ""
+          )}
+        >
+          <Trash2 className="h-6 w-6 mr-2" />
+          <span>Drag here to remove</span>
+        </div>
     </div>
   );
 }
+
