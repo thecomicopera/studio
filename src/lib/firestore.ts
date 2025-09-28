@@ -55,18 +55,20 @@ export async function addFeedForUser(userId: string, newFeed: Feed): Promise<voi
   });
 }
 
-export async function removeFeedForUser(userId: string, feedUrl: string, currentFeeds: Feed[]): Promise<void> {
+export async function removeFeedForUser(userId: string, feedUrl: string): Promise<void> {
   if (!db) {
     throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
   }
-  // This function now receives the entire feed object to ensure correct removal.
-  const feedToRemove = currentFeeds.find(feed => feed.url === feedUrl);
-
-  if (feedToRemove) {
-    const userDocRef = doc(collection(db, 'users'), userId);
-    await updateDoc(userDocRef, {
-      feeds: arrayRemove(feedToRemove),
-    });
+  const userDocRef = doc(collection(db, 'users'), userId);
+  const userDoc = await getUserDoc(userId);
+  const userData = userDoc.data();
+  if (userData && userData.feeds) {
+    const feedToRemove = userData.feeds.find((feed: Feed) => feed.url === feedUrl);
+    if (feedToRemove) {
+      await updateDoc(userDocRef, {
+        feeds: arrayRemove(feedToRemove),
+      });
+    }
   }
 }
 

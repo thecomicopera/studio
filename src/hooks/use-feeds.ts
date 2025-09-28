@@ -8,6 +8,7 @@ import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUs
 
 const CORS_PROXY_URL = 'https://corsproxy.io/?';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
+const LOCAL_FEEDS_KEY = 'localUserFeeds';
 
 const defaultFeeds: Feed[] = [
     { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
@@ -23,6 +24,15 @@ export function useFeeds() {
   const [error, setError] = useState<string | null>(null);
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
   const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
+
+  // Function to save feeds to localStorage for logged-out users
+  const saveFeedsToLocal = (feedsToSave: Feed[]) => {
+    try {
+      localStorage.setItem(LOCAL_FEEDS_KEY, JSON.stringify(feedsToSave));
+    } catch (e) {
+      console.error('Failed to save feeds to localStorage', e);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -127,8 +137,12 @@ export function useFeeds() {
     setFeeds(updatedFeeds);
     setItems(allNewItems);
     
-    if (anyFeedTitleChanged && user) {
-        await updateUserFeeds(user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
+    if (anyFeedTitleChanged) {
+        if (user) {
+            await updateUserFeeds(user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
+        } else {
+            saveFeedsToLocal(updatedFeeds);
+        }
     }
 
     setIsLoading(false);
@@ -137,32 +151,43 @@ export function useFeeds() {
   useEffect(() => {
     async function loadFeeds() {
       setIsLoading(true);
+      let initialFeeds: Feed[] = [];
+
       if (user) {
         const userFeeds = await getUserFeeds(user.uid);
-        if(userFeeds.length === 0) {
-            await updateUserFeeds(user.uid, defaultFeeds);
-            setFeeds(defaultFeeds);
-            refreshFeeds(defaultFeeds, seenItemGuids);
+        if (userFeeds.length === 0) {
+          await updateUserFeeds(user.uid, defaultFeeds);
+          initialFeeds = defaultFeeds;
         } else {
-            setFeeds(userFeeds);
-            refreshFeeds(userFeeds, seenItemGuids);
+          initialFeeds = userFeeds;
         }
       } else {
-        setFeeds(defaultFeeds);
-        refreshFeeds(defaultFeeds, seenItemGuids);
+        try {
+          const localFeedsJSON = localStorage.getItem(LOCAL_FEEDS_KEY);
+          if (localFeedsJSON) {
+            initialFeeds = JSON.parse(localFeedsJSON);
+          } else {
+            initialFeeds = defaultFeeds;
+            saveFeedsToLocal(defaultFeeds);
+          }
+        } catch (e) {
+          console.error("Failed to load feeds from localStorage", e);
+          initialFeeds = defaultFeeds;
+        }
       }
+      
+      setFeeds(initialFeeds);
+      refreshFeeds(initialFeeds, seenItemGuids);
     }
     loadFeeds();
   }, [user, refreshFeeds, seenItemGuids]);
 
 
   const addFeed = async (newFeedData: { url: string; category?: string }): Promise<string> => {
-    const currentFeeds = feeds;
-    if (currentFeeds.some((f) => f.url === newFeedData.url)) {
+    if (feeds.some((f) => f.url === newFeedData.url)) {
       throw new Error('This feed URL has already been added.');
     }
   
-    // Fetch and parse to get the real title
     const { title: feedTitle } = await fetchAndParseFeed({ url: newFeedData.url, category: newFeedData.category || 'default' });
 
     const newFeed: Feed = {
@@ -171,11 +196,13 @@ export function useFeeds() {
       category: newFeedData.category || 'default',
     };
     
+    const newFeedList = [...feeds, newFeed];
     if (user) {
         await addFeedForUser(user.uid, newFeed);
+    } else {
+        saveFeedsToLocal(newFeedList);
     }
     
-    const newFeedList = [...currentFeeds, newFeed];
     setFeeds(newFeedList);
     await refreshFeeds(newFeedList, seenItemGuids);
     return newFeed.url;
@@ -185,7 +212,9 @@ export function useFeeds() {
     const newFeeds = feeds.filter(f => f.url !== url);
     
     if (user) {
-        await removeFeedForUser(user.uid, url, newFeeds);
+        await removeFeedForUser(user.uid, url);
+    } else {
+        saveFeedsToLocal(newFeeds);
     }
 
     setFeeds(newFeeds);
@@ -228,8 +257,10 @@ export function useFeeds() {
   
   const reorderFeeds = (newFeeds: Feed[]) => {
     setFeeds(newFeeds);
-    if(user) {
+    if (user) {
         updateUserFeeds(user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+    } else {
+        saveFeedsToLocal(newFeeds);
     }
   }
 
