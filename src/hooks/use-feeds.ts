@@ -157,9 +157,6 @@ export function useFeeds() {
 
 
   const addFeed = async (newFeedData: { url: string; category?: string }): Promise<string> => {
-    if (!user) {
-      throw new Error('You must be signed in to add feeds.');
-    }
     const currentFeeds = feeds;
     if (currentFeeds.some((f) => f.url === newFeedData.url)) {
       throw new Error('This feed URL has already been added.');
@@ -174,7 +171,10 @@ export function useFeeds() {
       category: newFeedData.category || 'default',
     };
     
-    await addFeedForUser(user.uid, newFeed);
+    if (user) {
+        await addFeedForUser(user.uid, newFeed);
+    }
+    
     const newFeedList = [...currentFeeds, newFeed];
     setFeeds(newFeedList);
     await refreshFeeds(newFeedList, seenItemGuids);
@@ -182,11 +182,12 @@ export function useFeeds() {
   };
 
   const removeFeed = async (url: string) => {
-    if (!user) {
-        throw new Error('You must be signed in to remove feeds.');
-    }
     const newFeeds = feeds.filter(f => f.url !== url);
-    await removeFeedForUser(user.uid, url, newFeeds);
+    
+    if (user) {
+        await removeFeedForUser(user.uid, url, newFeeds);
+    }
+
     setFeeds(newFeeds);
     setItems((currentItems) =>
       currentItems.filter((item) => item.feedUrl !== url)
