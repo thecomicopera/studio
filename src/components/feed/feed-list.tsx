@@ -1,12 +1,14 @@
 
 'use client';
+import { useState } from 'react';
+import dynamic from 'next/dynamic';
+import { formatDistanceToNow } from 'date-fns';
+import { ListPlus, Share2, Bookmark, GripVertical, Trash2, Library } from 'lucide-react';
+import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import type { Feed } from '@/lib/types';
-import { Library, Trash2, Bookmark, GripVertical } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import React, { useState } from 'react';
 
 interface FeedListProps {
   feeds: Feed[];
@@ -99,7 +101,7 @@ export default function FeedList({
             feeds.map((feed) => (
               <div 
                 key={feed.url} 
-                className="group flex items-center rounded-md"
+                className="group flex items-center rounded-md w-full"
                 draggable
                 onDragStart={(e) => handleDragStart(e, feed)}
                 onDrop={(e) => handleDrop(e, feed)}
@@ -111,16 +113,16 @@ export default function FeedList({
                 </div>
                 <Button
                   variant={selectedFeedUrl === feed.url ? 'secondary' : 'ghost'}
-                  className="w-full justify-start truncate h-auto py-2 px-2 text-left flex-1"
+                  className="flex-grow justify-start h-auto py-2 px-2 text-left min-w-0"
                   onClick={() => handleSelect(feed.url)}
                 >
-                  <span className="flex-1 mr-2">{feed.title || feed.url}</span>
+                  <span className="truncate flex-1 mr-2">{feed.title || feed.url}</span>
                    {feed.hasNewItems && <Badge variant="default" className="flex-shrink-0">New</Badge>}
                 </Button>
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive flex-shrink-0"
                     onClick={(e) => handleRemove(e, feed.url)}
                     aria-label={`Remove ${feed.title || feed.url}`}
                 >
