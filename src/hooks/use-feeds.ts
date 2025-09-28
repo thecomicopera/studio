@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
 import { useAuth } from '@/context/auth-context';
-import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser } from '@/lib/firestore';
+import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists } from '@/lib/firestore';
 
 const CORS_PROXY_URL = 'https://corsproxy.io/?';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
@@ -154,12 +154,13 @@ export function useFeeds() {
       let initialFeeds: Feed[] = [];
 
       if (user) {
-        const userFeeds = await getUserFeeds(user.uid);
-        if (userFeeds.length === 0) {
-          await updateUserFeeds(user.uid, defaultFeeds);
-          initialFeeds = defaultFeeds;
+        const docExists = await userDocExists(user.uid);
+        if (docExists) {
+            initialFeeds = await getUserFeeds(user.uid);
         } else {
-          initialFeeds = userFeeds;
+            // This is a new user, give them the default feeds.
+            await updateUserFeeds(user.uid, defaultFeeds);
+            initialFeeds = defaultFeeds;
         }
       } else {
         try {

@@ -12,6 +12,14 @@ import {
 import { db } from './firebase';
 import type { Feed } from './types';
 
+// Checks if a user document exists.
+export async function userDocExists(userId: string): Promise<boolean> {
+  if (!db) return false;
+  const userDocRef = doc(collection(db, 'users'), userId);
+  const userDocSnap = await getDoc(userDocRef);
+  return userDocSnap.exists();
+}
+
 // Gets the document for a user, creating it if it doesn't exist.
 async function getUserDoc(userId: string) {
   // This internal function assumes the db check has been performed by its caller.
