@@ -8,12 +8,16 @@ import { Rewind, FastForward } from 'lucide-react';
 import { useAudioPlayer } from '@/context/audio-player-context';
 import { Button } from '@/components/ui/button';
 import ChapterList from './chapter-list';
+import { useAuth } from '@/context/auth-context';
+import { savePlaybackProgressForUser } from '@/lib/firestore';
+import { useThrottle } from '@/hooks/use-throttle';
 
 interface AudioPlayerProps {
   item: FeedItem;
 }
 
 export default function AudioPlayer({ item }: AudioPlayerProps) {
+  const { user } = useAuth();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [duration, setDuration] = useState(0);
   const [isReady, setIsReady] = useState(false);
@@ -29,20 +33,30 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
 
   const isCurrentPlayerActive = activePlayer?.id === item.guid;
 
+  const saveProgressToFirestore = useThrottle((guid: string, time: number) => {
+    if (user) {
+      savePlaybackProgressForUser(user.uid, guid, time);
+    }
+  }, 10000); // Throttle to every 10 seconds
+
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     
-    const savedTime = localStorage.getItem(`progress-${item.guid}`);
+    // Use progress from props if available (from Firestore), otherwise from localStorage
+    const savedTime = item.playbackProgress || 0;
     if (savedTime) {
-      audio.currentTime = parseFloat(savedTime);
+      audio.currentTime = savedTime;
     }
 
     const handleLoadedMetadata = () => {
       setDuration(audio.duration);
       setIsReady(true);
       if (savedTime) {
-          setCurrentTime(isCurrentPlayerActive ? audio.currentTime : parseFloat(savedTime));
+        // If this player is active, set the context time.
+        if(isCurrentPlayerActive) {
+            setCurrentTime(savedTime);
+        }
       }
     };
     
@@ -52,7 +66,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
     };
 
-  }, [item.guid]);
+  }, [item.guid, item.playbackProgress]);
 
 
   useEffect(() => {
@@ -62,13 +76,19 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     const handleTimeUpdate = () => {
       const now = audio.currentTime;
       setCurrentTime(now);
+      // Always save to localStorage for instant persistence on the current device
       localStorage.setItem(`progress-${item.guid}`, String(now));
+      // Save to Firestore, throttled
+      saveProgressToFirestore(item.guid, now);
     };
 
     const handleEnded = () => {
       setIsPlaying(false);
       setCurrentTime(0);
       localStorage.removeItem(`progress-${item.guid}`);
+      if (user) {
+        savePlaybackProgressForUser(user.uid, item.guid, 0); // Reset progress on completion
+      }
     };
 
     if (isPlaying) {
@@ -84,7 +104,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       audio.removeEventListener('timeupdate', handleTimeUpdate);
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [isPlaying, isCurrentPlayerActive, item.guid, setCurrentTime, setIsPlaying]);
+  }, [isPlaying, isCurrentPlayerActive, item.guid, setCurrentTime, setIsPlaying, saveProgressToFirestore, user]);
 
 
   const togglePlayPause = () => {
@@ -138,7 +158,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
   };
 
-  const displayTime = isCurrentPlayerActive ? currentTime : (Number(localStorage.getItem(`progress-${item.guid}`)) || 0);
+  const displayTime = isCurrentPlayerActive ? currentTime : (item.playbackProgress || 0);
   
   return (
     <div className="mt-4 p-3 bg-secondary/70 rounded-lg space-y-2 border border-black/5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.5)]">

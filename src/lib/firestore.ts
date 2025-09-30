@@ -28,7 +28,7 @@ async function getUserDoc(userId: string) {
 
   if (!userDocSnap.exists()) {
     // If the user document doesn't exist, create it with an empty feeds array.
-    await setDoc(userDocRef, { feeds: [], bookmarks: [] });
+    await setDoc(userDocRef, { feeds: [], bookmarks: [], progress: {} });
     return getDoc(userDocRef); // Re-fetch the newly created doc
   }
   return userDocSnap;
@@ -115,5 +115,26 @@ export async function removeBookmarkForUser(userId: string, itemGuid: string): P
     const userDocRef = doc(collection(db, 'users'), userId);
     await updateDoc(userDocRef, {
         bookmarks: arrayRemove(itemGuid),
+    });
+}
+
+export async function getPlaybackProgressForUser(userId: string): Promise<Record<string, number>> {
+    if (!db) return {};
+    try {
+        const userDoc = await getUserDoc(userId);
+        const userData = userDoc.data();
+        return userData?.progress || {};
+    } catch (error) {
+        console.error('Error fetching user playback progress:', error);
+        return {};
+    }
+}
+
+export async function savePlaybackProgressForUser(userId: string, itemGuid: string, progress: number): Promise<void> {
+    if (!db) return;
+    const userDocRef = doc(collection(db, 'users'), userId);
+    // Use dot notation to update a specific field in the map
+    await updateDoc(userDocRef, {
+        [`progress.${itemGuid}`]: progress,
     });
 }

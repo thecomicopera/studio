@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
 import { useAuth } from '@/context/auth-context';
-import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists } from '@/lib/firestore';
+import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser, savePlaybackProgressForUser } from '@/lib/firestore';
 
 const CORS_PROXY_URL = 'https://corsproxy.io/?';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
@@ -24,6 +24,7 @@ export function useFeeds() {
   const [error, setError] = useState<string | null>(null);
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
   const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
+  const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
 
   // Function to save feeds to localStorage for logged-out users
   const saveFeedsToLocal = (feedsToSave: Feed[]) => {
@@ -50,8 +51,12 @@ export function useFeeds() {
         getUserBookmarks(user.uid).then(bookmarks => {
             setBookmarkedGuids(new Set(bookmarks));
         });
+        getPlaybackProgressForUser(user.uid).then(progress => {
+            setPlaybackProgress(progress);
+        });
     } else {
         setBookmarkedGuids(new Set());
+        setPlaybackProgress({});
     }
   }, [user]);
 
@@ -265,11 +270,18 @@ export function useFeeds() {
     }
   }
 
-  const itemsWithBookmarks = items.map(item => ({
-    ...item,
-    isBookmarked: bookmarkedGuids.has(item.guid)
-  }));
+  const itemsWithEnrichments = items.map(item => {
+    const localProgress = Number(localStorage.getItem(`progress-${item.guid}`)) || 0;
+    const remoteProgress = playbackProgress[item.guid] || 0;
+    
+    return {
+        ...item,
+        isBookmarked: bookmarkedGuids.has(item.guid),
+        // Prioritize remote progress, but use local if it's more recent (greater)
+        playbackProgress: Math.max(localProgress, remoteProgress),
+    }
+  });
 
 
-  return { feeds, items: itemsWithBookmarks, isLoading, error, addFeed, removeFeed, reorderFeeds, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead, toggleBookmark };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead, toggleBookmark };
 }

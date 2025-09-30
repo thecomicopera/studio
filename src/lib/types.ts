@@ -30,6 +30,7 @@ export interface FeedItem {
   isBookmarked?: boolean;
   readingTime?: number;
   chapters?: Chapter[];
+  playbackProgress?: number;
 }
 
 export type SortOption = 'newest' | 'oldest';
