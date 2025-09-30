@@ -6,6 +6,11 @@ export interface Feed {
   hasNewItems?: boolean;
 }
 
+export interface Chapter {
+  startTime: number;
+  title: string;
+}
+
 export interface FeedItem {
   guid: string;
   feedTitle: string;
@@ -24,6 +29,7 @@ export interface FeedItem {
   thumbnailUrl?: string | null;
   isBookmarked?: boolean;
   readingTime?: number;
+  chapters?: Chapter[];
 }
 
 export type SortOption = 'newest' | 'oldest';

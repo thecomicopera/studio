@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { FeedItem } from '@/lib/types';
@@ -6,6 +7,7 @@ import { PauseIcon } from '@/components/icons/pause-icon';
 import { Rewind, FastForward } from 'lucide-react';
 import { useAudioPlayer } from '@/context/audio-player-context';
 import { Button } from '@/components/ui/button';
+import ChapterList from './chapter-list';
 
 interface AudioPlayerProps {
   item: FeedItem;
@@ -119,6 +121,16 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       // The time update event will handle setting the current time state
     }
   };
+  
+  const handleChapterSelect = (time: number) => {
+    if (audioRef.current) {
+      if (!isCurrentPlayerActive) {
+        setActivePlayer({ id: item.guid, ref: audioRef });
+        setIsPlaying(true);
+      }
+      audioRef.current.currentTime = time;
+    }
+  };
 
   const formatTime = (timeInSeconds: number) => {
     const minutes = Math.floor(timeInSeconds / 60);
@@ -168,6 +180,13 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
             </div>
         </div>
       </div>
+       {item.chapters && item.chapters.length > 0 && (
+          <ChapterList 
+            chapters={item.chapters}
+            onChapterSelect={handleChapterSelect}
+            currentTime={displayTime}
+          />
+        )}
     </div>
   );
 }

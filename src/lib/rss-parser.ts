@@ -1,5 +1,5 @@
 
-import type { FeedItem } from './types';
+import type { FeedItem, Chapter } from './types';
 
 function getElementText(element: Element, tagName: string): string {
   const node = element.querySelector(tagName);
@@ -42,11 +42,35 @@ function calculateReadingTime(htmlString: string | null): number {
     return Math.ceil(wordCount / wordsPerMinute);
 }
 
+async function fetchChapters(entry: Element): Promise<Chapter[] | undefined> {
+  const chaptersNode = entry.getElementsByTagName('podcast:chapters')[0];
+  if (chaptersNode) {
+    const url = chaptersNode.getAttribute('url');
+    const type = chaptersNode.getAttribute('type');
+    if (url && type === 'application/json') {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) return undefined;
+        const data = await response.json();
+        if (data.chapters && Array.isArray(data.chapters)) {
+          return data.chapters.filter(
+            (c: any): c is Chapter =>
+              typeof c.startTime === 'number' && typeof c.title === 'string'
+          );
+        }
+      } catch (error) {
+        console.error('Failed to fetch or parse podcast chapters:', error);
+      }
+    }
+  }
+  return undefined;
+}
 
-export function parseRSS(
+
+export async function parseRSS(
   xmlString: string,
   feedInfo: { url: string; category: string }
-): { title: string; items: FeedItem[] } {
+): Promise<{ title: string; items: FeedItem[] }> {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlString, 'application/xml');
   const errorNode = doc.querySelector('parsererror');
@@ -70,7 +94,7 @@ export function parseRSS(
 
   const entries = Array.from(doc.querySelectorAll('item, entry'));
 
-  const items = entries.map((entry): FeedItem => {
+  const itemsPromises = entries.map(async (entry): Promise<FeedItem> => {
     const guid = getElementText(entry, 'guid') || getElementText(entry, 'id');
     const title = getElementText(entry, 'title');
     
@@ -116,6 +140,8 @@ export function parseRSS(
         }
       : null;
 
+    const chapters = await fetchChapters(entry);
+
     const sanitizedDescription = sanitizeHTML(descriptionContent);
     const sanitizedFullContent = sanitizeHTML(fullContent);
 
@@ -134,8 +160,11 @@ export function parseRSS(
       enclosure,
       thumbnailUrl: thumbnailUrl || null,
       readingTime: readingTime > 0 ? readingTime : undefined,
+      chapters,
     };
   });
+
+  const items = await Promise.all(itemsPromises);
 
   return { title: feedTitle, items };
 }
