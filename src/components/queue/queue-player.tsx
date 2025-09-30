@@ -11,6 +11,8 @@ import {
   Loader2,
   ListMusic,
   X,
+  Rewind,
+  FastForward,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -90,6 +92,13 @@ export default function QueuePlayer() {
       clearQueue();
   }
 
+  const handleSeekRelative = (offset: number) => {
+    if (audioRef.current) {
+      const newTime = audioRef.current.currentTime + offset;
+      audioRef.current.currentTime = Math.max(0, Math.min(newTime, duration));
+    }
+  };
+
   if (!currentItem) {
     return null;
   }
@@ -131,7 +140,9 @@ export default function QueuePlayer() {
                 <Button variant="ghost" size="icon" onClick={playPrevious} className="h-8 w-8">
                     <SkipBack className="h-5 w-5" />
                 </Button>
-
+                <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(-10)} className="h-8 w-8">
+                    <Rewind className="h-5 w-5" />
+                </Button>
                 <Button variant="ghost" size="icon" onClick={togglePlayPause}>
                 {status === PlayerStatus.LOADING ? (
                     <Loader2 className="h-6 w-6 animate-spin" />
@@ -141,7 +152,9 @@ export default function QueuePlayer() {
                     <Play className="h-6 w-6" />
                 )}
                 </Button>
-
+                 <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(30)} className="h-8 w-8">
+                    <FastForward className="h-5 w-5" />
+                </Button>
                 <Button variant="ghost" size="icon" onClick={playNext} className="h-8 w-8">
                     <SkipForward className="h-5 w-5" />
                 </Button>
