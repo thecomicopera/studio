@@ -14,13 +14,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
-  isLoading: true,
+  isLoading: false, // Changed from true
   isFirebaseConfigured: false,
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false); // Changed from true
   const isFirebaseConfigured = !!auth;
 
   useEffect(() => {
@@ -29,7 +29,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(false);
       return;
     }
-
+    
+    // Set loading to true only when we start listening
+    setIsLoading(true);
     const unsubscribe = onAuthStateChanged(auth!, (user) => {
       setUser(user);
       setIsLoading(false);
