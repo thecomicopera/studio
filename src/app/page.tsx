@@ -37,7 +37,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
+    <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50/10 to-background">
       <div className="flex">
         <Sidebar
           feeds={feeds}

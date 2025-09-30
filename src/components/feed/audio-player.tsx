@@ -161,7 +161,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
   const displayTime = isCurrentPlayerActive ? currentTime : (item.playbackProgress || 0);
   
   return (
-    <div className="mt-4 p-3 bg-secondary/70 rounded-lg space-y-2 border border-black/5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.5)]">
+    <div className="mt-4 p-3 bg-secondary/30 backdrop-blur-sm rounded-lg space-y-2 border border-black/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.2)]">
        <audio
           ref={audioRef}
           src={item.enclosure?.url}

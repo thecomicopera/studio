@@ -51,7 +51,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
 
   return (
     <>
-    <Card className="flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden">
+    <Card className="flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/10 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden">
       {isVideo && <VideoPlayer item={item} />}
       {isModel && item.enclosure?.url && <ModelViewer url={item.enclosure.url} />}
       <CardHeader>

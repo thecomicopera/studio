@@ -212,7 +212,7 @@ export default function MainContent({
       {viewMode === 'list' && groupedItems && (
         <Accordion type="multiple" className="space-y-2" defaultValue={groupedItems.slice(0, 3).map(([title]) => title)}>
             {groupedItems.map(([feedTitle, items]) => (
-                <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/5 overflow-hidden">
+                <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
                     <AccordionTrigger className="p-4 hover:no-underline text-lg">
                         {feedTitle}
                     </AccordionTrigger>
