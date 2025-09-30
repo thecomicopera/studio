@@ -3,7 +3,9 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import type { FeedItem } from '@/lib/types';
 import { PlayIcon } from '@/components/icons/play-icon';
 import { PauseIcon } from '@/components/icons/pause-icon';
+import { Rewind, FastForward } from 'lucide-react';
 import { useAudioPlayer } from '@/context/audio-player-context';
+import { Button } from '@/components/ui/button';
 
 interface AudioPlayerProps {
   item: FeedItem;
@@ -105,6 +107,19 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     }
   };
 
+  const handleSeekRelative = (offset: number) => {
+    if (audioRef.current) {
+      if (!isCurrentPlayerActive) {
+        // If seeking on an inactive player, activate it first
+        setActivePlayer({ id: item.guid, ref: audioRef });
+        setIsPlaying(true);
+      }
+      const newTime = audioRef.current.currentTime + offset;
+      audioRef.current.currentTime = Math.max(0, Math.min(newTime, duration));
+      // The time update event will handle setting the current time state
+    }
+  };
+
   const formatTime = (timeInSeconds: number) => {
     const minutes = Math.floor(timeInSeconds / 60);
     const seconds = Math.floor(timeInSeconds % 60);
@@ -121,14 +136,22 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
           preload="metadata"
         />
       <div className="flex items-center gap-3">
-        <button
-          onClick={togglePlayPause}
-          className="flex-shrink-0"
-          aria-label={isCurrentPlayerActive && isPlaying ? 'Pause' : 'Play'}
-          disabled={!isReady && !isCurrentPlayerActive}
-        >
-          {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
-        </button>
+        <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(-10)}>
+                <Rewind className="h-4 w-4" />
+            </Button>
+            <button
+            onClick={togglePlayPause}
+            className="flex-shrink-0"
+            aria-label={isCurrentPlayerActive && isPlaying ? 'Pause' : 'Play'}
+            disabled={!isReady && !isCurrentPlayerActive}
+            >
+            {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
+            </button>
+            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(30)}>
+                <FastForward className="h-4 w-4" />
+            </Button>
+        </div>
         <div className="w-full flex flex-col justify-center">
             <input
               type="range"
