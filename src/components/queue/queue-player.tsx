@@ -113,8 +113,8 @@ export default function QueuePlayer() {
           onEnded={playNext}
           preload="auto"
         />
-        <div className="container mx-auto flex items-center gap-4">
-          <div className="relative h-12 w-12 flex-shrink-0">
+        <div className="container mx-auto flex items-center gap-2 md:gap-4">
+          <div className="relative h-10 w-10 md:h-12 md:w-12 flex-shrink-0">
             {currentItem.thumbnailUrl ? (
               <img
                 src={currentItem.thumbnailUrl}
@@ -126,7 +126,7 @@ export default function QueuePlayer() {
             )}
           </div>
 
-          <div className="flex-grow">
+          <div className="hidden md:block flex-grow overflow-hidden">
             <p className="font-semibold text-sm truncate text-foreground">
               {currentItem.title}
             </p>
@@ -135,15 +135,15 @@ export default function QueuePlayer() {
             </p>
           </div>
           
-          <div className="flex flex-col items-center gap-1 w-full max-w-md">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col items-center justify-center gap-1 w-full max-w-md mx-auto">
+            <div className="flex items-center gap-1 sm:gap-2 md:gap-4">
                 <Button variant="ghost" size="icon" onClick={playPrevious} className="h-8 w-8">
                     <SkipBack className="h-5 w-5" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(-10)} className="h-8 w-8">
+                <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(-10)} className="h-8 w-8 hidden sm:inline-flex">
                     <Rewind className="h-5 w-5" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={togglePlayPause}>
+                <Button variant="ghost" size="icon" onClick={togglePlayPause} className="h-10 w-10">
                 {status === PlayerStatus.LOADING ? (
                     <Loader2 className="h-6 w-6 animate-spin" />
                 ) : status === PlayerStatus.PLAYING ? (
@@ -152,14 +152,14 @@ export default function QueuePlayer() {
                     <Play className="h-6 w-6" />
                 )}
                 </Button>
-                 <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(30)} className="h-8 w-8">
+                 <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(30)} className="h-8 w-8 hidden sm:inline-flex">
                     <FastForward className="h-5 w-5" />
                 </Button>
                 <Button variant="ghost" size="icon" onClick={playNext} className="h-8 w-8">
                     <SkipForward className="h-5 w-5" />
                 </Button>
             </div>
-            <div className="flex items-center gap-2 w-full text-xs">
+            <div className="hidden md:flex items-center gap-2 w-full text-xs">
                 <span>{formatTime(progress)}</span>
                 <Slider
                     value={[progress]}
@@ -171,10 +171,10 @@ export default function QueuePlayer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" className="h-9 w-9">
                   <ListMusic className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
@@ -185,7 +185,7 @@ export default function QueuePlayer() {
                   <QueueList />
               </SheetContent>
             </Sheet>
-            <Button variant="ghost" size="icon" onClick={handleClosePlayer}>
+            <Button variant="ghost" size="icon" onClick={handleClosePlayer} className="h-9 w-9">
                 <X className="h-5 w-5" />
             </Button>
           </div>

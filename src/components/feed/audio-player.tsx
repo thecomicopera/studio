@@ -167,10 +167,10 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
           src={item.enclosure?.url}
           preload="metadata"
         />
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(-10)}>
-                <Rewind className="h-4 w-4" />
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-0 sm:gap-1">
+            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(-10)} className="w-7 h-7 sm:w-8 sm:h-8">
+                <Rewind className="w-3 h-3 sm:w-4 sm:h-4" />
             </Button>
             <button
             onClick={togglePlayPause}
@@ -180,8 +180,8 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
             >
             {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
             </button>
-            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(30)}>
-                <FastForward className="h-4 w-4" />
+            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(30)} className="w-7 h-7 sm:w-8 sm:h-8">
+                <FastForward className="w-3 h-3 sm:w-4 sm:h-4" />
             </Button>
         </div>
         <div className="w-full flex flex-col justify-center">
