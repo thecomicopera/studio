@@ -6,7 +6,7 @@ import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutGrid, List } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -14,6 +14,13 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import FeedListItem from '../feed/feed-list-item';
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 
 const ITEMS_PER_PAGE = 12;
@@ -54,9 +61,11 @@ export default function MainContent({
     setVisibleItemsCount(ITEMS_PER_PAGE);
   }, [items, selectedFeedUrl]);
   
-  const handleViewModeChange = (mode: ViewMode) => {
-    setViewMode(mode);
-    localStorage.setItem('userViewMode', mode);
+  const handleViewModeChange = (mode: ViewMode | null) => {
+    if (mode) {
+      setViewMode(mode);
+      localStorage.setItem('userViewMode', mode);
+    }
   };
 
   const filteredItems = useMemo(() => {
@@ -160,16 +169,41 @@ export default function MainContent({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold tracking-tight">
-            {currentFeedTitle}
-          </h2>
-          <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">
-            <RefreshCw
-              className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
-            />
-            Refresh
-          </Button>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex-1">
+            <h2 className="text-2xl font-semibold tracking-tight">
+                {currentFeedTitle}
+            </h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <TooltipProvider>
+                <ToggleGroup type="single" value={viewMode} onValueChange={handleViewModeChange} aria-label="View mode">
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <ToggleGroupItem value="grid" aria-label="Grid view">
+                            <LayoutGrid className="h-4 w-4" />
+                        </ToggleGroupItem>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Grid View</p></TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <ToggleGroupItem value="list" aria-label="List view">
+                            <List className="h-4 w-4" />
+                        </ToggleGroupItem>
+                    </TooltipTrigger>
+                    <TooltipContent><p>List View</p></TooltipContent>
+                </Tooltip>
+                </ToggleGroup>
+            </TooltipProvider>
+
+            <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">
+                <RefreshCw
+                className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
+                />
+                Refresh
+            </Button>
+          </div>
       </div>
 
       {error && (
