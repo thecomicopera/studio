@@ -56,7 +56,16 @@ export function useFeeds() {
         });
     } else {
         setBookmarkedGuids(new Set());
-        setPlaybackProgress({});
+        // For logged-out users, load progress from localStorage
+        const localProgress: Record<string, number> = {};
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('progress-')) {
+                const guid = key.substring('progress-'.length);
+                localProgress[guid] = Number(localStorage.getItem(key));
+            }
+        }
+        setPlaybackProgress(localProgress);
     }
   }, [user]);
 
@@ -271,14 +280,12 @@ export function useFeeds() {
   }
 
   const itemsWithEnrichments = items.map(item => {
-    const localProgress = Number(localStorage.getItem(`progress-${item.guid}`)) || 0;
-    const remoteProgress = playbackProgress[item.guid] || 0;
+    const progress = playbackProgress[item.guid] || 0;
     
     return {
         ...item,
         isBookmarked: bookmarkedGuids.has(item.guid),
-        // Prioritize remote progress, but use local if it's more recent (greater)
-        playbackProgress: Math.max(localProgress, remoteProgress),
+        playbackProgress: progress,
     }
   });
 

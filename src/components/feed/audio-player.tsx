@@ -43,20 +43,16 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     const audio = audioRef.current;
     if (!audio) return;
     
-    // Use progress from props if available (from Firestore), otherwise from localStorage
     const savedTime = item.playbackProgress || 0;
-    if (savedTime) {
-      audio.currentTime = savedTime;
-    }
-
+    
     const handleLoadedMetadata = () => {
       setDuration(audio.duration);
       setIsReady(true);
-      if (savedTime) {
-        // If this player is active, set the context time.
-        if(isCurrentPlayerActive) {
-            setCurrentTime(savedTime);
-        }
+      if (savedTime && audio.currentTime === 0) { // Only set if not already playing
+        audio.currentTime = savedTime;
+      }
+      if (isCurrentPlayerActive) {
+        setCurrentTime(audio.currentTime);
       }
     };
     
@@ -66,7 +62,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
     };
 
-  }, [item.guid, item.playbackProgress]);
+  }, [item.guid, item.playbackProgress, isCurrentPlayerActive, setCurrentTime]);
 
 
   useEffect(() => {
@@ -79,7 +75,9 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       // Always save to localStorage for instant persistence on the current device
       localStorage.setItem(`progress-${item.guid}`, String(now));
       // Save to Firestore, throttled
-      saveProgressToFirestore(item.guid, now);
+      if (user) {
+        saveProgressToFirestore(item.guid, now);
+      }
     };
 
     const handleEnded = () => {
@@ -170,7 +168,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       <div className="flex items-center gap-2 sm:gap-3">
         <div className="flex items-center gap-0 sm:gap-1">
             <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(-10)} className="w-7 h-7 sm:w-8 sm:h-8">
-                <Rewind className="w-3 h-3 sm:w-4 sm:h-4" />
+                <Rewind className="w-3 h-3 sm:w-4 sm-h-4" />
             </Button>
             <button
             onClick={togglePlayPause}
@@ -181,7 +179,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
             {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
             </button>
             <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(30)} className="w-7 h-7 sm:w-8 sm:h-8">
-                <FastForward className="w-3 h-3 sm:w-4 sm:h-4" />
+                <FastForward className="w-3 h-3 sm:w-4 sm-h-4" />
             </Button>
         </div>
         <div className="w-full flex flex-col justify-center">

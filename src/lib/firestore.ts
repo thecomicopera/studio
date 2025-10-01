@@ -12,6 +12,17 @@ import {
 import { db } from './firebase';
 import type { Feed } from './types';
 
+// Helper to encode a string to a Firestore-safe key
+const encodeKey = (key: string): string => {
+    return btoa(key).replace(/\//g, '_'); // Replace slashes for safety, though btoa is usually safe
+}
+
+// Helper to decode a Firestore-safe key back to a string
+const decodeKey = (key: string): string => {
+    return atob(key.replace(/_/g, '/'));
+}
+
+
 // Checks if a user document exists.
 export async function userDocExists(userId: string): Promise<boolean> {
   if (!db) return false;
@@ -123,7 +134,20 @@ export async function getPlaybackProgressForUser(userId: string): Promise<Record
     try {
         const userDoc = await getUserDoc(userId);
         const userData = userDoc.data();
-        return userData?.progress || {};
+        const encodedProgress = userData?.progress || {};
+        
+        // Decode the keys back to original GUIDs
+        const decodedProgress: Record<string, number> = {};
+        for (const encodedKey in encodedProgress) {
+            try {
+                const decodedKey = decodeKey(encodedKey);
+                decodedProgress[decodedKey] = encodedProgress[encodedKey];
+            } catch (e) {
+                console.error(`Failed to decode progress key: ${encodedKey}`, e);
+            }
+        }
+        return decodedProgress;
+
     } catch (error) {
         console.error('Error fetching user playback progress:', error);
         return {};
@@ -133,8 +157,9 @@ export async function getPlaybackProgressForUser(userId: string): Promise<Record
 export async function savePlaybackProgressForUser(userId: string, itemGuid: string, progress: number): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
-    // Use dot notation to update a specific field in the map
+    // Encode the GUID to be a valid Firestore field path key
+    const encodedGuid = encodeKey(itemGuid);
     await updateDoc(userDocRef, {
-        [`progress.${itemGuid}`]: progress,
+        [`progress.${encodedGuid}`]: progress,
     });
 }
