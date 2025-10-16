@@ -47,7 +47,7 @@ export default function MainContent({
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
 
   useEffect(() => {
     const savedViewMode = localStorage.getItem('userViewMode');
@@ -91,7 +91,7 @@ export default function MainContent({
   }, [sortedItems, visibleItemsCount]);
 
   const groupedItems = useMemo(() => {
-    if (viewMode !== 'list') return null;
+    if (viewMode !== 'list' || selectedFeedUrl) return null;
 
     const groups = sortedItems.reduce((acc, item) => {
       const feedTitle = item.feedTitle || 'Uncategorized';
@@ -108,7 +108,7 @@ export default function MainContent({
         const newestB = new Date(itemsB[0]?.pubDate || 0).getTime();
         return newestB - newestA;
     });
-  }, [sortedItems, viewMode]);
+  }, [sortedItems, viewMode, selectedFeedUrl]);
 
 
   const currentFeedTitle = useMemo(() => {
@@ -230,7 +230,8 @@ export default function MainContent({
           }
         </div>
       )}
-
+      
+      {/* Grid view for all feeds or a selected feed */}
       {viewMode === 'grid' && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {displayedItems.map((item) => (
@@ -243,7 +244,23 @@ export default function MainContent({
         </div>
       )}
 
-      {viewMode === 'list' && groupedItems && (
+      {/* List view for a specifically selected feed */}
+      {viewMode === 'list' && selectedFeedUrl && (
+         <div className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
+             <div className="divide-y divide-border">
+               {sortedItems.map(item => (
+                  <FeedListItem 
+                      key={item.guid || `${item.feedUrl}-${item.link}`}
+                      item={item}
+                      toggleBookmark={toggleBookmark}
+                  />
+               ))}
+             </div>
+         </div>
+      )}
+      
+      {/* Grouped accordion view for "All Feeds" in list mode */}
+      {viewMode === 'list' && groupedItems && !selectedFeedUrl && (
         <Accordion type="multiple" className="space-y-2" defaultValue={groupedItems.slice(0, 3).map(([title]) => title)}>
             {groupedItems.map(([feedTitle, items]) => (
                 <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
@@ -277,3 +294,5 @@ export default function MainContent({
     </div>
   );
 }
+
+    
