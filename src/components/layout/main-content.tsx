@@ -226,7 +226,7 @@ export default function MainContent({
             ? <p>You have no bookmarked items.</p>
             : feeds.length > 0
               ? <><p>No articles or podcasts found in {currentFeedTitle}.</p><p className="text-sm">Try refreshing or checking the feed URL.</p></>
-              : <><p>Your feed is empty.</p><p className="text-sm">Click &quot;Add Feed&quot; to get started.</p></>
+              : <><p>Your feed is empty.</p><p className="text-sm">Click "Add Feed" to get started.</p></>
           }
         </div>
       )}
@@ -294,5 +294,7 @@ export default function MainContent({
     </div>
   );
 }
+
+    
 
     
