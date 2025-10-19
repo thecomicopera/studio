@@ -169,12 +169,17 @@ export function useFeeds() {
 
       if (user) {
         const docExists = await userDocExists(user.uid);
-        if (docExists) {
-            initialFeeds = await getUserFeeds(user.uid);
-        } else {
-            // This is a new user, give them the default feeds.
+        if (!docExists) {
+             // This is a new user, give them the default feeds.
             await updateUserFeeds(user.uid, defaultFeeds);
             initialFeeds = defaultFeeds;
+        } else {
+            initialFeeds = await getUserFeeds(user.uid);
+            // If a returning user has an empty feed list, give them the defaults
+            if (initialFeeds.length === 0) {
+                await updateUserFeeds(user.uid, defaultFeeds);
+                initialFeeds = defaultFeeds;
+            }
         }
       } else {
         try {
