@@ -32,15 +32,19 @@ import { Separator } from '../ui/separator';
 interface HeaderProps {
   feeds: Feed[];
   onRemoveFeed: (url: string) => void;
+  onReorderFeeds: (feeds: Feed[]) => void;
   selectedFeedUrl: string | null;
-  onSelectFeed: (url: string | null) => void;
+  selectedCategory: string | null;
+  onSelectFeed: (url: string | null, category?: string | null) => void;
   onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
 }
 
 export default function Header({
   feeds,
   onRemoveFeed,
+  onReorderFeeds,
   selectedFeedUrl,
+  selectedCategory,
   onSelectFeed,
   onAddFeed,
 }: HeaderProps) {
@@ -78,8 +82,9 @@ export default function Header({
                 </SheetHeader>
                 <FeedList
                     feeds={feeds}
-                    setFeeds={() => {}}
+                    setFeeds={onReorderFeeds}
                     selectedFeedUrl={selectedFeedUrl}
+                    selectedCategory={selectedCategory}
                     onSelectFeed={onSelectFeed}
                     onRemoveFeed={onRemoveFeed}
                     onClose={handleSheetClose}

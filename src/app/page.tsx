@@ -22,15 +22,18 @@ export default function Home() {
     toggleBookmark,
   } = useFeeds();
   const [selectedFeedUrl, setSelectedFeedUrl] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const handleAddFeed = async (feedData: { url: string; category?: string }) => {
     const newUrl = await addFeed(feedData);
     setSelectedFeedUrl(newUrl);
+    setSelectedCategory(null);
     return newUrl;
   };
   
-  const handleSelectFeed = (url: string | null) => {
+  const handleSelect = (url: string | null, category: string | null = null) => {
     setSelectedFeedUrl(url);
+    setSelectedCategory(category);
     if (url && url !== 'bookmarks') {
       markFeedAsRead(url);
     }
@@ -42,7 +45,8 @@ export default function Home() {
         <Sidebar
           feeds={feeds}
           selectedFeedUrl={selectedFeedUrl}
-          onSelectFeed={handleSelectFeed}
+          selectedCategory={selectedCategory}
+          onSelectFeed={handleSelect}
           onRemoveFeed={removeFeed}
           onReorderFeeds={reorderFeeds}
         />
@@ -50,8 +54,10 @@ export default function Home() {
           <Header
             feeds={feeds}
             onRemoveFeed={removeFeed}
+            onReorderFeeds={reorderFeeds}
             selectedFeedUrl={selectedFeedUrl}
-            onSelectFeed={handleSelectFeed}
+            selectedCategory={selectedCategory}
+            onSelectFeed={handleSelect}
             onAddFeed={handleAddFeed}
           />
           <div className="flex-1 container mx-auto p-4 md:p-6 lg:p-8">
@@ -62,6 +68,7 @@ export default function Home() {
               onRefresh={refreshFeeds}
               feeds={feeds}
               selectedFeedUrl={selectedFeedUrl}
+              selectedCategory={selectedCategory}
               toggleBookmark={toggleBookmark}
             />
           </div>

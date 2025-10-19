@@ -2,14 +2,15 @@
 'use client';
 
 import Link from 'next/link';
-import { Rss, Trash2, GripVertical } from 'lucide-react';
+import { Rss } from 'lucide-react';
 import FeedList from '@/components/feed/feed-list';
 import type { Feed } from '@/lib/types';
 
 interface SidebarProps {
   feeds: Feed[];
   selectedFeedUrl: string | null;
-  onSelectFeed: (url: string | null) => void;
+  selectedCategory: string | null;
+  onSelectFeed: (url: string | null, category?: string | null) => void;
   onRemoveFeed: (url: string) => void;
   onReorderFeeds: (newFeeds: Feed[]) => void;
 }
@@ -17,6 +18,7 @@ interface SidebarProps {
 export default function Sidebar({
   feeds: initialFeeds,
   selectedFeedUrl,
+  selectedCategory,
   onSelectFeed,
   onRemoveFeed,
   onReorderFeeds,
@@ -37,6 +39,7 @@ export default function Sidebar({
             feeds={initialFeeds}
             setFeeds={onReorderFeeds}
             selectedFeedUrl={selectedFeedUrl}
+            selectedCategory={selectedCategory}
             onSelectFeed={onSelectFeed}
             onRemoveFeed={onRemoveFeed}
             onClose={() => {}} // No-op on desktop

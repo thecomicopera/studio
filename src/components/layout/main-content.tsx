@@ -32,6 +32,7 @@ interface MainContentProps {
   onRefresh: () => void;
   feeds: Feed[];
   selectedFeedUrl: string | null;
+  selectedCategory: string | null;
   toggleBookmark: (guid: string) => void;
 }
 
@@ -42,6 +43,7 @@ export default function MainContent({
   onRefresh,
   feeds,
   selectedFeedUrl,
+  selectedCategory,
   toggleBookmark,
 }: MainContentProps) {
   const [sortOption, setSortOption] = useState<SortOption>('newest');
@@ -59,7 +61,7 @@ export default function MainContent({
   // Reset visible items when the feed or items change
   useEffect(() => {
     setVisibleItemsCount(ITEMS_PER_PAGE);
-  }, [items, selectedFeedUrl]);
+  }, [items, selectedFeedUrl, selectedCategory]);
   
   const handleViewModeChange = (mode: ViewMode | null) => {
     if (mode) {
@@ -72,11 +74,14 @@ export default function MainContent({
     if (selectedFeedUrl === 'bookmarks') {
       return items.filter(item => item.isBookmarked);
     }
-    if (!selectedFeedUrl) {
-      return items;
+    if (selectedFeedUrl) {
+      return items.filter((item) => item.feedUrl === selectedFeedUrl);
     }
-    return items.filter((item) => item.feedUrl === selectedFeedUrl);
-  }, [items, selectedFeedUrl]);
+    if (selectedCategory) {
+      return items.filter((item) => item.feedCategory === selectedCategory);
+    }
+    return items;
+  }, [items, selectedFeedUrl, selectedCategory]);
 
   const sortedItems = useMemo(() => {
     return [...filteredItems].sort((a, b) => {
@@ -91,7 +96,7 @@ export default function MainContent({
   }, [sortedItems, visibleItemsCount]);
 
   const groupedItems = useMemo(() => {
-    if (viewMode !== 'list' || selectedFeedUrl) return null;
+    if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
 
     const groups = sortedItems.reduce((acc, item) => {
       const feedTitle = item.feedTitle || 'Uncategorized';
@@ -108,19 +113,18 @@ export default function MainContent({
         const newestB = new Date(itemsB[0]?.pubDate || 0).getTime();
         return newestB - newestA;
     });
-  }, [sortedItems, viewMode, selectedFeedUrl]);
+  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory]);
 
 
   const currentFeedTitle = useMemo(() => {
     if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
+    if (selectedCategory) return selectedCategory;
     if (!selectedFeedUrl) return 'All Feeds';
     return feeds.find((f) => f.url === selectedFeedUrl)?.title || 'Feed';
-  }, [feeds, selectedFeedUrl]);
+  }, [feeds, selectedFeedUrl, selectedCategory]);
 
   const handleLoadMore = () => {
     setIsLoadMoreLoading(true);
-    // Simulate a network request for loading more items if needed
-    // For now, we'll just increase the count with a small delay
     setTimeout(() => {
        setVisibleItemsCount(
          (prevCount) => prevCount + ITEMS_PER_PAGE
@@ -244,8 +248,8 @@ export default function MainContent({
         </div>
       )}
 
-      {/* List view for a specifically selected feed */}
-      {viewMode === 'list' && selectedFeedUrl && (
+      {/* List view for a specifically selected feed or category */}
+      {viewMode === 'list' && (selectedFeedUrl || selectedCategory) && (
          <div className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
              <div className="divide-y divide-border">
                {sortedItems.map(item => (
@@ -260,7 +264,7 @@ export default function MainContent({
       )}
       
       {/* Grouped accordion view for "All Feeds" in list mode */}
-      {viewMode === 'list' && groupedItems && !selectedFeedUrl && (
+      {viewMode === 'list' && groupedItems && !selectedFeedUrl && !selectedCategory && (
         <Accordion type="multiple" className="space-y-2" defaultValue={groupedItems.slice(0, 3).map(([title]) => title)}>
             {groupedItems.map(([feedTitle, items]) => (
                 <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
@@ -294,7 +298,3 @@ export default function MainContent({
     </div>
   );
 }
-
-    
-
-    

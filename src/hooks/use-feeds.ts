@@ -195,7 +195,8 @@ export function useFeeds() {
       refreshFeeds(initialFeeds, seenItemGuids);
     }
     loadFeeds();
-  }, [user, refreshFeeds, seenItemGuids]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
 
   const addFeed = async (newFeedData: { url: string; category?: string }): Promise<string> => {
@@ -203,12 +204,12 @@ export function useFeeds() {
       throw new Error('This feed URL has already been added.');
     }
   
-    const { title: feedTitle } = await fetchAndParseFeed({ url: newFeedData.url, category: newFeedData.category || 'default' });
+    const { title: feedTitle } = await fetchAndParseFeed({ url: newFeedData.url, category: newFeedData.category || 'Uncategorized' });
 
     const newFeed: Feed = {
       url: newFeedData.url,
       title: feedTitle || newFeedData.url,
-      category: newFeedData.category || 'default',
+      category: newFeedData.category || 'Uncategorized',
     };
     
     const newFeedList = [...feeds, newFeed];

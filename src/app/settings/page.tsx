@@ -90,9 +90,9 @@ function SettingsContent() {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { feeds, addFeed, removeFeed } = useFeeds();
+  const { feeds, addFeed, removeFeed, reorderFeeds } = useFeeds();
   
-  const handleSelectFeed = (url: string | null) => {
+  const handleSelectFeed = (url: string | null, category: string | null = null) => {
     // When a feed is selected in the mobile menu, it should navigate home
     // The main page will handle the state update
     router.push('/');
@@ -103,7 +103,9 @@ export default function SettingsPage() {
       <Header
         feeds={feeds}
         onRemoveFeed={removeFeed}
-        selectedFeedUrl={'settings'} // A unique value to show no feed is selected
+        onReorderFeeds={reorderFeeds}
+        selectedFeedUrl={null} 
+        selectedCategory={null}
         onSelectFeed={handleSelectFeed}
         onAddFeed={addFeed}
       />

@@ -30,6 +30,7 @@ interface AddFeedDialogProps {
 export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
+  const [category, setCategory] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
@@ -38,12 +39,13 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
     if (!url) return;
     setIsLoading(true);
     try {
-      await onAddFeed({ url, category: 'default' });
+      await onAddFeed({ url, category: category || 'Uncategorized' });
       toast({
         title: 'Feed Added',
         description: 'Successfully added the new feed.',
       });
       setUrl('');
+      setCategory('');
       setOpen(false);
     } catch (error: any) {
       const errorMessage = error.message || 'An unknown error occurred.';
@@ -98,6 +100,18 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
                 placeholder="https://example.com/rss.xml"
                 className="col-span-3"
                 required
+              />
+            </div>
+             <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="feed-category" className="text-right">
+                Category
+              </Label>
+              <Input
+                id="feed-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="e.g., Technology (optional)"
+                className="col-span-3"
               />
             </div>
           </div>
