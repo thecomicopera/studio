@@ -8,7 +8,7 @@ import Providers from '@/components/providers';
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 
 export const metadata: Metadata = {
-  title: 'Loom',
+  title: 'Nexus',
   description: 'Your personal content cockpit.',
   manifest: '/manifest.json',
 };

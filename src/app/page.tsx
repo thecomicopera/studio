@@ -67,7 +67,7 @@ export default function Home() {
           </div>
           <footer className="py-4">
             <p className="text-center text-xs text-muted-foreground">
-              Loom - Your personal feed curator.
+              Nexus - Your personal feed curator.
             </p>
           </footer>
         </div>
