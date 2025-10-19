@@ -285,6 +285,16 @@ export function useFeeds() {
     }
   }
 
+  const editFeedCategory = (feedUrl: string, newCategory: string) => {
+    const newFeeds = feeds.map(f => f.url === feedUrl ? { ...f, category: newCategory } : f);
+    setFeeds(newFeeds);
+     if (user) {
+        updateUserFeeds(user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+    } else {
+        saveFeedsToLocal(newFeeds);
+    }
+  };
+
   const itemsWithEnrichments = items.map(item => {
     const progress = playbackProgress[item.guid] || 0;
     
@@ -296,5 +306,5 @@ export function useFeeds() {
   });
 
 
-  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead, toggleBookmark };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, editFeedCategory, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead, toggleBookmark };
 }

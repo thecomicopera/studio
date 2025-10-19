@@ -6,7 +6,7 @@ import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, LayoutGrid, List } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutGrid, List, Pencil } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -21,6 +21,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import EditFeedDialog from '../feed/edit-feed-dialog';
+import { useFeeds } from '@/hooks/use-feeds';
 
 
 const ITEMS_PER_PAGE = 12;
@@ -46,10 +48,12 @@ export default function MainContent({
   selectedCategory,
   toggleBookmark,
 }: MainContentProps) {
+  const { editFeedCategory } = useFeeds();
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   useEffect(() => {
     const savedViewMode = localStorage.getItem('userViewMode');
@@ -94,6 +98,29 @@ export default function MainContent({
   const displayedItems = useMemo(() => {
     return sortedItems.slice(0, visibleItemsCount);
   }, [sortedItems, visibleItemsCount]);
+  
+  const defaultOpenAccordions = useMemo(() => {
+    if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return [];
+    
+    const groups = sortedItems.reduce((acc, item) => {
+      const feedTitle = item.feedTitle || 'Uncategorized';
+      if (!acc[feedTitle]) {
+        acc[feedTitle] = [];
+      }
+      acc[feedTitle].push(item);
+      return acc;
+    }, {} as Record<string, FeedItem[]>);
+
+    return Object.entries(groups)
+      .sort(([, itemsA], [, itemsB]) => {
+          const newestA = new Date(itemsA[0]?.pubDate || 0).getTime();
+          const newestB = new Date(itemsB[0]?.pubDate || 0).getTime();
+          return newestB - newestA;
+      })
+      .slice(0, 3)
+      .map(([title]) => title);
+
+  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory]);
 
   const groupedItems = useMemo(() => {
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
@@ -116,12 +143,18 @@ export default function MainContent({
   }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory]);
 
 
+  const currentFeed = useMemo(() => {
+    if (!selectedFeedUrl) return null;
+    return feeds.find((f) => f.url === selectedFeedUrl) || null;
+  }, [feeds, selectedFeedUrl]);
+
   const currentFeedTitle = useMemo(() => {
     if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
     if (selectedCategory) return selectedCategory;
-    if (!selectedFeedUrl) return 'All Feeds';
-    return feeds.find((f) => f.url === selectedFeedUrl)?.title || 'Feed';
-  }, [feeds, selectedFeedUrl, selectedCategory]);
+    if (currentFeed) return currentFeed.title;
+    return 'All Feeds';
+  }, [currentFeed, selectedFeedUrl, selectedCategory]);
+
 
   const handleLoadMore = () => {
     setIsLoadMoreLoading(true);
@@ -131,6 +164,10 @@ export default function MainContent({
        );
        setIsLoadMoreLoading(false);
     }, 500);
+  };
+  
+  const handleSaveCategory = (feedUrl: string, newCategory: string) => {
+    editFeedCategory(feedUrl, newCategory);
   };
   
   const renderGridSkeleton = () => (
@@ -172,12 +209,18 @@ export default function MainContent({
   );
 
   return (
+    <>
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex-1">
+          <div className="flex-1 flex items-center gap-2">
             <h2 className="text-2xl font-semibold tracking-tight">
                 {currentFeedTitle}
             </h2>
+            {currentFeed && (
+              <Button variant="ghost" size="icon-sm" onClick={() => setIsEditDialogOpen(true)}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <TooltipProvider>
@@ -265,7 +308,7 @@ export default function MainContent({
       
       {/* Grouped accordion view for "All Feeds" in list mode */}
       {viewMode === 'list' && groupedItems && !selectedFeedUrl && !selectedCategory && (
-        <Accordion type="multiple" className="space-y-2" defaultValue={groupedItems.slice(0, 3).map(([title]) => title)}>
+        <Accordion type="multiple" className="space-y-2" defaultValue={defaultOpenAccordions}>
             {groupedItems.map(([feedTitle, items]) => (
                 <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
                     <AccordionTrigger className="p-4 hover:no-underline text-lg">
@@ -296,5 +339,12 @@ export default function MainContent({
         </div>
       )}
     </div>
+     <EditFeedDialog 
+        feed={currentFeed}
+        isOpen={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
+        onSave={handleSaveCategory}
+      />
+    </>
   );
 }

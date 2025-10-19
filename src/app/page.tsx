@@ -17,6 +17,7 @@ export default function Home() {
     addFeed,
     removeFeed,
     reorderFeeds,
+    editFeedCategory,
     refreshFeeds,
     markFeedAsRead,
     toggleBookmark,
