@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ListPlus, Share2, Bookmark } from 'lucide-react';
+import { ListPlus, Share2, Bookmark, ChevronDown } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +18,13 @@ import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 
@@ -46,77 +53,92 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
 
   return (
-    <>
-    <div className="p-4 bg-card/50 hover:bg-accent/10 transition-colors duration-200">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            {imageSrc && !isVideo && !isModel && (
-                <div className="relative w-16 h-16 flex-shrink-0">
-                <img
-                    src={imageSrc}
-                    alt={item.title}
-                    className="w-full h-full object-cover rounded-md"
-                    data-ai-hint="thumbnail image"
-                    onError={() => setImageSrc(null)}
-                    loading="lazy"
-                />
+    <Accordion type="single" collapsible className="w-full">
+      <AccordionItem value="item-1" className="border-b-0">
+        <div className="p-4 bg-card/50 hover:bg-accent/10 transition-colors duration-200">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="flex-grow">
+                    <a
+                        href={item.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
+                    >
+                        {item.title}
+                    </a>
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
+                        <span>
+                            {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
+                        </span>
+                        {item.readingTime && !isPodcast && !isVideo && (
+                            <>
+                            <span className="mx-1.5">&middot;</span>
+                            <span>{item.readingTime} min read</span>
+                            </>
+                        )}
+                    </p>
                 </div>
-            )}
-            <div className="flex-grow">
-                <a
-                    href={item.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
-                >
-                    {item.title}
-                </a>
-                <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
-                    <span>
-                        {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
-                    </span>
-                    {item.readingTime && !isPodcast && !isVideo && (
-                        <>
-                        <span className="mx-1.5">&middot;</span>
-                        <span>{item.readingTime} min read</span>
-                        </>
-                    )}
-                </p>
-                 {isPodcast && <AudioPlayer item={item} />}
-                 {isVideo && <div className="mt-2"><VideoPlayer item={item} /></div>}
-                 {isModel && item.enclosure?.url && <div className="mt-2 w-full h-64"><ModelViewer url={item.enclosure.url} /></div>}
-            </div>
-            <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center">
-                 <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                             <Button variant="ghost" size="icon-sm" onClick={() => toggleBookmark(item.guid)}>
-                                <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent><p>Bookmark</p></TooltipContent>
-                    </Tooltip>
-                     {isPodcast && (
+                <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center">
+                    <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" onClick={handleAddToQueue}>
-                                    <ListPlus className="h-4 w-4" />
+                                <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); toggleBookmark(item.guid); }}>
+                                    <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
                                 </Button>
                             </TooltipTrigger>
-                            <TooltipContent><p>Add to Queue</p></TooltipContent>
+                            <TooltipContent><p>Bookmark</p></TooltipContent>
                         </Tooltip>
-                    )}
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" onClick={handleShare}>
-                                <Share2 className="h-4 w-4" />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent><p>Share</p></TooltipContent>
-                    </Tooltip>
-                 </TooltipProvider>
+                        {isPodcast && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); handleAddToQueue(); }}>
+                                        <ListPlus className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent><p>Add to Queue</p></TooltipContent>
+                            </Tooltip>
+                        )}
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); handleShare(); }}>
+                                    <Share2 className="h-4 w-4" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Share</p></TooltipContent>
+                        </Tooltip>
+                         <AccordionTrigger className="p-2 -mr-2 [&[data-state=open]>svg]:rotate-180">
+                            <ChevronDown className="h-4 w-4 transition-transform duration-200" />
+                         </AccordionTrigger>
+                    </TooltipProvider>
+                </div>
             </div>
         </div>
-    </div>
-    </>
+        <AccordionContent>
+            <div className="p-4 pt-0">
+                <div className="flex items-start gap-4">
+                    {imageSrc && !isVideo && !isModel && (
+                        <div className="relative w-16 h-16 flex-shrink-0">
+                        <img
+                            src={imageSrc}
+                            alt={item.title}
+                            className="w-full h-full object-cover rounded-md"
+                            data-ai-hint="thumbnail image"
+                            onError={() => setImageSrc(null)}
+                            loading="lazy"
+                        />
+                        </div>
+                    )}
+                    <p
+                        className="text-sm text-muted-foreground"
+                        dangerouslySetInnerHTML={{ __html: item.description }}
+                    />
+                </div>
+                {isPodcast && <AudioPlayer item={item} />}
+                {isVideo && <div className="mt-2"><VideoPlayer item={item} /></div>}
+                {isModel && item.enclosure?.url && <div className="mt-2 w-full h-64"><ModelViewer url={item.enclosure.url} /></div>}
+            </div>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }

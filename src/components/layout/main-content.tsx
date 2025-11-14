@@ -54,8 +54,10 @@ export default function MainContent({
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
+    setIsClient(true);
     const savedViewMode = localStorage.getItem('userViewMode');
     if (savedViewMode) {
         setViewMode(savedViewMode as ViewMode);
@@ -170,6 +172,15 @@ export default function MainContent({
     editFeedCategory(feedUrl, newCategory);
   };
   
+  // Use a media query to determine the effective view mode
+  const effectiveViewMode = useMemo(() => {
+    if (!isClient) return 'list'; // Default to list on server
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      return 'list';
+    }
+    return viewMode;
+  }, [viewMode, isClient]);
+
   const renderGridSkeleton = () => (
      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {[...Array(6)].map((_, i) => (
@@ -224,7 +235,7 @@ export default function MainContent({
           </div>
           <div className="flex items-center gap-2">
             <TooltipProvider>
-                <ToggleGroup type="single" value={viewMode} onValueChange={handleViewModeChange} aria-label="View mode">
+                <ToggleGroup type="single" value={viewMode} onValueChange={handleViewModeChange} aria-label="View mode" className="hidden md:inline-flex">
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <ToggleGroupItem value="grid" aria-label="Grid view">
@@ -264,7 +275,7 @@ export default function MainContent({
       )}
 
       {isLoading && displayedItems.length === 0 && (
-         viewMode === 'grid' ? renderGridSkeleton() : renderListSkeleton()
+         effectiveViewMode === 'grid' ? renderGridSkeleton() : renderListSkeleton()
       )}
 
       {!isLoading && sortedItems.length === 0 && (
@@ -279,7 +290,7 @@ export default function MainContent({
       )}
       
       {/* Grid view for all feeds or a selected feed */}
-      {viewMode === 'grid' && (
+      {effectiveViewMode === 'grid' && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {displayedItems.map((item) => (
             <FeedItemCard
@@ -292,7 +303,7 @@ export default function MainContent({
       )}
 
       {/* List view for a specifically selected feed or category */}
-      {viewMode === 'list' && (selectedFeedUrl || selectedCategory) && (
+      {effectiveViewMode === 'list' && (selectedFeedUrl || selectedCategory) && (
          <div className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
              <div className="divide-y divide-border">
                {sortedItems.map(item => (
@@ -307,7 +318,7 @@ export default function MainContent({
       )}
       
       {/* Grouped accordion view for "All Feeds" in list mode */}
-      {viewMode === 'list' && groupedItems && !selectedFeedUrl && !selectedCategory && (
+      {effectiveViewMode === 'list' && groupedItems && !selectedFeedUrl && !selectedCategory && (
         <Accordion type="multiple" className="space-y-2" defaultValue={defaultOpenAccordions}>
             {groupedItems.map(([feedTitle, items]) => (
                 <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
@@ -330,7 +341,7 @@ export default function MainContent({
         </Accordion>
       )}
 
-      {viewMode === 'grid' && visibleItemsCount < sortedItems.length && (
+      {effectiveViewMode === 'grid' && visibleItemsCount < sortedItems.length && (
         <div className="flex justify-center pt-4">
           <Button onClick={handleLoadMore} variant="outline" disabled={isLoadMoreLoading}>
              {isLoadMoreLoading ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : null}
