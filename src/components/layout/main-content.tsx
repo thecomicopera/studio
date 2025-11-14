@@ -102,9 +102,15 @@ export default function MainContent({
   }, [sortedItems, visibleItemsCount]);
   
   const defaultOpenAccordions = useMemo(() => {
+    // If not in list view or a specific feed/category is selected, nothing should be open.
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return [];
     
-    // This logic remains the same: open the top 3 feeds with content.
+    // On mobile screens, nothing should be open by default.
+    if (isClient && window.matchMedia('(max-width: 767px)').matches) {
+      return [];
+    }
+    
+    // On larger screens, open the top 3 feeds with content.
     const groups = sortedItems.reduce((acc, item) => {
       const feedTitle = item.feedTitle || 'Uncategorized';
       if (!acc[feedTitle]) {
@@ -123,7 +129,7 @@ export default function MainContent({
       .slice(0, 3)
       .map(([title]) => title);
 
-  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory]);
+  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, isClient]);
 
   const groupedItems = useMemo(() => {
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
