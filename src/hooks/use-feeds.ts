@@ -9,6 +9,9 @@ import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUs
 const CORS_PROXY_URL = 'https://corsproxy.io/?';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
 const LOCAL_FEEDS_KEY = 'localUserFeeds';
+const CACHED_ITEMS_KEY = 'cachedFeedItems';
+const LAST_FETCH_KEY = 'lastFetchTimestamp';
+const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 
 const defaultFeeds: Feed[] = [
     { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
@@ -25,6 +28,7 @@ export function useFeeds() {
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
   const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
   const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
+  const [lastRefresh, setLastRefresh] = useState(0);
 
   // Function to save feeds to localStorage for logged-out users
   const saveFeedsToLocal = (feedsToSave: Feed[]) => {
@@ -34,7 +38,8 @@ export function useFeeds() {
       console.error('Failed to save feeds to localStorage', e);
     }
   };
-
+  
+  // Load seen items from local storage on mount
   useEffect(() => {
     try {
       const storedGuids = localStorage.getItem(SEEN_ITEMS_KEY);
@@ -46,6 +51,7 @@ export function useFeeds() {
     }
   }, []);
   
+  // Load user-specific data (bookmarks, progress) when user changes
   useEffect(() => {
     if (user) {
         getUserBookmarks(user.uid).then(bookmarks => {
@@ -103,14 +109,20 @@ export function useFeeds() {
     []
   );
 
-  const refreshFeeds = useCallback(async (currentFeeds: Feed[], guidsToCompare: Set<string>) => {
+  const refreshFeeds = useCallback(async (currentFeeds: Feed[], guidsToCompare: Set<string>, force = false) => {
+    // Throttle manual refresh
+    if (force && Date.now() - lastRefresh < 60000) {
+      setError("Please wait a moment before refreshing again.");
+      return;
+    }
+
     if (currentFeeds.length === 0) {
-      setFeeds([]);
       setItems([]);
       setError(null);
       setIsLoading(false);
       return;
     }
+    
     setIsLoading(true);
     setError(null);
 
@@ -151,6 +163,16 @@ export function useFeeds() {
     setFeeds(updatedFeeds);
     setItems(allNewItems);
     
+    // Cache the newly fetched items and timestamp
+    try {
+        localStorage.setItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
+        const now = Date.now();
+        localStorage.setItem(LAST_FETCH_KEY, String(now));
+        if (force) setLastRefresh(now);
+    } catch(e) {
+        console.error("Failed to save items to localStorage", e);
+    }
+
     if (anyFeedTitleChanged) {
         if (user) {
             await updateUserFeeds(user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
@@ -160,7 +182,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [fetchAndParseFeed, user]);
+  }, [fetchAndParseFeed, user, lastRefresh]);
 
   useEffect(() => {
     async function loadFeeds() {
@@ -197,7 +219,25 @@ export function useFeeds() {
       }
       
       setFeeds(initialFeeds);
-      refreshFeeds(initialFeeds, seenItemGuids);
+      
+      // Check for cached items
+      try {
+        const cachedItemsJSON = localStorage.getItem(CACHED_ITEMS_KEY);
+        const lastFetchStr = localStorage.getItem(LAST_FETCH_KEY);
+        const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
+
+        if (cachedItemsJSON && Date.now() - lastFetch < CACHE_TTL) {
+            // If cache is valid, load it and finish loading state
+            setItems(JSON.parse(cachedItemsJSON));
+            setIsLoading(false);
+        } else {
+            // Otherwise, refresh from network
+            refreshFeeds(initialFeeds, seenItemGuids);
+        }
+      } catch (e) {
+        console.error("Failed to load cached items, fetching from network.", e);
+        refreshFeeds(initialFeeds, seenItemGuids);
+      }
     }
     loadFeeds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -225,7 +265,7 @@ export function useFeeds() {
     }
     
     setFeeds(newFeedList);
-    await refreshFeeds(newFeedList, seenItemGuids);
+    await refreshFeeds(newFeedList, seenItemGuids, true); // Force refresh on add
     return newFeed.url;
   };
 
@@ -306,5 +346,5 @@ export function useFeeds() {
   });
 
 
-  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, editFeedCategory, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids), markFeedAsRead, toggleBookmark };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, editFeedCategory, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids, true), markFeedAsRead, toggleBookmark };
 }
