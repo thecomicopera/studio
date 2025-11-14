@@ -104,6 +104,7 @@ export default function MainContent({
   const defaultOpenAccordions = useMemo(() => {
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return [];
     
+    // This logic remains the same: open the top 3 feeds with content.
     const groups = sortedItems.reduce((acc, item) => {
       const feedTitle = item.feedTitle || 'Uncategorized';
       if (!acc[feedTitle]) {
@@ -127,22 +128,27 @@ export default function MainContent({
   const groupedItems = useMemo(() => {
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
 
-    const groups = sortedItems.reduce((acc, item) => {
-      const feedTitle = item.feedTitle || 'Uncategorized';
-      if (!acc[feedTitle]) {
-        acc[feedTitle] = [];
-      }
-      acc[feedTitle].push(item);
+    // Start with a group for every subscribed feed to ensure empty feeds are shown.
+    const groups = feeds.reduce((acc, feed) => {
+      acc[feed.title] = [];
       return acc;
     }, {} as Record<string, FeedItem[]>);
+
+    // Populate the groups with sorted items.
+    sortedItems.forEach(item => {
+      const feedTitle = item.feedTitle || 'Uncategorized';
+      if (groups[feedTitle]) {
+        groups[feedTitle].push(item);
+      }
+    });
     
-    // Sort feeds by the date of their newest item
+    // Sort feeds by the date of their newest item, pushing empty feeds to the bottom.
     return Object.entries(groups).sort(([, itemsA], [, itemsB]) => {
-        const newestA = new Date(itemsA[0]?.pubDate || 0).getTime();
-        const newestB = new Date(itemsB[0]?.pubDate || 0).getTime();
+        const newestA = itemsA.length > 0 ? new Date(itemsA[0].pubDate || 0).getTime() : -1;
+        const newestB = itemsB.length > 0 ? new Date(itemsB[0].pubDate || 0).getTime() : -1;
         return newestB - newestA;
     });
-  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory]);
+  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, feeds]);
 
 
   const currentFeed = useMemo(() => {
@@ -323,17 +329,19 @@ export default function MainContent({
             {groupedItems.map(([feedTitle, items]) => (
                 <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
                     <AccordionTrigger className="p-4 hover:no-underline text-lg">
-                        {feedTitle}
+                        <span className="truncate flex-1 text-left">{feedTitle}</span>
                     </AccordionTrigger>
                     <AccordionContent className="p-0">
                        <div className="divide-y divide-border">
-                         {items.map(item => (
+                         {items.length > 0 ? items.map(item => (
                             <FeedListItem 
                                 key={item.guid || `${item.feedUrl}-${item.link}`}
                                 item={item}
                                 toggleBookmark={toggleBookmark}
                             />
-                         ))}
+                         )) : (
+                            <p className="text-sm text-muted-foreground p-4">This feed has no items to show right now.</p>
+                         )}
                        </div>
                     </AccordionContent>
                 </AccordionItem>
