@@ -52,7 +52,7 @@ export default function MainContent({
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
 
