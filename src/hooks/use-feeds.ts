@@ -325,13 +325,32 @@ export function useFeeds() {
     }
   }
 
-  const editFeedCategory = (feedUrl: string, newCategory: string) => {
-    const newFeeds = feeds.map(f => f.url === feedUrl ? { ...f, category: newCategory } : f);
+  const updateFeed = async (originalUrl: string, newUrl: string, newCategory: string) => {
+    let title = feeds.find(f => f.url === originalUrl)?.title || '';
+
+    // If the URL has changed, we need to re-fetch the feed to get the correct title
+    // and validate the URL.
+    if (originalUrl !== newUrl) {
+        const { title: newTitle } = await fetchAndParseFeed({ url: newUrl, category: newCategory });
+        title = newTitle;
+    }
+    
+    const newFeeds = feeds.map(f => 
+        f.url === originalUrl 
+        ? { ...f, url: newUrl, category: newCategory, title: title } 
+        : f
+    );
     setFeeds(newFeeds);
-     if (user) {
-        updateUserFeeds(user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+    
+    if (user) {
+        await updateUserFeeds(user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
     } else {
         saveFeedsToLocal(newFeeds);
+    }
+
+    // Force a full refresh if URL changed to get new items
+    if (originalUrl !== newUrl) {
+        await refreshFeeds(newFeeds, seenItemGuids, true);
     }
   };
 
@@ -346,5 +365,5 @@ export function useFeeds() {
   });
 
 
-  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, editFeedCategory, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids, true), markFeedAsRead, toggleBookmark };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids, true), markFeedAsRead, toggleBookmark };
 }

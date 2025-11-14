@@ -21,36 +21,38 @@ interface EditFeedDialogProps {
   feed: Feed | null;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (feedUrl: string, newCategory: string) => void;
+  onSave: (originalUrl: string, newUrl: string, newCategory: string) => Promise<void>;
 }
 
 export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: EditFeedDialogProps) {
+  const [url, setUrl] = useState('');
   const [category, setCategory] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
     if (feed) {
+      setUrl(feed.url);
       setCategory(feed.category || '');
     }
   }, [feed]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!feed) return;
+    if (!feed || !url) return;
     setIsLoading(true);
     try {
-      onSave(feed.url, category || 'Uncategorized');
+      await onSave(feed.url, url, category || 'Uncategorized');
       toast({
         title: 'Feed Updated',
-        description: `Category for "${feed.title}" has been changed.`,
+        description: `Your changes to "${feed.title}" have been saved.`,
       });
       onOpenChange(false);
     } catch (error: any) {
       toast({
         variant: 'destructive',
         title: 'Failed to update feed',
-        description: error.message || 'An unknown error occurred.',
+        description: error.message || 'An unknown error occurred. Please check the URL.',
       });
     } finally {
       setIsLoading(false);
@@ -66,10 +68,23 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: E
           <DialogHeader>
             <DialogTitle>Edit Feed</DialogTitle>
             <DialogDescription>
-              Change the category for "{feed.title}".
+              Edit the details for "{feed.title}".
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
+             <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="feed-url" className="text-right">
+                URL
+              </Label>
+              <Input
+                id="feed-url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://example.com/rss.xml"
+                className="col-span-3"
+                required
+              />
+            </div>
              <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="feed-category" className="text-right">
                 Category

@@ -48,7 +48,7 @@ export default function MainContent({
   selectedCategory,
   toggleBookmark,
 }: MainContentProps) {
-  const { editFeedCategory } = useFeeds();
+  const { updateFeed } = useFeeds();
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
@@ -180,8 +180,8 @@ export default function MainContent({
     }, 500);
   };
   
-  const handleSaveCategory = (feedUrl: string, newCategory: string) => {
-    editFeedCategory(feedUrl, newCategory);
+  const handleUpdateFeed = async (originalUrl: string, newUrl: string, newCategory: string) => {
+    await updateFeed(originalUrl, newUrl, newCategory);
   };
   
   // Use a media query to determine the effective view mode
@@ -368,7 +368,7 @@ export default function MainContent({
         feed={currentFeed}
         isOpen={isEditDialogOpen}
         onOpenChange={setIsEditDialogOpen}
-        onSave={handleSaveCategory}
+        onSave={handleUpdateFeed}
       />
     </>
   );
