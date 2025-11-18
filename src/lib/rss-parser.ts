@@ -1,6 +1,8 @@
 
 import type { FeedItem, Chapter } from './types';
 
+const CORS_PROXY_URL = 'https://corsproxy.io/?';
+
 function getElementText(element: Element, tagName: string): string {
   const node = element.querySelector(tagName);
   return node?.textContent?.trim() || '';
@@ -49,7 +51,7 @@ async function fetchChapters(entry: Element): Promise<Chapter[] | undefined> {
     const type = chaptersNode.getAttribute('type');
     if (url && type === 'application/json') {
       try {
-        const response = await fetch(url);
+        const response = await fetch(`${CORS_PROXY_URL}${encodeURIComponent(url)}`);
         if (!response.ok) return undefined;
         const data = await response.json();
         if (data.chapters && Array.isArray(data.chapters)) {
