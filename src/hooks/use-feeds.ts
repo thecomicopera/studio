@@ -359,6 +359,7 @@ export function useFeeds() {
     
     return {
         ...item,
+        isSeen: seenItemGuids.has(item.guid),
         isBookmarked: bookmarkedGuids.has(item.guid),
         playbackProgress: progress,
     }

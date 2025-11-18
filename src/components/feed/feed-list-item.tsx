@@ -54,7 +54,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
 
   return (
     <Accordion type="single" collapsible className="w-full">
-      <AccordionItem value="item-1" className="border-b-0">
+      <AccordionItem value="item-1" className={cn("border-b-0", item.isSeen && "opacity-60 hover:opacity-100")}>
         <div className="p-4 bg-card/50 hover:bg-accent/10 transition-colors duration-200">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                 <div className="flex-grow">

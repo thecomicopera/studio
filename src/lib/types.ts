@@ -28,6 +28,7 @@ export interface FeedItem {
   } | null;
   thumbnailUrl?: string | null;
   isBookmarked?: boolean;
+  isSeen?: boolean;
   readingTime?: number;
   chapters?: Chapter[];
   playbackProgress?: number;
