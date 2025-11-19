@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ExternalLink, ListPlus, Share2, Bookmark } from 'lucide-react';
+import { ExternalLink, ListPlus, Share2, Bookmark, BookOpen } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import {
   Card,
@@ -21,6 +21,7 @@ import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
+import ArticleReaderDialog from './article-reader-dialog';
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 
@@ -31,6 +32,7 @@ interface FeedItemCardProps {
 
 export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
+  const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
 
@@ -48,6 +50,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
   const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
+  const isArticle = !isPodcast && !isVideo && !isModel;
 
   return (
     <>
@@ -90,7 +93,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
                 })
               : 'Date unknown'}
           </span>
-          {item.readingTime && !isPodcast && !isVideo && (
+          {item.readingTime && isArticle && (
             <>
               <span className="mx-1.5">&middot;</span>
               <span>{item.readingTime} min read</span>
@@ -126,6 +129,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
             {isPodcast && <Badge variant="secondary">Podcast</Badge>}
             {isVideo && <Badge variant="secondary">Video</Badge>}
             {isModel && <Badge variant="secondary">3D Model</Badge>}
+            {isArticle && <Badge variant="secondary">Article</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
              {isPodcast && (
@@ -134,6 +138,12 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
                     Add to Queue
                 </Button>
             )}
+             {isArticle && item.fullContent && (
+                <Button variant="outline" size="sm" onClick={() => setIsReaderOpen(true)}>
+                    <BookOpen className="mr-2 h-4 w-4" />
+                    Read
+                </Button>
+             )}
             <Button variant="outline" size="sm" onClick={handleShare}>
                 <Share2 className="mr-2 h-4 w-4" />
                 Share
@@ -141,6 +151,15 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
         </div>
       </CardFooter>
     </Card>
+    {isArticle && item.fullContent && (
+        <ArticleReaderDialog
+            isOpen={isReaderOpen}
+            onOpenChange={setIsReaderOpen}
+            title={item.title}
+            content={item.fullContent}
+            sourceUrl={item.link}
+        />
+    )}
     </>
   );
 }

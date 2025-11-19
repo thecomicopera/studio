@@ -31,6 +31,7 @@ function getElementAttribute(element: Element, tagName: string, attribute: strin
 
 function sanitizeHTML(htmlString: string | null): string {
     if (!htmlString) return '';
+    if (typeof window === 'undefined') return htmlString;
     // A basic sanitizer that removes script tags. For a production app, a more robust library like DOMPurify would be recommended.
     return htmlString.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, '');
 }

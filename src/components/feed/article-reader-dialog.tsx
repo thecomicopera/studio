@@ -34,7 +34,7 @@ export default function ArticleReaderDialog({
         <DialogHeader>
           <DialogTitle className="pr-8">{title}</DialogTitle>
           <DialogDescription>
-            Full article content extracted by AI.
+            Full article content.
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="flex-1 -mx-6 px-6">

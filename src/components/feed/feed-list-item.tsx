@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ListPlus, Share2, Bookmark, ChevronDown } from 'lucide-react';
+import { ListPlus, Share2, Bookmark, ChevronDown, BookOpen } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +18,7 @@ import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
+import ArticleReaderDialog from './article-reader-dialog';
 import {
   Accordion,
   AccordionContent,
@@ -35,6 +36,7 @@ interface FeedListItemProps {
 
 export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
+  const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
 
@@ -51,8 +53,10 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
   const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
+  const isArticle = !isPodcast && !isVideo && !isModel;
 
   return (
+    <>
     <Accordion type="single" collapsible className="w-full">
       <AccordionItem value="item-1" className={cn("border-b-0", item.isSeen && "opacity-60 hover:opacity-100")}>
         <div className="p-4 bg-card/50 hover:bg-accent/10 transition-colors duration-200">
@@ -70,7 +74,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                         <span>
                             {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
                         </span>
-                        {item.readingTime && !isPodcast && !isVideo && (
+                        {item.readingTime && isArticle && (
                             <>
                             <span className="mx-1.5">&middot;</span>
                             <span>{item.readingTime} min read</span>
@@ -96,6 +100,16 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent><p>Add to Queue</p></TooltipContent>
+                            </Tooltip>
+                        )}
+                         {isArticle && item.fullContent && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); setIsReaderOpen(true); }}>
+                                    <BookOpen className="h-4 w-4" />
+                                </Button>
+                                </TooltipTrigger>
+                                <TooltipContent><p>Read in App</p></TooltipContent>
                             </Tooltip>
                         )}
                         <Tooltip>
@@ -140,5 +154,15 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
         </AccordionContent>
       </AccordionItem>
     </Accordion>
+    {isArticle && item.fullContent && (
+        <ArticleReaderDialog
+            isOpen={isReaderOpen}
+            onOpenChange={setIsReaderOpen}
+            title={item.title}
+            content={item.fullContent}
+            sourceUrl={item.link}
+        />
+    )}
+    </>
   );
 }
