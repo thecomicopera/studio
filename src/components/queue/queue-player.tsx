@@ -13,6 +13,9 @@ import {
   X,
   Rewind,
   FastForward,
+  Volume2,
+  Volume1,
+  VolumeX,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -24,6 +27,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import QueueList from './queue-list';
+import { useAudioPlayer } from '@/context/audio-player-context';
 
 function formatTime(timeInSeconds: number) {
   if (isNaN(timeInSeconds)) return '0:00';
@@ -42,9 +46,22 @@ export default function QueuePlayer() {
     playPrevious,
     clearQueue,
   } = useQueue();
+  const { volume, setVolume, isMuted, setIsMuted } = useAudioPlayer();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (isMuted) {
+      audio.muted = true;
+    } else {
+      audio.muted = false;
+      audio.volume = volume;
+    }
+  }, [volume, isMuted]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -97,6 +114,20 @@ export default function QueuePlayer() {
       const newTime = audioRef.current.currentTime + offset;
       audioRef.current.currentTime = Math.max(0, Math.min(newTime, duration));
     }
+  };
+
+  const handleVolumeChange = (value: number[]) => {
+    const newVolume = value[0];
+    setVolume(newVolume);
+    if (isMuted && newVolume > 0) {
+      setIsMuted(false);
+    }
+  };
+
+  const getVolumeIcon = () => {
+    if (isMuted || volume === 0) return <VolumeX className="h-5 w-5" />;
+    if (volume < 0.5) return <Volume1 className="h-5 w-5" />;
+    return <Volume2 className="h-5 w-5" />;
   };
 
   if (!currentItem) {
@@ -159,19 +190,30 @@ export default function QueuePlayer() {
                     <SkipForward className="h-5 w-5" />
                 </Button>
             </div>
-            <div className="hidden md:flex items-center gap-2 w-full text-xs">
-                <span>{formatTime(progress)}</span>
+            <div className="flex items-center gap-2 w-full text-xs">
+                <span className='hidden sm:inline'>{formatTime(progress)}</span>
                 <Slider
                     value={[progress]}
                     max={duration || 1}
                     step={1}
                     onValueChange={handleSeek}
                 />
-                <span>{formatTime(duration)}</span>
+                <span className='hidden sm:inline'>{formatTime(duration)}</span>
             </div>
           </div>
 
           <div className="flex items-center">
+            <div className="hidden lg:flex items-center gap-2 w-32">
+                <Button variant="ghost" size="icon" onClick={() => setIsMuted(!isMuted)}>
+                    {getVolumeIcon()}
+                </Button>
+                <Slider
+                    value={[isMuted ? 0 : volume]}
+                    onValueChange={handleVolumeChange}
+                    max={1}
+                    step={0.05}
+                />
+            </div>
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-9 w-9">

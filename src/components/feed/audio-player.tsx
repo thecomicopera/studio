@@ -4,9 +4,10 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import type { FeedItem } from '@/lib/types';
 import { PlayIcon } from '@/components/icons/play-icon';
 import { PauseIcon } from '@/components/icons/pause-icon';
-import { Rewind, FastForward } from 'lucide-react';
+import { Rewind, FastForward, Volume2, Volume1, VolumeX } from 'lucide-react';
 import { useAudioPlayer } from '@/context/audio-player-context';
 import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
 import ChapterList from './chapter-list';
 import { useAuth } from '@/context/auth-context';
 import { savePlaybackProgressForUser } from '@/lib/firestore';
@@ -28,7 +29,11 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     isPlaying, 
     setIsPlaying, 
     currentTime, 
-    setCurrentTime 
+    setCurrentTime,
+    volume,
+    setVolume,
+    isMuted,
+    setIsMuted
   } = useAudioPlayer();
 
   const isCurrentPlayerActive = activePlayer?.id === item.guid;
@@ -39,6 +44,18 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     }
   }, 10000); // Throttle to every 10 seconds
 
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (isMuted) {
+      audio.muted = true;
+    } else {
+      audio.muted = false;
+      audio.volume = volume;
+    }
+  }, [volume, isMuted, item.guid]);
+  
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -156,6 +173,20 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
   };
 
+  const handleVolumeChange = (value: number[]) => {
+    const newVolume = value[0];
+    setVolume(newVolume);
+    if (isMuted && newVolume > 0) {
+      setIsMuted(false);
+    }
+  };
+
+  const getVolumeIcon = () => {
+    if (isMuted || volume === 0) return <VolumeX className="w-3 h-3 sm:w-4 sm:h-4" />;
+    if (volume < 0.5) return <Volume1 className="w-3 h-3 sm:w-4 sm:h-4" />;
+    return <Volume2 className="w-3 h-3 sm:w-4 sm:h-4" />;
+  };
+
   const displayTime = isCurrentPlayerActive ? currentTime : (item.playbackProgress || 0);
   
   return (
@@ -196,6 +227,18 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
                 <span>{formatTime(displayTime)}</span>
                 <span>{formatTime(duration)}</span>
             </div>
+        </div>
+        <div className="flex items-center gap-1 w-28">
+            <Button variant="ghost" size="icon-sm" onClick={() => setIsMuted(!isMuted)} className="w-7 h-7 sm:w-8 sm:h-8">
+                {getVolumeIcon()}
+            </Button>
+            <Slider
+                value={[isMuted ? 0 : volume]}
+                onValueChange={handleVolumeChange}
+                max={1}
+                step={0.05}
+                className="w-full"
+            />
         </div>
       </div>
        {item.chapters && item.chapters.length > 0 && (
