@@ -32,6 +32,8 @@ export interface FeedItem {
   readingTime?: number;
   chapters?: Chapter[];
   playbackProgress?: number;
+  summary?: string;
+  summaryAudioDataUri?: string;
 }
 
 export type SortOption = 'newest' | 'oldest';
