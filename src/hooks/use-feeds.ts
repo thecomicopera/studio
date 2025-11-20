@@ -5,6 +5,7 @@ import type { Feed, FeedItem } from '@/lib/types';
 import { parseRSS } from '@/lib/rss-parser';
 import { useAuth } from '@/context/auth-context';
 import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser, savePlaybackProgressForUser } from '@/lib/firestore';
+import { useFirebase } from '@/context/firebase-provider';
 
 const CORS_PROXY_URL = 'https://corsproxy.io/?';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
@@ -21,6 +22,7 @@ const defaultFeeds: Feed[] = [
 
 export function useFeeds() {
   const { user } = useAuth();
+  const { db } = useFirebase();
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,11 +55,11 @@ export function useFeeds() {
   
   // Load user-specific data (bookmarks, progress) when user changes
   useEffect(() => {
-    if (user) {
-        getUserBookmarks(user.uid).then(bookmarks => {
+    if (user && db) {
+        getUserBookmarks(db, user.uid).then(bookmarks => {
             setBookmarkedGuids(new Set(bookmarks));
         });
-        getPlaybackProgressForUser(user.uid).then(progress => {
+        getPlaybackProgressForUser(db, user.uid).then(progress => {
             setPlaybackProgress(progress);
         });
     } else {
@@ -73,7 +75,7 @@ export function useFeeds() {
         }
         setPlaybackProgress(localProgress);
     }
-  }, [user]);
+  }, [user, db]);
 
   const markItemsAsSeen = useCallback((guids: string[]) => {
     setSeenItemGuids(prevGuids => {
@@ -174,36 +176,36 @@ export function useFeeds() {
     }
 
     if (anyFeedTitleChanged) {
-        if (user) {
-            await updateUserFeeds(user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
+        if (user && db) {
+            await updateUserFeeds(db, user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
         } else {
             saveFeedsToLocal(updatedFeeds);
         }
     }
 
     setIsLoading(false);
-  }, [fetchAndParseFeed, user, lastRefresh]);
+  }, [fetchAndParseFeed, user, db, lastRefresh]);
 
   useEffect(() => {
     async function loadFeeds() {
       setIsLoading(true);
       let initialFeeds: Feed[] = [];
 
-      if (user) {
-        const docExists = await userDocExists(user.uid);
+      if (user && db) {
+        const docExists = await userDocExists(db, user.uid);
         if (!docExists) {
              // This is a new user, give them the default feeds.
-            await updateUserFeeds(user.uid, defaultFeeds);
+            await updateUserFeeds(db, user.uid, defaultFeeds);
             initialFeeds = defaultFeeds;
         } else {
-            initialFeeds = await getUserFeeds(user.uid);
+            initialFeeds = await getUserFeeds(db, user.uid);
             // If a returning user has an empty feed list, give them the defaults
             if (initialFeeds.length === 0) {
-                await updateUserFeeds(user.uid, defaultFeeds);
+                await updateUserFeeds(db, user.uid, defaultFeeds);
                 initialFeeds = defaultFeeds;
             }
         }
-      } else {
+      } else if (!user && db === null) { // Only run for logged out user if firebase is not configured
         try {
           const localFeedsJSON = localStorage.getItem(LOCAL_FEEDS_KEY);
           if (localFeedsJSON) {
@@ -216,6 +218,9 @@ export function useFeeds() {
           console.error("Failed to load feeds from localStorage", e);
           initialFeeds = defaultFeeds;
         }
+      } else {
+          // Waiting for user/db to be determined
+          return;
       }
       
       setFeeds(initialFeeds);
@@ -241,7 +246,7 @@ export function useFeeds() {
     }
     loadFeeds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, db]);
 
 
   const addFeed = async (newFeedData: { url: string; category?: string }): Promise<string> => {
@@ -258,8 +263,8 @@ export function useFeeds() {
     };
     
     const newFeedList = [...feeds, newFeed];
-    if (user) {
-        await addFeedForUser(user.uid, newFeed);
+    if (user && db) {
+        await addFeedForUser(db, user.uid, newFeed);
     } else {
         saveFeedsToLocal(newFeedList);
     }
@@ -272,8 +277,8 @@ export function useFeeds() {
   const removeFeed = async (url: string) => {
     const newFeeds = feeds.filter(f => f.url !== url);
     
-    if (user) {
-        await removeFeedForUser(user.uid, url);
+    if (user && db) {
+        await removeFeedForUser(db, user.uid, url);
     } else {
         saveFeedsToLocal(newFeeds);
     }
@@ -300,26 +305,26 @@ export function useFeeds() {
   }, [items, markItemsAsSeen]);
   
   const toggleBookmark = useCallback(async (itemGuid: string) => {
-    if (!user) return;
+    if (!user || !db) return;
     
     setBookmarkedGuids(prev => {
         const newSet = new Set(prev);
         if (newSet.has(itemGuid)) {
             newSet.delete(itemGuid);
-            removeBookmarkForUser(user.uid, itemGuid);
+            removeBookmarkForUser(db, user.uid, itemGuid);
         } else {
             newSet.add(itemGuid);
-            addBookmarkForUser(user.uid, itemGuid);
+            addBookmarkForUser(db, user.uid, itemGuid);
         }
         return newSet;
     });
 
-  }, [user]);
+  }, [user, db]);
   
   const reorderFeeds = (newFeeds: Feed[]) => {
     setFeeds(newFeeds);
-    if (user) {
-        updateUserFeeds(user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+    if (user && db) {
+        updateUserFeeds(db, user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
     } else {
         saveFeedsToLocal(newFeeds);
     }
@@ -342,8 +347,8 @@ export function useFeeds() {
     );
     setFeeds(newFeeds);
     
-    if (user) {
-        await updateUserFeeds(user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+    if (user && db) {
+        await updateUserFeeds(db, user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
     } else {
         saveFeedsToLocal(newFeeds);
     }

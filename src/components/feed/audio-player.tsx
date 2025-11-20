@@ -12,6 +12,7 @@ import ChapterList from './chapter-list';
 import { useAuth } from '@/context/auth-context';
 import { savePlaybackProgressForUser } from '@/lib/firestore';
 import { useThrottle } from '@/hooks/use-throttle';
+import { useFirebase } from '@/context/firebase-provider';
 
 interface AudioPlayerProps {
   item: FeedItem;
@@ -19,6 +20,7 @@ interface AudioPlayerProps {
 
 export default function AudioPlayer({ item }: AudioPlayerProps) {
   const { user } = useAuth();
+  const { db } = useFirebase();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [duration, setDuration] = useState(0);
   const [isReady, setIsReady] = useState(false);
@@ -39,8 +41,8 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
   const isCurrentPlayerActive = activePlayer?.id === item.guid;
 
   const saveProgressToFirestore = useThrottle((guid: string, time: number) => {
-    if (user) {
-      savePlaybackProgressForUser(user.uid, guid, time);
+    if (user && db) {
+      savePlaybackProgressForUser(db, user.uid, guid, time);
     }
   }, 10000); // Throttle to every 10 seconds
 
@@ -101,8 +103,8 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       setIsPlaying(false);
       setCurrentTime(0);
       localStorage.removeItem(`progress-${item.guid}`);
-      if (user) {
-        savePlaybackProgressForUser(user.uid, item.guid, 0); // Reset progress on completion
+      if (user && db) {
+        savePlaybackProgressForUser(db, user.uid, item.guid, 0); // Reset progress on completion
       }
     };
 
@@ -119,7 +121,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       audio.removeEventListener('timeupdate', handleTimeUpdate);
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [isPlaying, isCurrentPlayerActive, item.guid, setCurrentTime, setIsPlaying, saveProgressToFirestore, user]);
+  }, [isPlaying, isCurrentPlayerActive, item.guid, setCurrentTime, setIsPlaying, saveProgressToFirestore, user, db]);
 
 
   const togglePlayPause = () => {

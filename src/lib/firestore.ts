@@ -8,8 +8,8 @@ import {
   arrayUnion,
   arrayRemove,
   writeBatch,
+  type Firestore,
 } from 'firebase/firestore';
-import { db } from './firebase';
 import type { Feed } from './types';
 
 // Helper to encode a string to a Firestore-safe key
@@ -24,7 +24,7 @@ const decodeKey = (key: string): string => {
 
 
 // Checks if a user document exists.
-export async function userDocExists(userId: string): Promise<boolean> {
+export async function userDocExists(db: Firestore, userId: string): Promise<boolean> {
   if (!db) return false;
   const userDocRef = doc(collection(db, 'users'), userId);
   const userDocSnap = await getDoc(userDocRef);
@@ -32,9 +32,9 @@ export async function userDocExists(userId: string): Promise<boolean> {
 }
 
 // Gets the document for a user, creating it if it doesn't exist.
-async function getUserDoc(userId: string) {
+async function getUserDoc(db: Firestore, userId: string) {
   // This internal function assumes the db check has been performed by its caller.
-  const userDocRef = doc(collection(db!, 'users'), userId);
+  const userDocRef = doc(db!, 'users', userId);
   const userDocSnap = await getDoc(userDocRef);
 
   if (!userDocSnap.exists()) {
@@ -46,12 +46,11 @@ async function getUserDoc(userId: string) {
 }
 
 
-export async function getUserFeeds(userId: string): Promise<Feed[]> {
-  // If db is not configured, there can be no user feeds from firestore.
+export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[]> {
   if (!db) return []; 
   
   try {
-    const userDoc = await getUserDoc(userId);
+    const userDoc = await getUserDoc(db, userId);
     const userData = userDoc.data();
     // Ensure we return an array, even if the field is missing.
     return userData?.feeds || [];
@@ -61,25 +60,24 @@ export async function getUserFeeds(userId: string): Promise<Feed[]> {
   }
 }
 
-export async function addFeedForUser(userId: string, newFeed: Feed): Promise<void> {
+export async function addFeedForUser(db: Firestore, userId: string, newFeed: Feed): Promise<void> {
   if (!db) {
     throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
   }
   const userDocRef = doc(collection(db, 'users'), userId);
   // getUserDoc will create the doc if it doesn't exist.
-  // To be safe, we can ensure the doc exists before updating.
-  await getUserDoc(userId);
+  await getUserDoc(db, userId);
   await updateDoc(userDocRef, {
     feeds: arrayUnion({ url: newFeed.url, title: newFeed.title, category: newFeed.category }),
   });
 }
 
-export async function removeFeedForUser(userId: string, feedUrl: string): Promise<void> {
+export async function removeFeedForUser(db: Firestore, userId: string, feedUrl: string): Promise<void> {
   if (!db) {
     throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
   }
   const userDocRef = doc(collection(db, 'users'), userId);
-  const userDoc = await getUserDoc(userId);
+  const userDoc = await getUserDoc(db, userId);
   const userData = userDoc.data();
   if (userData && userData.feeds) {
     const feedToRemove = userData.feeds.find((feed: Feed) => feed.url === feedUrl);
@@ -92,7 +90,7 @@ export async function removeFeedForUser(userId: string, feedUrl: string): Promis
 }
 
 // This function can be used to update titles, etc.
-export async function updateUserFeeds(userId: string, feeds: Feed[]): Promise<void> {
+export async function updateUserFeeds(db: Firestore, userId: string, feeds: Feed[]): Promise<void> {
     if (!db) {
       throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
     }
@@ -100,10 +98,10 @@ export async function updateUserFeeds(userId: string, feeds: Feed[]): Promise<vo
     await setDoc(userDocRef, { feeds: feeds.map(({url, title, category}) => ({url, title, category})) }, { merge: true });
 }
 
-export async function getUserBookmarks(userId: string): Promise<string[]> {
+export async function getUserBookmarks(db: Firestore, userId: string): Promise<string[]> {
     if (!db) return [];
     try {
-        const userDoc = await getUserDoc(userId);
+        const userDoc = await getUserDoc(db, userId);
         const userData = userDoc.data();
         return userData?.bookmarks || [];
     } catch (error) {
@@ -112,16 +110,16 @@ export async function getUserBookmarks(userId: string): Promise<string[]> {
     }
 }
 
-export async function addBookmarkForUser(userId: string, itemGuid: string): Promise<void> {
+export async function addBookmarkForUser(db: Firestore, userId: string, itemGuid: string): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
-    await getUserDoc(userId);
+    await getUserDoc(db, userId);
     await updateDoc(userDocRef, {
         bookmarks: arrayUnion(itemGuid),
     });
 }
 
-export async function removeBookmarkForUser(userId: string, itemGuid: string): Promise<void> {
+export async function removeBookmarkForUser(db: Firestore, userId: string, itemGuid: string): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
     await updateDoc(userDocRef, {
@@ -129,10 +127,10 @@ export async function removeBookmarkForUser(userId: string, itemGuid: string): P
     });
 }
 
-export async function getPlaybackProgressForUser(userId: string): Promise<Record<string, number>> {
+export async function getPlaybackProgressForUser(db: Firestore, userId: string): Promise<Record<string, number>> {
     if (!db) return {};
     try {
-        const userDoc = await getUserDoc(userId);
+        const userDoc = await getUserDoc(db, userId);
         const userData = userDoc.data();
         const encodedProgress = userData?.progress || {};
         
@@ -154,7 +152,7 @@ export async function getPlaybackProgressForUser(userId: string): Promise<Record
     }
 }
 
-export async function savePlaybackProgressForUser(userId: string, itemGuid: string, progress: number): Promise<void> {
+export async function savePlaybackProgressForUser(db: Firestore, userId: string, itemGuid: string, progress: number): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
     // Encode the GUID to be a valid Firestore field path key

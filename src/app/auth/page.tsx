@@ -31,7 +31,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { auth } from '@/lib/firebase'; // Keep for direct usage
+import { useFirebase } from '@/context/firebase-provider';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -47,7 +47,7 @@ export default function AuthPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('signin');
-  const { isFirebaseConfigured } = useAuth();
+  const { isFirebaseConfigured, auth } = useFirebase();
 
   const form = useForm<AuthFormValues>({
     resolver: zodResolver(formSchema),
