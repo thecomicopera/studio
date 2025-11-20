@@ -77,6 +77,11 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
 
+    // If metadata is already loaded (e.g., from preload="auto"), fire manually
+    if (audio.readyState >= 1) {
+        handleLoadedMetadata();
+    }
+
     return () => {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
     };
@@ -170,6 +175,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
   };
 
   const formatTime = (timeInSeconds: number) => {
+    if (isNaN(timeInSeconds) || timeInSeconds < 0) return '0:00';
     const minutes = Math.floor(timeInSeconds / 60);
     const seconds = Math.floor(timeInSeconds % 60);
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;

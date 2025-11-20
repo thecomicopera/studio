@@ -14,12 +14,26 @@ import type { Feed } from './types';
 
 // Helper to encode a string to a Firestore-safe key
 const encodeKey = (key: string): string => {
-    return btoa(key).replace(/\//g, '_'); // Replace slashes for safety, though btoa is usually safe
+    // Firestore keys cannot be empty, so handle that case.
+    if (!key) return '__empty__';
+    
+    // Base64 encode and then make it URL-safe
+    return btoa(unescape(encodeURIComponent(key)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=/g, '');
 }
 
 // Helper to decode a Firestore-safe key back to a string
 const decodeKey = (key: string): string => {
-    return atob(key.replace(/_/g, '/'));
+    if (key === '__empty__') return '';
+
+    let base64 = key.replace(/-/g, '+').replace(/_/g, '/');
+    // Pad with '=' to make the length a multiple of 4
+    while (base64.length % 4) {
+        base64 += '=';
+    }
+    return decodeURIComponent(escape(atob(base64)));
 }
 
 
