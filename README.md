@@ -1,12 +1,12 @@
-# Nexus
+# ThreadTangler
 
-Nexus is your personal content cockpit for navigating the re-diversified digital world. It's a modern, web-based RSS, podcast, and video feed reader designed to put you back in control of your information diet. Inspired by the Frutiger Aero design aesthetic, it combines glossy textures and a clean, airy layout with a powerful, user-centric feature set.
+ThreadTangler is your personal content cockpit for navigating the re-diversified digital world. It's a modern, web-based RSS, podcast, and video feed reader designed to put you back in control of your information diet. Inspired by the Frutiger Aero design aesthetic, it combines glossy textures and a clean, airy layout with a powerful, user-centric feature set.
 
 The application is built with a modern tech stack, providing a fast, responsive, and feature-rich platform for curating and consuming content from your favorite creators, free from the noise of algorithm-driven platforms.
 
 ## The Vision: Your Personal Content Cockpit
 
-In a world where social media is fragmenting, Nexus serves as your central nexus. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters.
+In a world where social media is fragmenting, ThreadTangler serves as your central hub. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters.
 
 ## Features
 
