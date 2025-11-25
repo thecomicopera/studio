@@ -24,9 +24,14 @@ import {
 import EditFeedDialog from '../feed/edit-feed-dialog';
 import { useFeeds } from '@/hooks/use-feeds';
 import { useHotkeys } from '@/hooks/use-hotkeys';
+import { cn } from '@/lib/utils';
 
 
 const ITEMS_PER_PAGE = 12;
+
+type Selection = 
+  | { scope: 'group'; id: string | null }
+  | { scope: 'item'; id: string | null };
 
 interface MainContentProps {
   items: FeedItem[];
@@ -56,7 +61,7 @@ export default function MainContent({
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
-  const [selectedItemGuid, setSelectedItemGuid] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Selection>({ scope: 'group', id: null });
   const [openAccordions, setOpenAccordions] = useState<string[]>([]);
   
   const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -74,7 +79,11 @@ export default function MainContent({
   // Reset visible items when the feed or items change
   useEffect(() => {
     setVisibleItemsCount(ITEMS_PER_PAGE);
-    setSelectedItemGuid(null); // Reset selection on content change
+    if (selectedFeedUrl || selectedCategory) {
+        setSelection({ scope: 'item', id: null });
+    } else {
+        setSelection({ scope: 'group', id: null });
+    }
   }, [items, selectedFeedUrl, selectedCategory]);
   
   const handleViewModeChange = (mode: ViewMode | null) => {
@@ -109,47 +118,42 @@ export default function MainContent({
     return sortedItems.slice(0, visibleItemsCount);
   }, [sortedItems, visibleItemsCount]);
   
-  const defaultOpenAccordions = useMemo(() => {
-    if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return [];
-    if (isClient && window.matchMedia('(max-width: 767px)').matches) return [];
-    
-    const groups = sortedItems.reduce((acc, item) => {
-      const feedTitle = item.feedTitle || 'Uncategorized';
-      if (!acc[feedTitle]) acc[feedTitle] = [];
-      acc[feedTitle].push(item);
-      return acc;
-    }, {} as Record<string, FeedItem[]>);
-
-    const sortedGroups = Object.entries(groups)
-      .sort(([, itemsA], [, itemsB]) => {
-          const newestA = new Date(itemsA[0]?.pubDate || 0).getTime();
-          const newestB = new Date(itemsB[0]?.pubDate || 0).getTime();
-          return newestB - newestA;
-      })
-      .slice(0, 3)
-      .map(([title]) => title);
-
-      setOpenAccordions(sortedGroups);
-      return sortedGroups;
-
-  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, isClient]);
-
   const groupedItems = useMemo(() => {
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
     const groups = feeds.reduce((acc, feed) => {
       acc[feed.title] = [];
       return acc;
     }, {} as Record<string, FeedItem[]>);
+
     sortedItems.forEach(item => {
       const feedTitle = item.feedTitle || 'Uncategorized';
-      if (groups[feedTitle]) groups[feedTitle].push(item);
+      if (groups.hasOwnProperty(feedTitle)) {
+          groups[feedTitle].push(item);
+      }
     });
+
     return Object.entries(groups).sort(([, itemsA], [, itemsB]) => {
         const newestA = itemsA.length > 0 ? new Date(itemsA[0].pubDate || 0).getTime() : -1;
         const newestB = itemsB.length > 0 ? new Date(itemsB[0].pubDate || 0).getTime() : -1;
         return newestB - newestA;
     });
   }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, feeds]);
+
+  const defaultOpenAccordions = useMemo(() => {
+    if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return [];
+    if (isClient && window.matchMedia('(max-width: 767px)').matches) return [];
+    
+    if (!groupedItems) return [];
+    
+    const sortedGroups = groupedItems
+      .slice(0, 3)
+      .map(([title]) => title);
+
+      setOpenAccordions(sortedGroups);
+      return sortedGroups;
+
+  }, [groupedItems, viewMode, selectedFeedUrl, selectedCategory, isClient]);
+
 
   const currentFeed = useMemo(() => {
     if (!selectedFeedUrl) return null;
@@ -163,65 +167,105 @@ export default function MainContent({
     return 'All Feeds';
   }, [currentFeed, selectedFeedUrl, selectedCategory]);
 
-  const handleSelectItem = (guid: string | null) => {
-    setSelectedItemGuid(guid);
-    if (guid) {
-      setTimeout(() => {
-        itemRefs.current[guid]?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }, 100);
+  const handleSetSelection = (newSelection: Selection) => {
+    setSelection(newSelection);
+    if (newSelection.id) {
+        let ref: HTMLElement | null | undefined;
+        if (newSelection.scope === 'group') {
+            ref = accordionTriggerRefs.current[newSelection.id];
+        } else {
+            ref = itemRefs.current[newSelection.id];
+        }
+
+        setTimeout(() => {
+            ref?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+            });
+        }, 100);
     }
   };
 
   const handleNavigate = (direction: 'next' | 'prev') => {
-    if (sortedItems.length === 0) return;
-    const currentIndex = sortedItems.findIndex(item => item.guid === selectedItemGuid);
-    let nextIndex;
+    if (selection.scope === 'group') {
+      if (!groupedItems) return;
+      const groupTitles = groupedItems.map(([title]) => title);
+      if (groupTitles.length === 0) return;
+      
+      const currentIndex = selection.id ? groupTitles.indexOf(selection.id) : -1;
+      let nextIndex;
+      if (direction === 'next') {
+        nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, groupTitles.length - 1);
+      } else { // 'prev'
+        nextIndex = currentIndex <= 0 ? 0 : currentIndex - 1;
+      }
+      handleSetSelection({ scope: 'group', id: groupTitles[nextIndex] });
+    } else { // 'item' scope
+        const currentList = groupedItems && selection.id
+            ? groupedItems.find(([title]) => items.find(i => i.guid === selection.id)?.feedTitle === title)?.[1] || sortedItems
+            : sortedItems;
 
-    if (direction === 'next') {
-      nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, sortedItems.length - 1);
-    } else { // 'prev'
-      nextIndex = currentIndex <= 0 ? 0 : currentIndex - 1;
-    }
+        if (currentList.length === 0) return;
 
-    const nextItem = sortedItems[nextIndex];
-    if (nextItem) {
-      handleSelectItem(nextItem.guid);
+        const currentIndex = selection.id ? currentList.findIndex(item => item.guid === selection.id) : -1;
+        let nextIndex;
+
+        if (direction === 'next') {
+            nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, currentList.length - 1);
+        } else { // 'prev'
+            nextIndex = currentIndex <= 0 ? 0 : currentIndex - 1;
+        }
+
+        const nextItem = currentList[nextIndex];
+        if (nextItem) {
+            handleSetSelection({ scope: 'item', id: nextItem.guid });
+        }
     }
   };
 
-  const handleOpenItem = () => {
-    if (!selectedItemGuid) return;
-    const item = sortedItems.find((i) => i.guid === selectedItemGuid);
-    if (!item) return;
-
-    // In list view, check if accordion needs opening
-    if (effectiveViewMode === 'list' && !openAccordions.includes(item.feedTitle)) {
-      accordionTriggerRefs.current[item.feedTitle]?.click();
-      setTimeout(() => {
-        itemRefs.current[item.guid]?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }, 300); // Wait for accordion animation
-      return;
-    }
+  const handleOpen = () => {
+    if (!selection.id) return;
     
-    // Logic to open the item content (reader or external link)
-    if (item.fullContent && !item.enclosure?.type.startsWith('audio') && !item.enclosure?.type.startsWith('video')) {
-       const button = itemRefs.current[item.guid]?.querySelector<HTMLButtonElement>('.read-button');
-       button?.click();
-    } else {
-        window.open(item.link, '_blank', 'noopener,noreferrer');
+    if (selection.scope === 'group') {
+      const groupTitle = selection.id;
+      const isAccordionOpen = openAccordions.includes(groupTitle);
+      
+      if (!isAccordionOpen) {
+        setOpenAccordions(prev => [...prev, groupTitle]);
+      }
+      
+      const firstItemInGroup = groupedItems?.find(([title]) => title === groupTitle)?.[1]?.[0];
+      if (firstItemInGroup) {
+        handleSetSelection({ scope: 'item', id: firstItemInGroup.guid });
+      }
+    } else { // 'item' scope
+      const item = sortedItems.find((i) => i.guid === selection.id);
+      if (!item) return;
+      
+      if (item.fullContent && !item.enclosure?.type.startsWith('audio') && !item.enclosure?.type.startsWith('video')) {
+         const button = itemRefs.current[item.guid]?.querySelector<HTMLButtonElement>('.read-button');
+         button?.click();
+      } else {
+          window.open(item.link, '_blank', 'noopener,noreferrer');
+      }
     }
   };
+  
+  const handleEscape = () => {
+      if (selection.scope === 'item' && !selectedFeedUrl && !selectedCategory) {
+          const item = items.find(i => i.guid === selection.id);
+          if (item) {
+              handleSetSelection({ scope: 'group', id: item.feedTitle });
+          }
+      }
+  };
+
 
   useHotkeys([
     { key: 'k', callback: () => handleNavigate('next') },
     { key: 'j', callback: () => handleNavigate('prev') },
-    { key: 'l', callback: handleOpenItem },
+    { key: 'l', callback: handleOpen },
+    { key: 'Escape', callback: handleEscape },
   ]);
 
   const handleLoadMore = () => {
@@ -351,7 +395,7 @@ export default function MainContent({
                 <FeedItemCard
                 item={item}
                 toggleBookmark={toggleBookmark}
-                isSelected={selectedItemGuid === item.guid}
+                isSelected={selection.scope === 'item' && selection.id === item.guid}
                 />
             </div>
           ))}
@@ -366,7 +410,7 @@ export default function MainContent({
                   <FeedListItem 
                       item={item}
                       toggleBookmark={toggleBookmark}
-                      isSelected={selectedItemGuid === item.guid}
+                      isSelected={selection.scope === 'item' && selection.id === item.guid}
                   />
                 </div>
                ))}
@@ -377,7 +421,9 @@ export default function MainContent({
       {effectiveViewMode === 'list' && groupedItems && !selectedFeedUrl && !selectedCategory && (
         <Accordion type="multiple" className="space-y-2" value={openAccordions} onValueChange={setOpenAccordions}>
             {groupedItems.map(([feedTitle, items]) => (
-                <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
+                <AccordionItem value={feedTitle} key={feedTitle} className={cn("border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden",
+                    selection.scope === 'group' && selection.id === feedTitle && "border-primary ring-2 ring-primary"
+                )}>
                     <AccordionTrigger ref={el => accordionTriggerRefs.current[feedTitle] = el} className="p-4 hover:no-underline text-lg">
                         <span className="truncate flex-1 text-left">{feedTitle}</span>
                     </AccordionTrigger>
@@ -388,7 +434,7 @@ export default function MainContent({
                                 <FeedListItem 
                                     item={item}
                                     toggleBookmark={toggleBookmark}
-                                    isSelected={selectedItemGuid === item.guid}
+                                    isSelected={selection.scope === 'item' && selection.id === item.guid}
                                 />
                             </div>
                          )) : (
@@ -419,5 +465,7 @@ export default function MainContent({
     </>
   );
 }
+
+    
 
     
