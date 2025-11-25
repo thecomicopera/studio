@@ -57,8 +57,11 @@ export default function MainContent({
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [selectedItemGuid, setSelectedItemGuid] = useState<string | null>(null);
+  const [openAccordions, setOpenAccordions] = useState<string[]>([]);
   
   const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const accordionTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
 
   useEffect(() => {
     setIsClient(true);
@@ -107,25 +110,17 @@ export default function MainContent({
   }, [sortedItems, visibleItemsCount]);
   
   const defaultOpenAccordions = useMemo(() => {
-    // If not in list view or a specific feed/category is selected, nothing should be open.
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return [];
+    if (isClient && window.matchMedia('(max-width: 767px)').matches) return [];
     
-    // On mobile screens, nothing should be open by default.
-    if (isClient && window.matchMedia('(max-width: 767px)').matches) {
-      return [];
-    }
-    
-    // On larger screens, open the top 3 feeds with content.
     const groups = sortedItems.reduce((acc, item) => {
       const feedTitle = item.feedTitle || 'Uncategorized';
-      if (!acc[feedTitle]) {
-        acc[feedTitle] = [];
-      }
+      if (!acc[feedTitle]) acc[feedTitle] = [];
       acc[feedTitle].push(item);
       return acc;
     }, {} as Record<string, FeedItem[]>);
 
-    return Object.entries(groups)
+    const sortedGroups = Object.entries(groups)
       .sort(([, itemsA], [, itemsB]) => {
           const newestA = new Date(itemsA[0]?.pubDate || 0).getTime();
           const newestB = new Date(itemsB[0]?.pubDate || 0).getTime();
@@ -134,26 +129,21 @@ export default function MainContent({
       .slice(0, 3)
       .map(([title]) => title);
 
+      setOpenAccordions(sortedGroups);
+      return sortedGroups;
+
   }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, isClient]);
 
   const groupedItems = useMemo(() => {
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
-
-    // Start with a group for every subscribed feed to ensure empty feeds are shown.
     const groups = feeds.reduce((acc, feed) => {
       acc[feed.title] = [];
       return acc;
     }, {} as Record<string, FeedItem[]>);
-
-    // Populate the groups with sorted items.
     sortedItems.forEach(item => {
       const feedTitle = item.feedTitle || 'Uncategorized';
-      if (groups[feedTitle]) {
-        groups[feedTitle].push(item);
-      }
+      if (groups[feedTitle]) groups[feedTitle].push(item);
     });
-    
-    // Sort feeds by the date of their newest item, pushing empty feeds to the bottom.
     return Object.entries(groups).sort(([, itemsA], [, itemsB]) => {
         const newestA = itemsA.length > 0 ? new Date(itemsA[0].pubDate || 0).getTime() : -1;
         const newestB = itemsB.length > 0 ? new Date(itemsB[0].pubDate || 0).getTime() : -1;
@@ -176,24 +166,23 @@ export default function MainContent({
   const handleSelectItem = (guid: string | null) => {
     setSelectedItemGuid(guid);
     if (guid) {
-      itemRefs.current[guid]?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
+      setTimeout(() => {
+        itemRefs.current[guid]?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 100);
     }
   };
 
   const handleNavigate = (direction: 'next' | 'prev') => {
     if (sortedItems.length === 0) return;
-    const currentIndex = sortedItems.findIndex(
-      (item) => item.guid === selectedItemGuid
-    );
-
+    const currentIndex = sortedItems.findIndex(item => item.guid === selectedItemGuid);
     let nextIndex;
+
     if (direction === 'next') {
       nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, sortedItems.length - 1);
-    } else {
-      // 'prev'
+    } else { // 'prev'
       nextIndex = currentIndex <= 0 ? 0 : currentIndex - 1;
     }
 
@@ -206,13 +195,26 @@ export default function MainContent({
   const handleOpenItem = () => {
     if (!selectedItemGuid) return;
     const item = sortedItems.find((i) => i.guid === selectedItemGuid);
-    if (item) {
-      if (item.fullContent && !item.enclosure?.type.startsWith('audio') && !item.enclosure?.type.startsWith('video')) {
-         const button = itemRefs.current[item.guid]?.querySelector<HTMLButtonElement>('.read-button');
-         button?.click();
-      } else {
-          window.open(item.link, '_blank', 'noopener,noreferrer');
-      }
+    if (!item) return;
+
+    // In list view, check if accordion needs opening
+    if (effectiveViewMode === 'list' && !openAccordions.includes(item.feedTitle)) {
+      accordionTriggerRefs.current[item.feedTitle]?.click();
+      setTimeout(() => {
+        itemRefs.current[item.guid]?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 300); // Wait for accordion animation
+      return;
+    }
+    
+    // Logic to open the item content (reader or external link)
+    if (item.fullContent && !item.enclosure?.type.startsWith('audio') && !item.enclosure?.type.startsWith('video')) {
+       const button = itemRefs.current[item.guid]?.querySelector<HTMLButtonElement>('.read-button');
+       button?.click();
+    } else {
+        window.open(item.link, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -236,22 +238,16 @@ export default function MainContent({
     await updateFeed(originalUrl, newUrl, newCategory);
   };
   
-  // Use a media query to determine the effective view mode
   const effectiveViewMode = useMemo(() => {
-    if (!isClient) return 'list'; // Default to list on server
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      return 'list';
-    }
+    if (!isClient) return 'list';
+    if (window.matchMedia('(max-width: 767px)').matches) return 'list';
     return viewMode;
   }, [viewMode, isClient]);
 
   const renderGridSkeleton = () => (
      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {[...Array(6)].map((_, i) => (
-          <div
-            key={i}
-            className="flex flex-col space-y-3 p-4 border rounded-lg bg-card"
-          >
+          <div key={i} className="flex flex-col space-y-3 p-4 border rounded-lg bg-card">
             <Skeleton className="h-6 w-3/4" />
             <Skeleton className="h-4 w-1/2" />
             <div className="space-y-2 pt-2">
@@ -320,19 +316,14 @@ export default function MainContent({
             </TooltipProvider>
 
             <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">
-                <RefreshCw
-                className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
-                />
+                <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
                 Refresh
             </Button>
           </div>
       </div>
 
       {error && (
-        <div
-          className="bg-destructive/10 border-l-4 border-destructive text-destructive-foreground p-4 rounded-md"
-          role="alert"
-        >
+        <div className="bg-destructive/10 border-l-4 border-destructive text-destructive-foreground p-4 rounded-md" role="alert">
           <p className="font-bold">Error</p>
           <p>{error}</p>
         </div>
@@ -353,7 +344,6 @@ export default function MainContent({
         </div>
       )}
       
-      {/* Grid view for all feeds or a selected feed */}
       {effectiveViewMode === 'grid' && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {displayedItems.map((item) => (
@@ -368,7 +358,6 @@ export default function MainContent({
         </div>
       )}
 
-      {/* List view for a specifically selected feed or category */}
       {effectiveViewMode === 'list' && (selectedFeedUrl || selectedCategory) && (
          <div className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
              <div className="divide-y divide-border">
@@ -385,12 +374,11 @@ export default function MainContent({
          </div>
       )}
       
-      {/* Grouped accordion view for "All Feeds" in list mode */}
       {effectiveViewMode === 'list' && groupedItems && !selectedFeedUrl && !selectedCategory && (
-        <Accordion type="multiple" className="space-y-2" defaultValue={defaultOpenAccordions}>
+        <Accordion type="multiple" className="space-y-2" value={openAccordions} onValueChange={setOpenAccordions}>
             {groupedItems.map(([feedTitle, items]) => (
                 <AccordionItem value={feedTitle} key={feedTitle} className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
-                    <AccordionTrigger className="p-4 hover:no-underline text-lg">
+                    <AccordionTrigger ref={el => accordionTriggerRefs.current[feedTitle] = el} className="p-4 hover:no-underline text-lg">
                         <span className="truncate flex-1 text-left">{feedTitle}</span>
                     </AccordionTrigger>
                     <AccordionContent className="p-0">
@@ -431,3 +419,5 @@ export default function MainContent({
     </>
   );
 }
+
+    
