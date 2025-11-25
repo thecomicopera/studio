@@ -25,6 +25,7 @@ import EditFeedDialog from '../feed/edit-feed-dialog';
 import { useFeeds } from '@/hooks/use-feeds';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { cn } from '@/lib/utils';
+import HotkeyHelp from '../hotkey-help';
 
 
 const ITEMS_PER_PAGE = 12;
@@ -472,6 +473,7 @@ export default function MainContent({
         onOpenChange={setIsEditDialogOpen}
         onSave={handleUpdateFeed}
       />
+      <HotkeyHelp />
     </>
   );
 }
