@@ -46,18 +46,16 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     }
   }, 10000); // Throttle to every 10 seconds
 
+  // Effect for handling volume and mute state
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (isMuted) {
-      audio.muted = true;
-    } else {
-      audio.muted = false;
-      audio.volume = volume;
-    }
-  }, [volume, isMuted, item.guid]);
+    audio.muted = isMuted;
+    audio.volume = volume;
+  }, [volume, isMuted]);
   
+  // Effect for setting up the audio element and loading metadata
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -88,7 +86,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
 
   }, [item.guid, item.playbackProgress, isCurrentPlayerActive, setCurrentTime]);
 
-
+  // Effect for managing playback state and time updates
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !isCurrentPlayerActive) return;
