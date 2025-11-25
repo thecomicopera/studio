@@ -28,9 +28,10 @@ const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 interface FeedItemCardProps {
   item: FeedItem;
   toggleBookmark: (guid: string) => void;
+  isSelected?: boolean;
 }
 
-export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps) {
+export default function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
@@ -56,7 +57,8 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
     <>
     <Card className={cn(
       "flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/10 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden",
-      item.isSeen && "opacity-70 hover:opacity-100"
+      item.isSeen && "opacity-70 hover:opacity-100",
+      isSelected && "border-primary ring-2 ring-primary"
       )}>
       {isVideo && <VideoPlayer item={item} />}
       {isModel && item.enclosure?.url && <ModelViewer url={item.enclosure.url} />}
@@ -139,7 +141,7 @@ export default function FeedItemCard({ item, toggleBookmark }: FeedItemCardProps
                 </Button>
             )}
              {isArticle && item.fullContent && (
-                <Button variant="outline" size="sm" onClick={() => setIsReaderOpen(true)}>
+                <Button variant="outline" size="sm" onClick={() => setIsReaderOpen(true)} className="read-button">
                     <BookOpen className="mr-2 h-4 w-4" />
                     Read
                 </Button>

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/tooltip"
 import EditFeedDialog from '../feed/edit-feed-dialog';
 import { useFeeds } from '@/hooks/use-feeds';
+import { useHotkeys } from '@/hooks/use-hotkeys';
 
 
 const ITEMS_PER_PAGE = 12;
@@ -55,6 +56,9 @@ export default function MainContent({
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [selectedItemGuid, setSelectedItemGuid] = useState<string | null>(null);
+  
+  const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     setIsClient(true);
@@ -67,6 +71,7 @@ export default function MainContent({
   // Reset visible items when the feed or items change
   useEffect(() => {
     setVisibleItemsCount(ITEMS_PER_PAGE);
+    setSelectedItemGuid(null); // Reset selection on content change
   }, [items, selectedFeedUrl, selectedCategory]);
   
   const handleViewModeChange = (mode: ViewMode | null) => {
@@ -156,7 +161,6 @@ export default function MainContent({
     });
   }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, feeds]);
 
-
   const currentFeed = useMemo(() => {
     if (!selectedFeedUrl) return null;
     return feeds.find((f) => f.url === selectedFeedUrl) || null;
@@ -169,6 +173,54 @@ export default function MainContent({
     return 'All Feeds';
   }, [currentFeed, selectedFeedUrl, selectedCategory]);
 
+  const handleSelectItem = (guid: string | null) => {
+    setSelectedItemGuid(guid);
+    if (guid) {
+      itemRefs.current[guid]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+  };
+
+  const handleNavigate = (direction: 'next' | 'prev') => {
+    if (sortedItems.length === 0) return;
+    const currentIndex = sortedItems.findIndex(
+      (item) => item.guid === selectedItemGuid
+    );
+
+    let nextIndex;
+    if (direction === 'next') {
+      nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, sortedItems.length - 1);
+    } else {
+      // 'prev'
+      nextIndex = currentIndex <= 0 ? 0 : currentIndex - 1;
+    }
+
+    const nextItem = sortedItems[nextIndex];
+    if (nextItem) {
+      handleSelectItem(nextItem.guid);
+    }
+  };
+
+  const handleOpenItem = () => {
+    if (!selectedItemGuid) return;
+    const item = sortedItems.find((i) => i.guid === selectedItemGuid);
+    if (item) {
+      if (item.fullContent && !item.enclosure?.type.startsWith('audio') && !item.enclosure?.type.startsWith('video')) {
+         const button = itemRefs.current[item.guid]?.querySelector<HTMLButtonElement>('.read-button');
+         button?.click();
+      } else {
+          window.open(item.link, '_blank', 'noopener,noreferrer');
+      }
+    }
+  };
+
+  useHotkeys([
+    { key: 'j', callback: () => handleNavigate('next') },
+    { key: 'k', callback: () => handleNavigate('prev') },
+    { key: 'l', callback: handleOpenItem },
+  ]);
 
   const handleLoadMore = () => {
     setIsLoadMoreLoading(true);
@@ -305,11 +357,13 @@ export default function MainContent({
       {effectiveViewMode === 'grid' && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {displayedItems.map((item) => (
-            <FeedItemCard
-              key={item.guid || `${item.feedUrl}-${item.link}`}
-              item={item}
-              toggleBookmark={toggleBookmark}
-            />
+            <div key={item.guid} ref={el => itemRefs.current[item.guid] = el}>
+                <FeedItemCard
+                item={item}
+                toggleBookmark={toggleBookmark}
+                isSelected={selectedItemGuid === item.guid}
+                />
+            </div>
           ))}
         </div>
       )}
@@ -319,11 +373,13 @@ export default function MainContent({
          <div className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
              <div className="divide-y divide-border">
                {sortedItems.map(item => (
+                <div key={item.guid} ref={el => itemRefs.current[item.guid] = el}>
                   <FeedListItem 
-                      key={item.guid || `${item.feedUrl}-${item.link}`}
                       item={item}
                       toggleBookmark={toggleBookmark}
+                      isSelected={selectedItemGuid === item.guid}
                   />
+                </div>
                ))}
              </div>
          </div>
@@ -340,11 +396,13 @@ export default function MainContent({
                     <AccordionContent className="p-0">
                        <div className="divide-y divide-border">
                          {items.length > 0 ? items.map(item => (
-                            <FeedListItem 
-                                key={item.guid || `${item.feedUrl}-${item.link}`}
-                                item={item}
-                                toggleBookmark={toggleBookmark}
-                            />
+                            <div key={item.guid} ref={el => itemRefs.current[item.guid] = el}>
+                                <FeedListItem 
+                                    item={item}
+                                    toggleBookmark={toggleBookmark}
+                                    isSelected={selectedItemGuid === item.guid}
+                                />
+                            </div>
                          )) : (
                             <p className="text-sm text-muted-foreground p-4">This feed has no items to show right now.</p>
                          )}

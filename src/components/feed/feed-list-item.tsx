@@ -32,9 +32,10 @@ const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 interface FeedListItemProps {
   item: FeedItem;
   toggleBookmark: (guid: string) => void;
+  isSelected?: boolean;
 }
 
-export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps) {
+export default function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
@@ -58,8 +59,12 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
   return (
     <>
     <Accordion type="single" collapsible className="w-full">
-      <AccordionItem value="item-1" className={cn("border-b-0", item.isSeen && "opacity-60 hover:opacity-100")}>
-        <div className="p-4 bg-card/50 hover:bg-accent/10 transition-colors duration-200">
+      <AccordionItem value="item-1" className={cn(
+        "border-b-0", 
+        item.isSeen && "opacity-60 hover:opacity-100",
+        isSelected && "bg-primary/10"
+        )}>
+        <div className="p-4 bg-transparent hover:bg-accent/10 transition-colors duration-200">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                 <div className="flex-grow">
                     <a
@@ -105,7 +110,7 @@ export default function FeedListItem({ item, toggleBookmark }: FeedListItemProps
                          {isArticle && item.fullContent && (
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); setIsReaderOpen(true); }}>
+                                <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); setIsReaderOpen(true); }} className="read-button">
                                     <BookOpen className="h-4 w-4" />
                                 </Button>
                                 </TooltipTrigger>
