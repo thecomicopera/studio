@@ -271,11 +271,11 @@ export default function MainContent({
 
 
   useHotkeys([
-    { key: 'k', callback: () => handleNavigate('prev') },
-    { key: 'j', callback: () => handleNavigate('next') },
+    { key: 'j', callback: () => handleNavigate('prev') },
+    { key: 'k', callback: () => handleNavigate('next') },
     { key: 'l', callback: handleOpen },
     { key: 'Escape', callback: handleEscape },
-    { key: 'c', callback: handleCollapseAll },
+    { key: ';', callback: handleCollapseAll },
   ]);
 
   const handleLoadMore = () => {
@@ -475,9 +475,3 @@ export default function MainContent({
     </>
   );
 }
-
-    
-
-    
-
-    
