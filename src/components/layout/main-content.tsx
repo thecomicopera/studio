@@ -217,8 +217,8 @@ export default function MainContent({
   };
 
   useHotkeys([
-    { key: 'j', callback: () => handleNavigate('next') },
-    { key: 'k', callback: () => handleNavigate('prev') },
+    { key: 'k', callback: () => handleNavigate('next') },
+    { key: 'j', callback: () => handleNavigate('prev') },
     { key: 'l', callback: handleOpenItem },
   ]);
 
