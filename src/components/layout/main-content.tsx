@@ -260,12 +260,22 @@ export default function MainContent({
       }
   };
 
+  const handleCollapseAll = () => {
+    setOpenAccordions([]);
+    if (selection.scope === 'item') {
+        const item = items.find(i => i.guid === selection.id);
+        const groupToSelect = item ? item.feedTitle : null;
+        handleSetSelection({ scope: 'group', id: groupToSelect });
+    }
+  }
+
 
   useHotkeys([
-    { key: 'k', callback: () => handleNavigate('next') },
-    { key: 'j', callback: () => handleNavigate('prev') },
+    { key: 'k', callback: () => handleNavigate('prev') },
+    { key: 'j', callback: () => handleNavigate('next') },
     { key: 'l', callback: handleOpen },
     { key: 'Escape', callback: handleEscape },
+    { key: 'c', callback: handleCollapseAll },
   ]);
 
   const handleLoadMore = () => {
@@ -465,6 +475,8 @@ export default function MainContent({
     </>
   );
 }
+
+    
 
     
 
