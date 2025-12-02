@@ -95,7 +95,7 @@ export function useFeeds() {
       feed: Pick<Feed, 'url' | 'category'>
     ): Promise<{ title: string; items: FeedItem[] }> => {
       const response = await fetch(
-        `${CORS_PROXY_URL}${encodeURIComponent(feed.url)}`
+        `${CORS_PROXY_URL}${feed.url}`
       );
       if (!response.ok) {
         throw new Error(

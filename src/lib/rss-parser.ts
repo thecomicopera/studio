@@ -52,7 +52,7 @@ async function fetchChapters(entry: Element): Promise<Chapter[] | undefined> {
     const type = chaptersNode.getAttribute('type');
     if (url && type === 'application/json') {
       try {
-        const response = await fetch(`${CORS_PROXY_URL}${encodeURIComponent(url)}`);
+        const response = await fetch(`${CORS_PROXY_URL}${url}`);
         if (!response.ok) return undefined;
         const data = await response.json();
         if (data.chapters && Array.isArray(data.chapters)) {
