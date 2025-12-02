@@ -1,8 +1,6 @@
 
 import type { FeedItem, Chapter } from './types';
 
-const CORS_PROXY_URL = 'https://corsproxy.io/?';
-
 function getElementText(element: Element, tagName: string): string {
   const node = element.querySelector(tagName);
   return node?.textContent?.trim() || '';
@@ -52,7 +50,7 @@ async function fetchChapters(entry: Element): Promise<Chapter[] | undefined> {
     const type = chaptersNode.getAttribute('type');
     if (url && type === 'application/json') {
       try {
-        const response = await fetch(`${CORS_PROXY_URL}${url}`);
+        const response = await fetch(`https://corsproxy.io/?${url}`);
         if (!response.ok) return undefined;
         const data = await response.json();
         if (data.chapters && Array.isArray(data.chapters)) {
@@ -117,7 +115,7 @@ export async function parseRSS(
     const itunesImageHref = itunesImageElements.length > 0 ? itunesImageElements[0].getAttribute('href') : null;
     const mediaThumbnailUrlAttr = mediaThumbnailElements.length > 0 ? mediaThumbnailElements[0].getAttribute('url') : null;
     
-    const imageUrlFromImageTag = getElementText(entry, 'image > url');
+    const imageUrlFromImageTag = entry.querySelector('image > url')?.textContent?.trim() || null;
     
     let imageFromDescription: string | null = null;
     if (typeof window !== 'undefined' && descriptionContent) {
