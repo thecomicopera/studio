@@ -1,7 +1,5 @@
 
 import type { FeedItem, Chapter } from './types';
-import DOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
 
 function getElementText(element: Element, tagName: string): string {
   const node = element.querySelector(tagName);
@@ -27,21 +25,6 @@ function getCData(element: Element, tagName: string): string | null {
 function getElementAttribute(element: Element, tagName: string, attribute: string): string {
     const node = element.querySelector(tagName);
     return node?.getAttribute(attribute) || '';
-}
-
-function sanitizeHTML(htmlString: string | null): string {
-    if (!htmlString) return '';
-    
-    // Check if running in the browser or on the server (e.g., in an API route)
-    if (typeof window === 'undefined') {
-        // We're on the server, use JSDOM to create a window/DOM environment
-        const window = new JSDOM('').window;
-        const serverDOMPurify = DOMPurify(window as any);
-        return serverDOMPurify.sanitize(htmlString);
-    } else {
-        // We're in the browser, DOMPurify will use the browser's DOM
-        return DOMPurify.sanitize(htmlString);
-    }
 }
 
 function calculateReadingTime(htmlString: string | null): number {
@@ -153,10 +136,7 @@ export async function parseRSS(
 
     const chapters = await fetchChapters(entry);
 
-    const sanitizedDescription = sanitizeHTML(descriptionContent);
-    const sanitizedFullContent = sanitizeHTML(fullContent);
-
-    const readingTime = calculateReadingTime(sanitizedFullContent || sanitizedDescription);
+    const readingTime = calculateReadingTime(fullContent || descriptionContent);
 
     return {
       guid,
@@ -165,8 +145,8 @@ export async function parseRSS(
       feedCategory: feedInfo.category,
       title,
       link,
-      description: sanitizedDescription,
-      fullContent: sanitizedFullContent && sanitizedFullContent !== sanitizedDescription ? sanitizedFullContent : null,
+      description: descriptionContent,
+      fullContent: fullContent && fullContent !== descriptionContent ? fullContent : null,
       pubDate,
       enclosure,
       thumbnailUrl: thumbnailUrl || null,

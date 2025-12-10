@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
 import { ListPlus, Share2, Bookmark, ChevronDown, BookOpen } from 'lucide-react';
@@ -25,6 +25,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import DOMPurify from 'dompurify';
 
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
@@ -42,6 +43,13 @@ export default function FeedListItem({ item, toggleBookmark, isSelected }: FeedL
   const { addToQueue } = useQueue();
 
   const { handleShare } = useFeedItemActions({ item });
+
+  const sanitizedDescription = useMemo(() => {
+    if (typeof window !== 'undefined') {
+      return DOMPurify.sanitize(item.description);
+    }
+    return '';
+  }, [item.description]);
 
   const handleAddToQueue = () => {
     addToQueue(item);
@@ -149,7 +157,7 @@ export default function FeedListItem({ item, toggleBookmark, isSelected }: FeedL
                     )}
                     <p
                         className="text-sm text-muted-foreground"
-                        dangerouslySetInnerHTML={{ __html: item.description }}
+                        dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
                     />
                 </div>
                 {isPodcast && <AudioPlayer item={item} />}

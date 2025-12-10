@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
 import { ExternalLink, ListPlus, Share2, Bookmark, BookOpen } from 'lucide-react';
@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
 import ArticleReaderDialog from './article-reader-dialog';
+import DOMPurify from 'dompurify';
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 
@@ -38,6 +39,13 @@ export default function FeedItemCard({ item, toggleBookmark, isSelected }: FeedI
   const { addToQueue } = useQueue();
 
   const { handleShare } = useFeedItemActions({ item });
+
+  const sanitizedDescription = useMemo(() => {
+    if (typeof window !== 'undefined') {
+      return DOMPurify.sanitize(item.description);
+    }
+    return '';
+  }, [item.description]);
 
 
   const handleAddToQueue = () => {
@@ -120,7 +128,7 @@ export default function FeedItemCard({ item, toggleBookmark, isSelected }: FeedI
           <div>
             <p
               className="text-sm text-muted-foreground line-clamp-4"
-              dangerouslySetInnerHTML={{ __html: item.description }}
+              dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
             />
           </div>
         </div>

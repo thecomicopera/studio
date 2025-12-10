@@ -1,6 +1,8 @@
 
 'use client';
 
+import { useMemo } from 'react';
+import DOMPurify from 'dompurify';
 import {
   Dialog,
   DialogContent,
@@ -28,6 +30,14 @@ export default function ArticleReaderDialog({
   content,
   sourceUrl,
 }: ArticleReaderDialogProps) {
+  const sanitizedContent = useMemo(() => {
+    // Ensure this only runs on the client
+    if (typeof window !== 'undefined') {
+      return DOMPurify.sanitize(content);
+    }
+    return '';
+  }, [content]);
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
@@ -38,7 +48,7 @@ export default function ArticleReaderDialog({
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="flex-1 -mx-6 px-6">
-            <div className="prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: content }} />
+            <div className="prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: sanitizedContent }} />
         </ScrollArea>
         <DialogFooter className='pt-4'>
             <Button variant="ghost" asChild>
