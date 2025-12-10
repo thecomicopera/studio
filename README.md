@@ -11,7 +11,7 @@ In a world where social media is fragmenting, ThreadTangler serves as your centr
 ## Features
 
 - **Universal Subscriptions**: Add feeds by URL for articles, podcasts (with audio enclosures), and videos.
-- **Frutiger Aero UI**: A unique user interface with a nostalgic yet clean design, featuring gradients, glossy buttons, and a responsive, card-based layout.
+
 - **Firebase User Accounts**: Secure sign-up and sign-in with Firebase Authentication. Your personalized feed list and bookmarks are securely stored and synced across devices.
 - **Personalized Feed Management**:
   - Add and remove feed subscriptions.
