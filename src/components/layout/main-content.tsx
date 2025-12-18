@@ -6,7 +6,7 @@ import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
 import FeedItemCard from '@/components/feed/feed-item-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, LayoutGrid, List, Pencil } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutGrid, List, Pencil, ChevronDown } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -442,7 +442,7 @@ export default function MainContent({
                 <AccordionItem value={group.url} key={group.url} className={cn("border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden",
                     selection.scope === 'group' && selection.id === group.url && "border-primary ring-2 ring-primary"
                 )}>
-                    <AccordionTrigger ref={el => accordionTriggerRefs.current[group.url] = el} className="p-4 hover:no-underline text-lg [&>svg]:hidden">
+                    <AccordionTrigger ref={el => accordionTriggerRefs.current[group.url] = el} className="p-4 hover:no-underline text-lg [&[data-state=open]>svg]:rotate-180">
                         <div className="flex items-center gap-4 w-full">
                             <span className="truncate flex-1 text-left">{group.title}</span>
                              <Button
