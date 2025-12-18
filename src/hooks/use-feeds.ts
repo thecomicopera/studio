@@ -31,6 +31,7 @@ export function useFeeds() {
   const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
   const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
   const [lastRefresh, setLastRefresh] = useState(0);
+  const [singleFeedLoading, setSingleFeedLoading] = useState<string | null>(null);
 
   // Function to save feeds to localStorage for logged-out users
   const saveFeedsToLocal = (feedsToSave: Feed[]) => {
@@ -95,7 +96,7 @@ export function useFeeds() {
       feed: Pick<Feed, 'url' | 'category'>
     ): Promise<{ title: string; items: FeedItem[] }> => {
       const response = await fetch(
-        `${CORS_PROXY_URL}${feed.url}`
+        `${CORS_PROXY_URL}${encodeURIComponent(feed.url)}`
       );
       if (!response.ok) {
         throw new Error(
@@ -106,7 +107,7 @@ export function useFeeds() {
       if (!xmlString) {
         throw new Error(`Empty response from proxy for feed: ${feed.url}`);
       }
-      return parseRSS(xmlString, { url: feed.url, category: feed.category });
+      return parseRSS(xmlString, { url: feed.url, category: feed.category || 'Uncategorized' });
     },
     []
   );
@@ -185,6 +186,36 @@ export function useFeeds() {
 
     setIsLoading(false);
   }, [fetchAndParseFeed, user, db, lastRefresh]);
+
+  const refreshSingleFeed = useCallback(async (feedUrl: string) => {
+    const feedToRefresh = feeds.find(f => f.url === feedUrl);
+    if (!feedToRefresh) return;
+
+    setSingleFeedLoading(feedUrl);
+    setError(null);
+
+    try {
+      const { items: newItems } = await fetchAndParseFeed(feedToRefresh);
+
+      setItems(prevItems => {
+        const otherItems = prevItems.filter(item => item.feedUrl !== feedUrl);
+        return [...otherItems, ...newItems];
+      });
+
+      // Update hasNewItems status
+      setFeeds(prevFeeds => prevFeeds.map(f => f.url === feedUrl ? { ...f, hasNewItems: false } : f));
+      
+      // Mark the new items from this feed as seen
+      const guidsToMark = newItems.map(item => item.guid);
+      markItemsAsSeen(guidsToMark);
+
+    } catch (e) {
+      console.error(`Failed to refresh feed ${feedUrl}:`, e);
+      setError(`Could not refresh "${feedToRefresh.title}". Please check the URL or try again later.`);
+    } finally {
+      setSingleFeedLoading(null);
+    }
+  }, [feeds, fetchAndParseFeed, markItemsAsSeen]);
 
   useEffect(() => {
     async function loadFeeds() {
@@ -371,5 +402,5 @@ export function useFeeds() {
   });
 
 
-  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids, true), markFeedAsRead, toggleBookmark };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
 }

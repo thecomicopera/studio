@@ -55,7 +55,7 @@ export default function MainContent({
   selectedCategory,
   toggleBookmark,
 }: MainContentProps) {
-  const { updateFeed } = useFeeds();
+  const { updateFeed, refreshSingleFeed, singleFeedLoading } = useFeeds();
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
@@ -111,7 +111,7 @@ export default function MainContent({
     return [...filteredItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
-      return sortOption === 'newest' ? dateB - dateA : dateA - b.pubDate;
+      return sortOption === 'newest' ? dateB - dateA : dateA - dateB.getTime();
     });
   }, [filteredItems, sortOption]);
 
@@ -121,23 +121,30 @@ export default function MainContent({
   
   const groupedItems = useMemo(() => {
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
-    const groups = feeds.reduce((acc, feed) => {
-      acc[feed.title] = [];
-      return acc;
+    
+    // Create a map of URL to feed to handle cases where item.feedTitle might not match feed.title
+    const feedMap = new Map(feeds.map(f => [f.url, f]));
+
+    const groups = Array.from(feedMap.values()).reduce((acc, feed) => {
+        acc[feed.url] = [];
+        return acc;
     }, {} as Record<string, FeedItem[]>);
 
     sortedItems.forEach(item => {
-      const feedTitle = item.feedTitle || 'Uncategorized';
-      if (groups.hasOwnProperty(feedTitle)) {
-          groups[feedTitle].push(item);
-      }
+        if (groups.hasOwnProperty(item.feedUrl)) {
+            groups[item.feedUrl].push(item);
+        }
     });
 
-    return Object.entries(groups).sort(([, itemsA], [, itemsB]) => {
-        const newestA = itemsA.length > 0 ? new Date(itemsA[0].pubDate || 0).getTime() : -1;
-        const newestB = itemsB.length > 0 ? new Date(itemsB[0].pubDate || 0).getTime() : -1;
+    return Array.from(feedMap.values()).map(feed => ({
+        ...feed,
+        items: groups[feed.url] || []
+    })).sort((a, b) => {
+        const newestA = a.items.length > 0 ? new Date(a.items[0].pubDate || 0).getTime() : -1;
+        const newestB = b.items.length > 0 ? new Date(b.items[0].pubDate || 0).getTime() : -1;
         return newestB - newestA;
     });
+
   }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, feeds]);
 
   const defaultOpenAccordions = useMemo(() => {
@@ -148,7 +155,7 @@ export default function MainContent({
     
     const sortedGroups = groupedItems
       .slice(0, 3)
-      .map(([title]) => title);
+      .map((group) => group.url);
 
       setOpenAccordions(sortedGroups);
       return sortedGroups;
@@ -190,20 +197,20 @@ export default function MainContent({
   const handleNavigate = (direction: 'next' | 'prev') => {
     if (selection.scope === 'group') {
       if (!groupedItems) return;
-      const groupTitles = groupedItems.map(([title]) => title);
-      if (groupTitles.length === 0) return;
+      const groupIds = groupedItems.map(g => g.url);
+      if (groupIds.length === 0) return;
       
-      const currentIndex = selection.id ? groupTitles.indexOf(selection.id) : -1;
+      const currentIndex = selection.id ? groupIds.indexOf(selection.id) : -1;
       let nextIndex;
       if (direction === 'next') {
-        nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, groupTitles.length - 1);
+        nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, groupIds.length - 1);
       } else { // 'prev'
         nextIndex = currentIndex <= 0 ? 0 : currentIndex - 1;
       }
-      handleSetSelection({ scope: 'group', id: groupTitles[nextIndex] });
+      handleSetSelection({ scope: 'group', id: groupIds[nextIndex] });
     } else { // 'item' scope
         const currentList = groupedItems && selection.id
-            ? groupedItems.find(([title]) => items.find(i => i.guid === selection.id)?.feedTitle === title)?.[1] || sortedItems
+            ? groupedItems.find(g => items.find(i => i.guid === selection.id)?.feedUrl === g.url)?.items || sortedItems
             : sortedItems;
 
         if (currentList.length === 0) return;
@@ -228,14 +235,14 @@ export default function MainContent({
     if (!selection.id) return;
     
     if (selection.scope === 'group') {
-      const groupTitle = selection.id;
-      const isAccordionOpen = openAccordions.includes(groupTitle);
+      const groupId = selection.id;
+      const isAccordionOpen = openAccordions.includes(groupId);
       
       if (!isAccordionOpen) {
-        setOpenAccordions(prev => [...prev, groupTitle]);
+        setOpenAccordions(prev => [...prev, groupId]);
       }
       
-      const firstItemInGroup = groupedItems?.find(([title]) => title === groupTitle)?.[1]?.[0];
+      const firstItemInGroup = groupedItems?.find(g => g.url === groupId)?.items?.[0];
       if (firstItemInGroup) {
         handleSetSelection({ scope: 'item', id: firstItemInGroup.guid });
       }
@@ -256,7 +263,7 @@ export default function MainContent({
       if (selection.scope === 'item' && !selectedFeedUrl && !selectedCategory) {
           const item = items.find(i => i.guid === selection.id);
           if (item) {
-              handleSetSelection({ scope: 'group', id: item.feedTitle });
+              handleSetSelection({ scope: 'group', id: item.feedUrl });
           }
       }
   };
@@ -265,7 +272,7 @@ export default function MainContent({
     setOpenAccordions([]);
     if (selection.scope === 'item') {
         const item = items.find(i => i.guid === selection.id);
-        const groupToSelect = item ? item.feedTitle : null;
+        const groupToSelect = item ? item.feedUrl : null;
         handleSetSelection({ scope: 'group', id: groupToSelect });
     }
   }
@@ -431,16 +438,31 @@ export default function MainContent({
       
       {effectiveViewMode === 'list' && groupedItems && !selectedFeedUrl && !selectedCategory && (
         <Accordion type="multiple" className="space-y-2" value={openAccordions} onValueChange={setOpenAccordions}>
-            {groupedItems.map(([feedTitle, items]) => (
-                <AccordionItem value={feedTitle} key={feedTitle} className={cn("border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden",
-                    selection.scope === 'group' && selection.id === feedTitle && "border-primary ring-2 ring-primary"
+            {groupedItems.map((group) => (
+                <AccordionItem value={group.url} key={group.url} className={cn("border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden",
+                    selection.scope === 'group' && selection.id === group.url && "border-primary ring-2 ring-primary"
                 )}>
-                    <AccordionTrigger ref={el => accordionTriggerRefs.current[feedTitle] = el} className="p-4 hover:no-underline text-lg">
-                        <span className="truncate flex-1 text-left">{feedTitle}</span>
+                    <AccordionTrigger ref={el => accordionTriggerRefs.current[group.url] = el} className="p-4 hover:no-underline text-lg [&>svg]:hidden">
+                        <div className="flex items-center gap-4 w-full">
+                            <span className="truncate flex-1 text-left">{group.title}</span>
+                             <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={(e) => {
+                                e.stopPropagation();
+                                refreshSingleFeed(group.url);
+                                }}
+                                disabled={singleFeedLoading === group.url}
+                                className="text-muted-foreground hover:text-primary"
+                            >
+                                <RefreshCw className={cn("h-4 w-4", singleFeedLoading === group.url && "animate-spin")} />
+                            </Button>
+                            <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
+                        </div>
                     </AccordionTrigger>
                     <AccordionContent className="p-0">
                        <div className="divide-y divide-border">
-                         {items.length > 0 ? items.map(item => (
+                         {group.items.length > 0 ? group.items.map(item => (
                             <div key={item.guid} ref={el => itemRefs.current[item.guid] = el}>
                                 <FeedListItem 
                                     item={item}
