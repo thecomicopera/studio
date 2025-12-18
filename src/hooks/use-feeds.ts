@@ -190,20 +190,26 @@ export function useFeeds() {
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
     if (!feedToRefresh) return;
-
+  
     setSingleFeedLoading(feedUrl);
     setError(null);
-
+  
     try {
       const { items: newItems } = await fetchAndParseFeed(feedToRefresh);
-
-      setItems(prevItems => {
-        const otherItems = prevItems.filter(item => item.feedUrl !== feedUrl);
-        return [...otherItems, ...newItems];
-      });
+  
+      const updatedItems = items.filter(item => item.feedUrl !== feedUrl).concat(newItems);
+      setItems(updatedItems);
+      
+      // Update cache
+      try {
+        localStorage.setItem(CACHED_ITEMS_KEY, JSON.stringify(updatedItems));
+        localStorage.setItem(LAST_FETCH_KEY, String(Date.now()));
+      } catch (e) {
+        console.error("Failed to update cache for single feed refresh", e);
+      }
       
       const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
-
+  
       setFeeds(prevFeeds => prevFeeds.map(f => 
         f.url === feedUrl 
           ? { ...f, hasNewItems: hasNew } 
@@ -216,7 +222,7 @@ export function useFeeds() {
     } finally {
       setSingleFeedLoading(null);
     }
-  }, [feeds, fetchAndParseFeed, seenItemGuids]);
+  }, [feeds, items, fetchAndParseFeed, seenItemGuids]);
 
   useEffect(() => {
     async function loadFeeds() {
