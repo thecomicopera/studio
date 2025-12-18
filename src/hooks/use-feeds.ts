@@ -197,10 +197,13 @@ export function useFeeds() {
     try {
       const { items: newItems } = await fetchAndParseFeed(feedToRefresh);
   
-      const updatedItems = items.filter(item => item.feedUrl !== feedUrl).concat(newItems);
+      // Correctly combine the new items with items from other feeds
+      const otherItems = items.filter(item => item.feedUrl !== feedUrl);
+      const updatedItems = [...newItems, ...otherItems];
+  
       setItems(updatedItems);
       
-      // Update cache
+      // Update the main cache with the full, updated list
       try {
         localStorage.setItem(CACHED_ITEMS_KEY, JSON.stringify(updatedItems));
         localStorage.setItem(LAST_FETCH_KEY, String(Date.now()));
@@ -208,6 +211,7 @@ export function useFeeds() {
         console.error("Failed to update cache for single feed refresh", e);
       }
       
+      // Correctly determine if the feed has new items
       const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
   
       setFeeds(prevFeeds => prevFeeds.map(f => 
