@@ -205,17 +205,13 @@ export function useFeeds() {
       // Update hasNewItems status
       setFeeds(prevFeeds => prevFeeds.map(f => f.url === feedUrl ? { ...f, hasNewItems: false } : f));
       
-      // Mark the new items from this feed as seen
-      const guidsToMark = newItems.map(item => item.guid);
-      markItemsAsSeen(guidsToMark);
-
     } catch (e) {
       console.error(`Failed to refresh feed ${feedUrl}:`, e);
       setError(`Could not refresh "${feedToRefresh.title}". Please check the URL or try again later.`);
     } finally {
       setSingleFeedLoading(null);
     }
-  }, [feeds, fetchAndParseFeed, markItemsAsSeen]);
+  }, [feeds, fetchAndParseFeed]);
 
   useEffect(() => {
     async function loadFeeds() {
