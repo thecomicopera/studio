@@ -201,9 +201,14 @@ export function useFeeds() {
         const otherItems = prevItems.filter(item => item.feedUrl !== feedUrl);
         return [...otherItems, ...newItems];
       });
+      
+      const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
 
-      // Update hasNewItems status
-      setFeeds(prevFeeds => prevFeeds.map(f => f.url === feedUrl ? { ...f, hasNewItems: false } : f));
+      setFeeds(prevFeeds => prevFeeds.map(f => 
+        f.url === feedUrl 
+          ? { ...f, hasNewItems: hasNew } 
+          : f
+      ));
       
     } catch (e) {
       console.error(`Failed to refresh feed ${feedUrl}:`, e);
@@ -211,7 +216,7 @@ export function useFeeds() {
     } finally {
       setSingleFeedLoading(null);
     }
-  }, [feeds, fetchAndParseFeed]);
+  }, [feeds, fetchAndParseFeed, seenItemGuids]);
 
   useEffect(() => {
     async function loadFeeds() {
