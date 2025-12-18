@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
@@ -26,6 +25,7 @@ import { useFeeds } from '@/hooks/use-feeds';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { cn } from '@/lib/utils';
 import HotkeyHelp from '../hotkey-help';
+import PullToRefresh from '../ui/pull-to-refresh';
 
 
 const ITEMS_PER_PAGE = 12;
@@ -343,6 +343,7 @@ export default function MainContent({
 
   return (
     <>
+    <PullToRefresh onRefresh={onRefresh}>
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex-1 flex items-center gap-2">
@@ -442,22 +443,20 @@ export default function MainContent({
                 <AccordionItem value={group.url} key={group.url} className={cn("border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden",
                     selection.scope === 'group' && selection.id === group.url && "border-primary ring-2 ring-primary"
                 )}>
-                    <AccordionTrigger ref={el => accordionTriggerRefs.current[group.url] = el} className="p-4 hover:no-underline text-lg [&[data-state=open]>svg]:rotate-180">
-                        <div className="flex items-center gap-4 w-full">
-                            <span className="truncate flex-1 text-left">{group.title}</span>
-                             <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={(e) => {
-                                e.stopPropagation();
-                                refreshSingleFeed(group.url);
-                                }}
-                                disabled={singleFeedLoading === group.url}
-                                className="text-muted-foreground hover:text-primary"
-                            >
-                                <RefreshCw className={cn("h-4 w-4", singleFeedLoading === group.url && "animate-spin")} />
-                            </Button>
-                        </div>
+                    <AccordionTrigger ref={el => accordionTriggerRefs.current[group.url] = el} className="p-4 hover:no-underline text-lg">
+                        <span className="truncate flex-1 text-left">{group.title}</span>
+                         <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={(e) => {
+                            e.stopPropagation();
+                            refreshSingleFeed(group.url);
+                            }}
+                            disabled={singleFeedLoading === group.url}
+                            className="text-muted-foreground hover:text-primary"
+                        >
+                            <RefreshCw className={cn("h-4 w-4", singleFeedLoading === group.url && "animate-spin")} />
+                        </Button>
                     </AccordionTrigger>
                     <AccordionContent className="p-0">
                        <div className="divide-y divide-border">
@@ -488,6 +487,7 @@ export default function MainContent({
         </div>
       )}
     </div>
+    </PullToRefresh>
      <EditFeedDialog 
         feed={currentFeed}
         isOpen={isEditDialogOpen}
