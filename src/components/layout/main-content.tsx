@@ -457,7 +457,6 @@ export default function MainContent({
                             >
                                 <RefreshCw className={cn("h-4 w-4", singleFeedLoading === group.url && "animate-spin")} />
                             </Button>
-                            <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
                         </div>
                     </AccordionTrigger>
                     <AccordionContent className="p-0">
