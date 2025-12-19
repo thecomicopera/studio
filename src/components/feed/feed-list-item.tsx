@@ -3,7 +3,7 @@
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ListPlus, Share2, Bookmark, ChevronDown, BookOpen } from 'lucide-react';
+import { ListPlus, Share2, Bookmark, BookOpen } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
