@@ -2,6 +2,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { getLocalStorageItem, setLocalStorageItem } from '@/lib/safe-local-storage';
 
 interface ActivePlayer {
   id: string;
@@ -28,39 +29,27 @@ export const AudioPlayerProvider = ({ children }: { children: React.ReactNode })
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolumeState] = useState(1);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMutedState] = useState(false);
 
   useEffect(() => {
-    try {
-        const savedVolume = localStorage.getItem('playerVolume');
-        const savedMuted = localStorage.getItem('playerMuted');
-        if (savedVolume !== null) {
-            setVolumeState(parseFloat(savedVolume));
-        }
-        if (savedMuted !== null) {
-            setIsMuted(JSON.parse(savedMuted));
-        }
-    } catch(e) {
-        console.error("Failed to load volume settings from local storage", e);
+    const savedVolume = getLocalStorageItem('playerVolume');
+    const savedMuted = getLocalStorageItem('playerMuted');
+    if (savedVolume !== null) {
+        setVolumeState(parseFloat(savedVolume));
+    }
+    if (savedMuted !== null) {
+        setIsMutedState(JSON.parse(savedMuted));
     }
   }, []);
 
   const setVolume = (newVolume: number) => {
     setVolumeState(newVolume);
-    try {
-        localStorage.setItem('playerVolume', String(newVolume));
-    } catch (e) {
-        console.error("Failed to save volume to local storage", e);
-    }
+    setLocalStorageItem('playerVolume', String(newVolume));
   };
 
   const setMuted = (muted: boolean) => {
-      setIsMuted(muted);
-      try {
-        localStorage.setItem('playerMuted', JSON.stringify(muted));
-      } catch (e) {
-        console.error("Failed to save muted state to local storage", e);
-      }
+      setIsMutedState(muted);
+      setLocalStorageItem('playerMuted', JSON.stringify(muted));
   }
 
   const setActivePlayer = (player: ActivePlayer | null) => {

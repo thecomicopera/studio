@@ -13,6 +13,7 @@ import { useAuth } from '@/context/auth-context';
 import { savePlaybackProgressForUser } from '@/lib/firestore';
 import { useThrottle } from '@/hooks/use-throttle';
 import { useFirebase } from '@/context/firebase-provider';
+import { setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 
 interface AudioPlayerProps {
   item: FeedItem;
@@ -95,7 +96,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       const now = audio.currentTime;
       setCurrentTime(now);
       // Always save to localStorage for instant persistence on the current device
-      localStorage.setItem(`progress-${item.guid}`, String(now));
+      setLocalStorageItem(`progress-${item.guid}`, String(now));
       // Save to Firestore, throttled
       if (user) {
         saveProgressToFirestore(item.guid, now);
@@ -105,7 +106,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     const handleEnded = () => {
       setIsPlaying(false);
       setCurrentTime(0);
-      localStorage.removeItem(`progress-${item.guid}`);
+      removeLocalStorageItem(`progress-${item.guid}`);
       if (user && db) {
         savePlaybackProgressForUser(db, user.uid, item.guid, 0); // Reset progress on completion
       }

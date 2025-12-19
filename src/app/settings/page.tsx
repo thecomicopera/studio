@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useFeeds } from '@/hooks/use-feeds';
 import { useRouter } from 'next/navigation';
+import { removeLocalStorageItem } from '@/lib/safe-local-storage';
 
 const themes = [
     { value: 'dark', label: 'Aero (Default)' },
@@ -29,7 +30,7 @@ function SettingsContent() {
   const { toast } = useToast();
 
   const handleClearCache = () => {
-    localStorage.removeItem('seenItemGuids');
+    removeLocalStorageItem('seenItemGuids');
     toast({
       title: 'Cache Cleared',
       description: 'Your "seen" items history has been cleared.',

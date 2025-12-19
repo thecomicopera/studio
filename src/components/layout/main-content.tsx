@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
@@ -26,6 +27,7 @@ import { useHotkeys } from '@/hooks/use-hotkeys';
 import { cn } from '@/lib/utils';
 import HotkeyHelp from '../hotkey-help';
 import PullToRefresh from '../ui/pull-to-refresh';
+import { getLocalStorageItem, setLocalStorageItem } from '@/lib/safe-local-storage';
 
 
 const ITEMS_PER_PAGE = 12;
@@ -71,7 +73,7 @@ export default function MainContent({
 
   useEffect(() => {
     setIsClient(true);
-    const savedViewMode = localStorage.getItem('userViewMode');
+    const savedViewMode = getLocalStorageItem('userViewMode');
     if (savedViewMode) {
         setViewMode(savedViewMode as ViewMode);
     }
@@ -90,7 +92,7 @@ export default function MainContent({
   const handleViewModeChange = (mode: ViewMode | null) => {
     if (mode) {
       setViewMode(mode);
-      localStorage.setItem('userViewMode', mode);
+      setLocalStorageItem('userViewMode', mode);
     }
   };
 
@@ -111,7 +113,7 @@ export default function MainContent({
     return [...filteredItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
-      return sortOption === 'newest' ? dateB - dateA : dateA - dateB.getTime();
+      return sortOption === 'newest' ? dateB - dateA : dateA - b.getTime();
     });
   }, [filteredItems, sortOption]);
 

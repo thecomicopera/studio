@@ -6,6 +6,7 @@ import { parseRSS } from '@/lib/rss-parser';
 import { useAuth } from '@/context/auth-context';
 import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser, savePlaybackProgressForUser } from '@/lib/firestore';
 import { useFirebase } from '@/context/firebase-provider';
+import { getLocalStorageItem, setLocalStorageItem, getLocalStorageKeysByPrefix } from '@/lib/safe-local-storage';
 
 const CORS_PROXY_URL = 'https://corsproxy.io/?';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
@@ -35,22 +36,18 @@ export function useFeeds() {
 
   // Function to save feeds to localStorage for logged-out users
   const saveFeedsToLocal = (feedsToSave: Feed[]) => {
-    try {
-      localStorage.setItem(LOCAL_FEEDS_KEY, JSON.stringify(feedsToSave));
-    } catch (e) {
-      console.error('Failed to save feeds to localStorage', e);
-    }
+    setLocalStorageItem(LOCAL_FEEDS_KEY, JSON.stringify(feedsToSave));
   };
   
   // Load seen items from local storage on mount
   useEffect(() => {
-    try {
-      const storedGuids = localStorage.getItem(SEEN_ITEMS_KEY);
-      if (storedGuids) {
+    const storedGuids = getLocalStorageItem(SEEN_ITEMS_KEY);
+    if (storedGuids) {
+      try {
         setSeenItemGuids(new Set(JSON.parse(storedGuids)));
+      } catch (e) {
+         console.error("Failed to parse seen items from localStorage", e);
       }
-    } catch (e) {
-      console.error("Failed to load seen items from localStorage", e);
     }
   }, []);
   
@@ -67,13 +64,14 @@ export function useFeeds() {
         setBookmarkedGuids(new Set());
         // For logged-out users, load progress from localStorage
         const localProgress: Record<string, number> = {};
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith('progress-')) {
-                const guid = key.substring('progress-'.length);
-                localProgress[guid] = Number(localStorage.getItem(key));
+        const progressKeys = getLocalStorageKeysByPrefix('progress-');
+        progressKeys.forEach(key => {
+            const guid = key.substring('progress-'.length);
+            const progressValue = getLocalStorageItem(key);
+            if (progressValue) {
+                 localProgress[guid] = Number(progressValue);
             }
-        }
+        });
         setPlaybackProgress(localProgress);
     }
   }, [user, db]);
@@ -82,11 +80,7 @@ export function useFeeds() {
     setSeenItemGuids(prevGuids => {
       const newGuids = new Set(prevGuids);
       guids.forEach(guid => newGuids.add(guid));
-      try {
-        localStorage.setItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newGuids)));
-      } catch (e) {
-        console.error("Failed to save seen items to localStorage", e);
-      }
+      setLocalStorageItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newGuids)));
       return newGuids;
     });
   }, []);
@@ -167,14 +161,11 @@ export function useFeeds() {
     setItems(allNewItems);
     
     // Cache the newly fetched items and timestamp
-    try {
-        localStorage.setItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
-        const now = Date.now();
-        localStorage.setItem(LAST_FETCH_KEY, String(now));
-        if (force) setLastRefresh(now);
-    } catch(e) {
-        console.error("Failed to save items to localStorage", e);
-    }
+    setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
+    const now = Date.now();
+    setLocalStorageItem(LAST_FETCH_KEY, String(now));
+    if (force) setLastRefresh(now);
+
 
     if (anyFeedTitleChanged) {
         if (user && db) {
@@ -195,34 +186,20 @@ export function useFeeds() {
     setError(null);
   
     try {
-      // 1. Fetch the new items for the specific feed
       const { items: newItems } = await fetchAndParseFeed(feedToRefresh);
-  
-      // 2. Get all existing items from *other* feeds
       const otherItems = items.filter(item => item.feedUrl !== feedUrl);
-      
-      // 3. Combine the lists
-      const updatedItems = [...newItems, ...otherItems];
+      const updatedAllItems = [...newItems, ...otherItems];
   
-      // 4. Update the main items state and cache
-      setItems(updatedItems);
-      try {
-        localStorage.setItem(CACHED_ITEMS_KEY, JSON.stringify(updatedItems));
-        localStorage.setItem(LAST_FETCH_KEY, String(Date.now()));
-      } catch (e) {
-        console.error("Failed to update cache for single feed refresh", e);
-      }
-      
-      // 5. Update the `hasNewItems` flag for the specific feed
-      setFeeds(prevFeeds => {
-        const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
-        return prevFeeds.map(f => 
-          f.url === feedUrl 
-            ? { ...f, hasNewItems: hasNew } 
-            : f
-        );
-      });
-      
+      setItems(updatedAllItems);
+      setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(updatedAllItems));
+      setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
+  
+      const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
+      setFeeds(currentFeeds =>
+        currentFeeds.map(f =>
+          f.url === feedUrl ? { ...f, hasNewItems: hasNew } : f
+        )
+      );
     } catch (e) {
       console.error(`Failed to refresh feed ${feedUrl}:`, e);
       setError(`Could not refresh "${feedToRefresh.title}". Please check the URL or try again later.`);
@@ -251,17 +228,17 @@ export function useFeeds() {
             }
         }
       } else if (!user && db === null) { // Only run for logged out user if firebase is not configured
-        try {
-          const localFeedsJSON = localStorage.getItem(LOCAL_FEEDS_KEY);
-          if (localFeedsJSON) {
+        const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
+        if (localFeedsJSON) {
+          try {
             initialFeeds = JSON.parse(localFeedsJSON);
-          } else {
+          } catch(e) {
+            console.error("Failed to parse local feeds, using defaults.", e);
             initialFeeds = defaultFeeds;
-            saveFeedsToLocal(defaultFeeds);
           }
-        } catch (e) {
-          console.error("Failed to load feeds from localStorage", e);
+        } else {
           initialFeeds = defaultFeeds;
+          saveFeedsToLocal(defaultFeeds);
         }
       } else {
           // Waiting for user/db to be determined
@@ -271,22 +248,22 @@ export function useFeeds() {
       setFeeds(initialFeeds);
       
       // Check for cached items
-      try {
-        const cachedItemsJSON = localStorage.getItem(CACHED_ITEMS_KEY);
-        const lastFetchStr = localStorage.getItem(LAST_FETCH_KEY);
-        const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
+      const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
+      const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
+      const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
 
-        if (cachedItemsJSON && Date.now() - lastFetch < CACHE_TTL) {
-            // If cache is valid, load it and finish loading state
+      if (cachedItemsJSON && Date.now() - lastFetch < CACHE_TTL) {
+          // If cache is valid, load it and finish loading state
+          try {
             setItems(JSON.parse(cachedItemsJSON));
             setIsLoading(false);
-        } else {
-            // Otherwise, refresh from network
-            refreshFeeds(initialFeeds, seenItemGuids);
-        }
-      } catch (e) {
-        console.error("Failed to load cached items, fetching from network.", e);
-        refreshFeeds(initialFeeds, seenItemGuids);
+          } catch(e) {
+             console.error("Failed to parse cached items, fetching from network.", e);
+             refreshFeeds(initialFeeds, seenItemGuids);
+          }
+      } else {
+          // Otherwise, refresh from network
+          refreshFeeds(initialFeeds, seenItemGuids);
       }
     }
     loadFeeds();

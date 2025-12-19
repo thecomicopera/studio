@@ -2,6 +2,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useMemo, ReactNode } from 'react';
+import { getLocalStorageItem, setLocalStorageItem } from '@/lib/safe-local-storage';
 
 type Theme = 'dark' | 'light' | 'theme-ocean' | 'theme-forest' | 'theme-sunset' | 'theme-matrix' | 'theme-cyber' | 'theme-hot-lava' | 'theme-vintage-book';
 
@@ -34,13 +35,9 @@ export function ThemeProvider({
   useEffect(() => {
     // On mount, read the theme from storage and set it.
     // This effect runs only on the client, avoiding server/client mismatch.
-    try {
-        const storedTheme = localStorage.getItem(storageKey) as Theme | null;
-        if (storedTheme) {
-            setTheme(storedTheme);
-        }
-    } catch (e) {
-        console.error('Failed to read theme from localStorage', e);
+    const storedTheme = getLocalStorageItem(storageKey) as Theme | null;
+    if (storedTheme) {
+        setTheme(storedTheme);
     }
   }, [storageKey]);
 
@@ -58,11 +55,7 @@ export function ThemeProvider({
   const value = useMemo(() => ({
     theme,
     setTheme: (newTheme: Theme) => {
-      try {
-        localStorage.setItem(storageKey, newTheme);
-      } catch (e) {
-        console.error('Failed to save theme to localStorage', e);
-      }
+      setLocalStorageItem(storageKey, newTheme);
       setTheme(newTheme);
     },
   }), [theme, storageKey]);
