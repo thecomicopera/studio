@@ -1,3 +1,4 @@
+'use client';
 
 import type { FeedItem, Chapter } from './types';
 
@@ -111,7 +112,7 @@ export async function parseRSS(
     const imageUrlFromImageTag = entry.querySelector('image > url')?.textContent?.trim() || null;
     
     let imageFromDescription: string | null = null;
-    if (typeof window !== 'undefined' && descriptionContent) {
+    if (descriptionContent) {
         const descriptionDoc = parser.parseFromString(descriptionContent, 'text/html');
         const imgTag = descriptionDoc.querySelector('img');
         imageFromDescription = imgTag?.getAttribute('src') || null;
