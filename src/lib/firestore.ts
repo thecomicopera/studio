@@ -12,28 +12,45 @@ import {
 } from 'firebase/firestore';
 import type { Feed } from './types';
 
-// Helper to encode a string to a Firestore-safe key
+// Helper to encode a string to a Firestore-safe base64url string
 const encodeKey = (key: string): string => {
-    // Firestore keys cannot be empty, so handle that case.
     if (!key) return '__empty__';
-    
-    // Base64 encode and then make it URL-safe
-    return btoa(unescape(encodeURIComponent(key)))
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=/g, '');
+
+    // 1. Encode string to UTF-8 bytes
+    const utf8Bytes = new TextEncoder().encode(key);
+
+    // 2. Convert bytes to a binary string
+    const binaryString = String.fromCharCode(...utf8Bytes);
+
+    // 3. Base64 encode the binary string
+    const base64 = btoa(binaryString);
+
+    // 4. Make it URL-safe (base64url)
+    return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
-// Helper to decode a Firestore-safe key back to a string
+// Helper to decode a Firestore-safe base64url string back to a string
 const decodeKey = (key: string): string => {
     if (key === '__empty__') return '';
 
+    // 1. Convert from base64url back to base64
     let base64 = key.replace(/-/g, '+').replace(/_/g, '/');
-    // Pad with '=' to make the length a multiple of 4
+    // 2. Pad with '=' to make the length a multiple of 4
     while (base64.length % 4) {
         base64 += '=';
     }
-    return decodeURIComponent(escape(atob(base64)));
+
+    // 3. Decode base64 to a binary string
+    const binaryString = atob(base64);
+
+    // 4. Convert binary string to a Uint8Array
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+    }
+
+    // 5. Decode UTF-8 bytes back to a string
+    return new TextDecoder().decode(bytes);
 }
 
 
