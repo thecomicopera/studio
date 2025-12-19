@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
 import { ExternalLink, ListPlus, Share2, Bookmark, BookOpen } from 'lucide-react';
@@ -32,7 +32,7 @@ interface FeedItemCardProps {
   isSelected?: boolean;
 }
 
-export default function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
+function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
@@ -173,3 +173,5 @@ export default function FeedItemCard({ item, toggleBookmark, isSelected }: FeedI
     </>
   );
 }
+
+export default memo(FeedItemCard);

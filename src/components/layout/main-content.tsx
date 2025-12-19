@@ -30,8 +30,6 @@ import PullToRefresh from '../ui/pull-to-refresh';
 import { getLocalStorageItem, setLocalStorageItem } from '@/lib/safe-local-storage';
 
 
-const ITEMS_PER_PAGE = 12;
-
 type Selection = 
   | { scope: 'group'; id: string | null }
   | { scope: 'item'; id: string | null };
@@ -59,8 +57,6 @@ export default function MainContent({
 }: MainContentProps) {
   const { updateFeed, refreshSingleFeed, singleFeedLoading } = useFeeds();
   const [sortOption, setSortOption] = useState<SortOption>('newest');
-  const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
-  const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
@@ -79,9 +75,8 @@ export default function MainContent({
     }
   }, []);
 
-  // Reset visible items when the feed or items change
+  // Reset selection when the feed or items change
   useEffect(() => {
-    setVisibleItemsCount(ITEMS_PER_PAGE);
     if (selectedFeedUrl || selectedCategory) {
         setSelection({ scope: 'item', id: null });
     } else {
@@ -116,10 +111,6 @@ export default function MainContent({
       return sortOption === 'newest' ? dateB - dateA : dateA - b.getTime();
     });
   }, [filteredItems, sortOption]);
-
-  const displayedItems = useMemo(() => {
-    return sortedItems.slice(0, visibleItemsCount);
-  }, [sortedItems, visibleItemsCount]);
   
   const groupedItems = useMemo(() => {
     if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
@@ -288,16 +279,6 @@ export default function MainContent({
     { key: ';', callback: handleCollapseAll },
   ]);
 
-  const handleLoadMore = () => {
-    setIsLoadMoreLoading(true);
-    setTimeout(() => {
-       setVisibleItemsCount(
-         (prevCount) => prevCount + ITEMS_PER_PAGE
-       );
-       setIsLoadMoreLoading(false);
-    }, 500);
-  };
-  
   const handleUpdateFeed = async (originalUrl: string, newUrl: string, newCategory: string) => {
     await updateFeed(originalUrl, newUrl, newCategory);
   };
@@ -394,7 +375,7 @@ export default function MainContent({
         </div>
       )}
 
-      {isLoading && displayedItems.length === 0 && (
+      {isLoading && sortedItems.length === 0 && (
          effectiveViewMode === 'grid' ? renderGridSkeleton() : renderListSkeleton()
       )}
 
@@ -411,7 +392,7 @@ export default function MainContent({
       
       {effectiveViewMode === 'grid' && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {displayedItems.map((item) => (
+          {sortedItems.map((item) => (
             <div key={item.guid} ref={el => itemRefs.current[item.guid] = el}>
                 <FeedItemCard
                 item={item}
@@ -455,7 +436,7 @@ export default function MainContent({
                             refreshSingleFeed(group.url);
                             }}
                             disabled={singleFeedLoading === group.url}
-                            className="text-muted-foreground hover:text-primary"
+                            className="text-muted-foreground hover:text-primary mr-2"
                         >
                             <RefreshCw className={cn("h-4 w-4", singleFeedLoading === group.url && "animate-spin")} />
                         </Button>
@@ -480,14 +461,6 @@ export default function MainContent({
         </Accordion>
       )}
 
-      {effectiveViewMode === 'grid' && visibleItemsCount < sortedItems.length && (
-        <div className="flex justify-center pt-4">
-          <Button onClick={handleLoadMore} variant="outline" disabled={isLoadMoreLoading}>
-             {isLoadMoreLoading ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : null}
-            Load More
-          </Button>
-        </div>
-      )}
     </div>
     </PullToRefresh>
      <EditFeedDialog 

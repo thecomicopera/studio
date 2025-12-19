@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
 import { ListPlus, Share2, Bookmark, ChevronDown, BookOpen } from 'lucide-react';
@@ -36,7 +36,7 @@ interface FeedListItemProps {
   isSelected?: boolean;
 }
 
-export default function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
+function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
@@ -133,9 +133,7 @@ export default function FeedListItem({ item, toggleBookmark, isSelected }: FeedL
                             </TooltipTrigger>
                             <TooltipContent><p>Share</p></TooltipContent>
                         </Tooltip>
-                         <AccordionTrigger className="p-2 -mr-2 [&[data-state=open]>svg]:rotate-180">
-                            <ChevronDown className="h-4 w-4 transition-transform duration-200" />
-                         </AccordionTrigger>
+                         <AccordionTrigger className="p-2 -mr-2 [&[data-state=open]>svg]:rotate-180" />
                     </TooltipProvider>
                 </div>
             </div>
@@ -179,3 +177,4 @@ export default function FeedListItem({ item, toggleBookmark, isSelected }: FeedL
     </>
   );
 }
+export default memo(FeedListItem);
