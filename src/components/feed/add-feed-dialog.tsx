@@ -49,11 +49,15 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
       setOpen(false);
     } catch (error: any) {
       const errorMessage = error.message || 'An unknown error occurred.';
-      let description = 'Please check the URL and try again.';
+      let description = 'Could not fetch the feed. Please check the URL and your network connection.';
+      
       if (errorMessage.includes('Failed to parse XML')) {
         description =
-          'The provided URL does not appear to be a valid RSS or Atom feed.';
+          'The URL is valid, but it does not point to a compatible RSS or Atom feed.';
+      } else if (errorMessage.includes('already been added')) {
+        description = 'You are already subscribed to this feed.';
       }
+
       toast({
         variant: 'destructive',
         title: 'Failed to add feed',
