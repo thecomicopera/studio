@@ -3,7 +3,7 @@
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ListPlus, Share2, Bookmark, BookOpen } from 'lucide-react';
+import { ListPlus, Share2, Bookmark, BookOpen, ChevronDown } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -72,72 +72,73 @@ function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
         item.isSeen && "opacity-60 hover:opacity-100",
         isSelected && "bg-primary/10"
         )}>
-        <div className="p-4 bg-transparent hover:bg-accent/10 transition-colors duration-200">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <div className="flex-grow">
-                    <a
-                        href={item.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
-                    >
-                        {item.title}
-                    </a>
-                    <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
-                        <span>
-                            {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
-                        </span>
-                        {item.readingTime && isArticle && (
-                            <>
-                            <span className="mx-1.5">&middot;</span>
-                            <span>{item.readingTime} min read</span>
-                            </>
-                        )}
-                    </p>
-                </div>
-                <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center">
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); toggleBookmark(item.guid); }}>
-                                    <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent><p>Bookmark</p></TooltipContent>
-                        </Tooltip>
-                        {isPodcast && (
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); handleAddToQueue(); }}>
-                                        <ListPlus className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent><p>Add to Queue</p></TooltipContent>
-                            </Tooltip>
-                        )}
-                         {isArticle && item.fullContent && (
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); setIsReaderOpen(true); }} className="read-button">
-                                    <BookOpen className="h-4 w-4" />
-                                </Button>
-                                </TooltipTrigger>
-                                <TooltipContent><p>Read in App</p></TooltipContent>
-                            </Tooltip>
-                        )}
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); handleShare(); }}>
-                                    <Share2 className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent><p>Share</p></TooltipContent>
-                        </Tooltip>
-                         <AccordionTrigger className="p-2 -mr-2 [&[data-state=open]>svg]:rotate-180" />
-                    </TooltipProvider>
-                </div>
+        <AccordionTrigger className="p-4 hover:no-underline hover:bg-accent/10 focus:bg-accent/10 transition-colors duration-200 [&[data-state=open]>div>div>div>svg.chevron]:rotate-180">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full">
+            <div className="flex-grow text-left">
+              <a
+                href={item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
+              >
+                {item.title}
+              </a>
+              <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
+                <span>
+                  {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
+                </span>
+                {item.readingTime && isArticle && (
+                  <>
+                    <span className="mx-1.5">&middot;</span>
+                    <span>{item.readingTime} min read</span>
+                  </>
+                )}
+              </p>
             </div>
-        </div>
+            <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); toggleBookmark(item.guid); }}>
+                      <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent><p>Bookmark</p></TooltipContent>
+                </Tooltip>
+                {isPodcast && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); handleAddToQueue(); }}>
+                        <ListPlus className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Add to Queue</p></TooltipContent>
+                  </Tooltip>
+                )}
+                {isArticle && item.fullContent && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); setIsReaderOpen(true); }} className="read-button">
+                        <BookOpen className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Read in App</p></TooltipContent>
+                  </Tooltip>
+                )}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); handleShare(); }}>
+                      <Share2 className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent><p>Share</p></TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+               <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 chevron" />
+            </div>
+          </div>
+        </AccordionTrigger>
         <AccordionContent>
             <div className="p-4 pt-0">
                 <div className="flex items-start gap-4">
