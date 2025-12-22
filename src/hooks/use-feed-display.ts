@@ -1,0 +1,241 @@
+
+'use client';
+
+import { useState, useMemo, useEffect, useRef } from 'react';
+import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
+import { useHotkeys } from './use-hotkeys';
+import { getLocalStorageItem } from '@/lib/safe-local-storage';
+
+export type Selection =
+  | { scope: 'group'; id: string | null }
+  | { scope: 'item'; id: string | null };
+
+interface UseFeedDisplayProps {
+  items: FeedItem[];
+  feeds: Feed[];
+  selectedFeedUrl: string | null;
+  selectedCategory: string | null;
+  viewMode: ViewMode;
+}
+
+export function useFeedDisplay({
+  items,
+  feeds,
+  selectedFeedUrl,
+  selectedCategory,
+  viewMode,
+}: UseFeedDisplayProps) {
+  const [sortOption, setSortOption] = useState<SortOption>('newest');
+  const [selection, setSelection] = useState<Selection>({ scope: 'group', id: null });
+  const [openAccordions, setOpenAccordions] = useState<string[]>([]);
+  const [isClient, setIsClient] = useState(false);
+
+  const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const accordionTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  // Reset selection when the feed or items change
+  useEffect(() => {
+    if (selectedFeedUrl || selectedCategory) {
+      setSelection({ scope: 'item', id: null });
+    } else {
+      setSelection({ scope: 'group', id: null });
+    }
+  }, [items, selectedFeedUrl, selectedCategory]);
+
+  const filteredItems = useMemo(() => {
+    if (selectedFeedUrl === 'bookmarks') {
+      return items.filter((item) => item.isBookmarked);
+    }
+    if (selectedFeedUrl) {
+      return items.filter((item) => item.feedUrl === selectedFeedUrl);
+    }
+    if (selectedCategory) {
+      return items.filter((item) => item.feedCategory === selectedCategory);
+    }
+    return items;
+  }, [items, selectedFeedUrl, selectedCategory]);
+
+  const sortedItems = useMemo(() => {
+    return [...filteredItems].sort((a, b) => {
+      const dateA = new Date(a.pubDate || 0).getTime();
+      const dateB = new Date(b.pubDate || 0).getTime();
+      return sortOption === 'newest' ? dateB - dateA : dateA - b.getTime();
+    });
+  }, [filteredItems, sortOption]);
+
+  const groupedItems = useMemo(() => {
+    if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
+
+    const feedMap = new Map(feeds.map((f) => [f.url, f]));
+    const groups: Record<string, FeedItem[]> = {};
+    for (const feed of feedMap.values()) {
+        groups[feed.url] = [];
+    }
+
+    sortedItems.forEach((item) => {
+      if (groups.hasOwnProperty(item.feedUrl)) {
+        groups[item.feedUrl].push(item);
+      }
+    });
+
+    return Array.from(feedMap.values())
+      .map((feed) => ({
+        ...feed,
+        items: groups[feed.url] || [],
+      }))
+      .sort((a, b) => {
+        const newestA =
+          a.items.length > 0 ? new Date(a.items[0].pubDate || 0).getTime() : -1;
+        const newestB =
+          b.items.length > 0 ? new Date(b.items[0].pubDate || 0).getTime() : -1;
+        return newestB - newestA;
+      });
+  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, feeds]);
+
+    useEffect(() => {
+        if (!groupedItems) return;
+        const shouldCollapse = isClient && window.matchMedia('(max-width: 767px)').matches;
+        if (shouldCollapse) {
+            setOpenAccordions([]);
+            return;
+        }
+        
+        const defaultOpen = groupedItems.slice(0, 3).map((group) => group.url);
+        setOpenAccordions(defaultOpen);
+
+    }, [groupedItems, isClient]);
+
+
+  const currentFeed = useMemo(() => {
+    if (!selectedFeedUrl) return null;
+    return feeds.find((f) => f.url === selectedFeedUrl) || null;
+  }, [feeds, selectedFeedUrl]);
+
+  const currentFeedTitle = useMemo(() => {
+    if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
+    if (selectedCategory) return selectedCategory;
+    if (currentFeed) return currentFeed.title;
+    return 'All Feeds';
+  }, [currentFeed, selectedFeedUrl, selectedCategory]);
+
+  const handleSetSelection = (newSelection: Selection) => {
+    setSelection(newSelection);
+    if (newSelection.id) {
+      let ref: HTMLElement | null | undefined;
+      if (newSelection.scope === 'group') {
+        ref = accordionTriggerRefs.current[newSelection.id];
+      } else {
+        ref = itemRefs.current[newSelection.id];
+      }
+      setTimeout(() => ref?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+    }
+  };
+
+  const handleNavigate = (direction: 'next' | 'prev') => {
+    if (selection.scope === 'group') {
+      if (!groupedItems) return;
+      const groupIds = groupedItems.map((g) => g.url);
+      if (groupIds.length === 0) return;
+
+      const currentIndex = selection.id ? groupIds.indexOf(selection.id) : -1;
+      let nextIndex;
+      if (direction === 'next') {
+        nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, groupIds.length - 1);
+      } else {
+        nextIndex = currentIndex <= 0 ? 0 : currentIndex - 1;
+      }
+      handleSetSelection({ scope: 'group', id: groupIds[nextIndex] });
+    } else {
+      const currentList =
+        groupedItems && selection.id
+          ? groupedItems.find((g) => items.find((i) => i.guid === selection.id)?.feedUrl === g.url)?.items || sortedItems
+          : sortedItems;
+
+      if (currentList.length === 0) return;
+
+      const currentIndex = selection.id ? currentList.findIndex((item) => item.guid === selection.id) : -1;
+      let nextIndex;
+
+      if (direction === 'next') {
+        nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, currentList.length - 1);
+      } else {
+        nextIndex = currentIndex <= 0 ? 0 : currentIndex - 1;
+      }
+
+      const nextItem = currentList[nextIndex];
+      if (nextItem) {
+        handleSetSelection({ scope: 'item', id: nextItem.guid });
+      }
+    }
+  };
+
+  const handleOpen = () => {
+    if (!selection.id) return;
+
+    if (selection.scope === 'group') {
+      const groupId = selection.id;
+      if (!openAccordions.includes(groupId)) {
+        setOpenAccordions((prev) => [...prev, groupId]);
+      }
+      const firstItemInGroup = groupedItems?.find((g) => g.url === groupId)?.items?.[0];
+      if (firstItemInGroup) {
+        handleSetSelection({ scope: 'item', id: firstItemInGroup.guid });
+      }
+    } else {
+      const item = sortedItems.find((i) => i.guid === selection.id);
+      if (!item) return;
+
+      if (item.fullContent && !item.enclosure?.type.startsWith('audio') && !item.enclosure?.type.startsWith('video')) {
+        const button = itemRefs.current[item.guid]?.querySelector<HTMLButtonElement>('.read-button');
+        button?.click();
+      } else {
+        window.open(item.link, '_blank', 'noopener,noreferrer');
+      }
+    }
+  };
+
+  const handleEscape = () => {
+    if (selection.scope === 'item' && !selectedFeedUrl && !selectedCategory) {
+      const item = items.find((i) => i.guid === selection.id);
+      if (item) {
+        handleSetSelection({ scope: 'group', id: item.feedUrl });
+      }
+    }
+  };
+
+  const handleCollapseAll = () => {
+    setOpenAccordions([]);
+    if (selection.scope === 'item') {
+      const item = items.find((i) => i.guid === selection.id);
+      handleSetSelection({ scope: 'group', id: item ? item.feedUrl : null });
+    }
+  };
+
+  useHotkeys([
+    { key: 'j', callback: () => handleNavigate('prev') },
+    { key: 'k', callback: () => handleNavigate('next') },
+    { key: 'l', callback: handleOpen },
+    { key: 'Escape', callback: handleEscape },
+    { key: ';', callback: handleCollapseAll },
+  ]);
+
+  return {
+    isClient,
+    sortOption,
+    setSortOption,
+    selection,
+    openAccordions,
+    setOpenAccordions,
+    itemRefs,
+    accordionTriggerRefs,
+    filteredItems,
+    sortedItems,
+    groupedItems,
+    currentFeed,
+    currentFeedTitle,
+  };
+}
