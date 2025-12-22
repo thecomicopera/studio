@@ -7,8 +7,11 @@ import MainContent from '@/components/layout/main-content';
 import Sidebar from '@/components/layout/sidebar';
 import { useFeeds } from '@/hooks/use-feeds';
 import type { Feed } from '@/lib/types';
+import QueuePlayer from '@/components/queue/queue-player';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
+  const router = useRouter();
   const {
     feeds,
     items,
@@ -17,10 +20,9 @@ export default function Home() {
     addFeed,
     removeFeed,
     reorderFeeds,
-    editFeedCategory,
-    refreshFeeds,
     markFeedAsRead,
     toggleBookmark,
+    refreshFeeds,
   } = useFeeds();
   const [selectedFeedUrl, setSelectedFeedUrl] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -31,10 +33,15 @@ export default function Home() {
     setSelectedCategory(null);
     return newUrl;
   };
-  
+
   const handleSelect = (url: string | null, category: string | null = null) => {
+    if (url !== 'bookmarks' && url !== null && window.innerWidth <= 768) {
+       router.push('/');
+    }
+    
     setSelectedFeedUrl(url);
     setSelectedCategory(category);
+
     if (url && url !== 'bookmarks') {
       markFeedAsRead(url);
     }
@@ -61,7 +68,7 @@ export default function Home() {
             onSelectFeed={handleSelect}
             onAddFeed={handleAddFeed}
           />
-          <div className="flex-1 container mx-auto p-4 md:p-6 lg:p-8">
+          <main className="flex-1 container mx-auto p-4 md:p-6 lg:p-8 pb-28">
             <MainContent
               items={items}
               isLoading={isLoading}
@@ -72,7 +79,7 @@ export default function Home() {
               selectedCategory={selectedCategory}
               toggleBookmark={toggleBookmark}
             />
-          </div>
+          </main>
           <footer className="py-4">
             <p className="text-center text-xs text-muted-foreground">
               ThreadTangler - Your personal feed curator.
@@ -80,6 +87,7 @@ export default function Home() {
           </footer>
         </div>
       </div>
+      <QueuePlayer />
     </div>
   );
 }

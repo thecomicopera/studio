@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import type { Feed, ViewMode } from '@/lib/types';
+import { useState, useEffect } from 'react';
+import type { Feed, FeedItem, ViewMode } from '@/lib/types';
 import EditFeedDialog from '../feed/edit-feed-dialog';
 import { useFeeds } from '@/hooks/use-feeds';
 import HotkeyHelp from '../hotkey-help';
@@ -10,9 +10,10 @@ import PullToRefresh from '../ui/pull-to-refresh';
 import { MainContentHeader } from './main-content-header';
 import { useFeedDisplay } from '@/hooks/use-feed-display';
 import { FeedContent } from './feed-content';
+import { getLocalStorageItem } from '@/lib/safe-local-storage';
 
 interface MainContentProps {
-  items: Feed[];
+  items: FeedItem[];
   isLoading: boolean;
   error: string | null;
   onRefresh: () => void;
@@ -35,6 +36,13 @@ export default function MainContent({
   const { updateFeed } = useFeeds();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+
+  useEffect(() => {
+    const savedViewMode = getLocalStorageItem('userViewMode');
+    if (savedViewMode) {
+      setViewMode(savedViewMode as ViewMode);
+    }
+  }, []);
 
   const {
     currentFeed,
