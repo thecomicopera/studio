@@ -48,12 +48,29 @@ function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
   }, [item.description]);
 
 
-  const handleAddToQueue = () => {
+  const handleAddToQueue = (e: React.MouseEvent) => {
+    e.stopPropagation();
     addToQueue(item);
     toast({
       title: 'Added to Queue',
       description: `"${item.title}" has been added to the playback queue.`,
     });
+  };
+  
+  const handleToggleBookmark = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toggleBookmark(item.guid);
+  };
+
+  const handleOpenReader = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      setIsReaderOpen(true);
+  }
+
+  const handleCardClick = () => {
+    if (isArticle && item.fullContent) {
+      setIsReaderOpen(true);
+    }
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
@@ -63,10 +80,13 @@ function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
 
   return (
     <>
-    <Card className={cn(
+    <Card 
+      onClick={handleCardClick}
+      className={cn(
       "flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/10 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden",
       item.isSeen && "opacity-70 hover:opacity-100",
-      isSelected && "border-primary ring-2 ring-primary"
+      isSelected && "border-primary ring-2 ring-primary",
+      isArticle && item.fullContent && "cursor-pointer"
       )}>
       {isVideo && <VideoPlayer item={item} />}
       {isModel && item.enclosure?.url && <ModelViewer url={item.enclosure.url} />}
@@ -77,17 +97,18 @@ function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
             href={item.link}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
             className="hover:text-primary transition-colors"
           >
             {item.title}
           </a>
         </CardTitle>
         <div className="flex items-center flex-shrink-0">
-            <Button variant="ghost" size="icon-sm" onClick={() => toggleBookmark(item.guid)}>
+            <Button variant="ghost" size="icon-sm" onClick={handleToggleBookmark}>
                 <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
             </Button>
             <Button variant="ghost" size="icon-sm" asChild>
-                <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab">
+                <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab" onClick={(e) => e.stopPropagation()}>
                     <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
                 </a>
             </Button>
@@ -149,12 +170,12 @@ function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
                 </Button>
             )}
              {isArticle && item.fullContent && (
-                <Button variant="outline" size="sm" onClick={() => setIsReaderOpen(true)} className="read-button">
+                <Button variant="outline" size="sm" onClick={handleOpenReader} className="read-button">
                     <BookOpen className="mr-2 h-4 w-4" />
                     Read
                 </Button>
              )}
-            <Button variant="outline" size="sm" onClick={handleShare}>
+            <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleShare(); }}>
                 <Share2 className="mr-2 h-4 w-4" />
                 Share
             </Button>
