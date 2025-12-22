@@ -87,21 +87,33 @@ export function useFeeds() {
 
   const fetchAndParseFeed = useCallback(
     async (
-      feed: Pick<Feed, 'url' | 'category'>
+      feed: Pick<Feed, 'url' | 'category'>,
+      retries = 2
     ): Promise<{ title: string; items: FeedItem[] }> => {
-      const response = await fetch(
-        `${CORS_PROXY_URL}${encodeURIComponent(feed.url)}`
-      );
-      if (!response.ok) {
-        throw new Error(
-          `Failed to fetch feed: ${feed.url} (status: ${response.status})`
+      try {
+        const response = await fetch(
+          `${CORS_PROXY_URL}${encodeURIComponent(feed.url)}`
         );
+        if (!response.ok) {
+          throw new Error(
+            `Failed to fetch feed: ${feed.url} (status: ${response.status})`
+          );
+        }
+        const xmlString = await response.text();
+        if (!xmlString) {
+          throw new Error(`Empty response from proxy for feed: ${feed.url}`);
+        }
+        return parseRSS(xmlString, { url: feed.url, category: feed.category || 'Uncategorized' });
+      } catch (error) {
+        if (retries > 0) {
+          console.warn(`Retrying feed ${feed.url}, ${retries} attempts left.`);
+          await new Promise(res => setTimeout(res, 1000)); // Wait 1 second before retrying
+          return fetchAndParseFeed(feed, retries - 1);
+        } else {
+          // Re-throw the error after all retries have failed
+          throw error;
+        }
       }
-      const xmlString = await response.text();
-      if (!xmlString) {
-        throw new Error(`Empty response from proxy for feed: ${feed.url}`);
-      }
-      return parseRSS(xmlString, { url: feed.url, category: feed.category || 'Uncategorized' });
     },
     []
   );
@@ -148,7 +160,7 @@ export function useFeeds() {
         }
       } else {
         console.error(
-          `Failed to refresh feed ${feedUrl}:`,
+          `Failed to refresh feed ${feedUrl} after all retries:`,
           result.reason
         );
         setError(
