@@ -199,12 +199,14 @@ export function useFeeds() {
   
     try {
       const { items: newItems } = await fetchAndParseFeed(feedToRefresh);
-      const otherItems = items.filter(item => item.feedUrl !== feedUrl);
-      const updatedAllItems = [...newItems, ...otherItems];
-  
-      setItems(updatedAllItems);
-      setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(updatedAllItems));
-      setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
+      
+      setItems(currentItems => {
+        const otherItems = currentItems.filter(item => item.feedUrl !== feedUrl);
+        const updatedAllItems = [...newItems, ...otherItems];
+        setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(updatedAllItems));
+        setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
+        return updatedAllItems;
+      });
   
       const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
       setFeeds(currentFeeds =>
@@ -218,7 +220,7 @@ export function useFeeds() {
     } finally {
       setSingleFeedLoading(null);
     }
-  }, [feeds, items, fetchAndParseFeed, seenItemGuids]);
+  }, [feeds, fetchAndParseFeed, seenItemGuids]);
 
   useEffect(() => {
     async function loadFeeds() {
