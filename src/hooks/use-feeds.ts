@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
@@ -20,6 +19,40 @@ const defaultFeeds: Feed[] = [
     { url: 'https://www.theverge.com/rss/index.xml', title: 'The Verge', category: 'Technology' },
     { url: 'http://feeds.feedburner.com/dancarlin/history?format=xml', title: 'Dan Carlin\'s Hardcore History', category: 'Podcast' },
 ];
+
+function getHumanReadableError(error: unknown, feedUrl: string): string {
+  if (error instanceof Error) {
+    const message = error.message.toLowerCase();
+    
+    if (message.includes('failed to fetch') || message.includes('networkerror')) {
+      return 'Unable to connect to the feed. Please check your internet connection or try again later.';
+    }
+    
+    if (message.includes('status: 404')) {
+      return 'This feed URL was not found. The feed may have moved or been deleted.';
+    }
+    
+    if (message.includes('status: 403') || message.includes('status: 401')) {
+      return 'Access to this feed is restricted. The server may be blocking automated requests.';
+    }
+    
+    if (message.includes('status: 5')) {
+      return 'The feed server is experiencing issues. Please try again later.';
+    }
+    
+    if (message.includes('empty response')) {
+      return 'The feed returned no data. It may be temporarily unavailable.';
+    }
+    
+    if (message.includes('invalid') || message.includes('parse')) {
+      return 'The feed contains invalid data. This usually means the feed URL has changed or is broken.';
+    }
+    
+    return error.message;
+  }
+  
+  return 'An unexpected error occurred while loading this feed.';
+}
 
 export function useFeeds() {
   const { user } = useAuth();
@@ -158,11 +191,16 @@ export function useFeeds() {
           updatedFeeds[index].title = title;
           anyFeedTitleChanged = true;
         }
+        
+        // Clear any previous errors for this feed
+        updatedFeeds[index].error = null;
       } else {
+        const errorMessage = getHumanReadableError(result.reason, feedUrl);
         console.error(
           `Failed to refresh feed ${feedUrl} after all retries:`,
           result.reason
         );
+        updatedFeeds[index].error = errorMessage;
         setError(
           'Some feeds could not be refreshed. Content may be outdated.'
         );
@@ -211,12 +249,18 @@ export function useFeeds() {
       const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
       setFeeds(currentFeeds =>
         currentFeeds.map(f =>
-          f.url === feedUrl ? { ...f, hasNewItems: hasNew } : f
+          f.url === feedUrl ? { ...f, hasNewItems: hasNew, error: null } : f
         )
       );
     } catch (e) {
+      const errorMessage = getHumanReadableError(e, feedUrl);
       console.error(`Failed to refresh feed ${feedUrl}:`, e);
-      setError(`Could not refresh "${feedToRefresh.title}". Please check the URL or try again later.`);
+      setFeeds(currentFeeds =>
+        currentFeeds.map(f =>
+          f.url === feedUrl ? { ...f, error: errorMessage } : f
+        )
+      );
+      setError(`Could not refresh "${feedToRefresh.title}". ${errorMessage}`);
     } finally {
       setSingleFeedLoading(null);
     }

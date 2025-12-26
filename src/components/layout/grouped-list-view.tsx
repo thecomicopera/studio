@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -13,7 +12,7 @@ import type { Selection } from '@/hooks/use-feed-display';
 import { useFeeds } from '@/hooks/use-feeds';
 import { cn } from '@/lib/utils';
 import type { Feed, FeedItem } from '@/lib/types';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, AlertCircle, ExternalLink, Edit } from 'lucide-react';
 
 interface GroupedListViewProps {
   groupedItems: (Feed & { items: FeedItem[] })[];
@@ -78,9 +77,44 @@ export function GroupedListView({
             </Button>
           </AccordionTrigger>
           <AccordionContent className="p-0">
-            <div className="divide-y divide-border">
-              {group.items.length > 0 ? (
-                group.items.map((item) => (
+            {group.error ? (
+              <div className="p-6 text-center space-y-4">
+                <AlertCircle className="h-12 w-12 mx-auto text-destructive" />
+                <div className="space-y-2">
+                  <p className="font-semibold text-lg">Couldn't Load Feed</p>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                    {group.error}
+                  </p>
+                </div>
+                <div className="flex gap-2 justify-center flex-wrap">
+                  <Button
+                    onClick={() => refreshSingleFeed(group.url)}
+                    variant="outline"
+                    size="sm"
+                    disabled={singleFeedLoading === group.url}
+                  >
+                    <RefreshCw className={cn(
+                      'h-4 w-4 mr-2',
+                      singleFeedLoading === group.url && 'animate-spin'
+                    )} />
+                    Try Again
+                  </Button>
+                  <Button
+                    onClick={() => window.open(group.url, '_blank')}
+                    variant="outline"
+                    size="sm"
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Open Feed URL
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  If this problem persists, the feed URL may have changed or been removed.
+                </p>
+              </div>
+            ) : group.items.length > 0 ? (
+              <div className="divide-y divide-border">
+                {group.items.map((item) => (
                   <div key={item.guid} ref={(el) => (itemRefs.current[item.guid] = el)}>
                     <FeedListItem
                       item={item}
@@ -90,13 +124,13 @@ export function GroupedListView({
                       }
                     />
                   </div>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground p-4">
-                  This feed has no items to show right now.
-                </p>
-              )}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground p-4 text-center">
+                This feed has no items to show right now.
+              </p>
+            )}
           </AccordionContent>
         </AccordionItem>
       ))}

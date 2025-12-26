@@ -1,9 +1,9 @@
-
 export interface Feed {
   url: string;
   title: string;
   category: string;
   hasNewItems?: boolean;
+  error?: string | null;
 }
 
 export interface Chapter {
