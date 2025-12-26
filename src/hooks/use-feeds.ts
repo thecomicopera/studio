@@ -89,7 +89,7 @@ export function useFeeds() {
     async (
       feed: Pick<Feed, 'url' | 'category'>,
       retries = 2
-    ): Promise<{ title: string; items: FeedItem[] }> => {
+    ): Promise<{ title: string; items: FeedItem[], url: string }> => {
       try {
         const response = await fetch(
           `${CORS_PROXY_URL}${encodeURIComponent(feed.url)}`
@@ -103,7 +103,8 @@ export function useFeeds() {
         if (!xmlString) {
           throw new Error(`Empty response from proxy for feed: ${feed.url}`);
         }
-        return parseRSS(xmlString, { url: feed.url, category: feed.category || 'Uncategorized' });
+        const parsed = await parseRSS(xmlString, { url: feed.url, category: feed.category || 'Uncategorized' });
+        return { ...parsed, url: feed.url };
       } catch (error) {
         if (retries > 0) {
           console.warn(`Retrying feed ${feed.url}, ${retries} attempts left.`);
@@ -124,10 +125,9 @@ export function useFeeds() {
       setError("Please wait a moment before refreshing again.");
       return;
     }
-
+    
     if (currentFeeds.length === 0) {
       setItems([]);
-      setError(null);
       setIsLoading(false);
       return;
     }
@@ -138,6 +138,16 @@ export function useFeeds() {
     const results = await Promise.allSettled(
       currentFeeds.map((feed) => fetchAndParseFeed(feed))
     );
+    
+    // Build a lookup of currently displayed/cached items by feed so we can
+    // fall back to them if a feed fails to refresh.
+    const currentItemsByFeed: Record<string, FeedItem[]> = {};
+    items.forEach(it => {
+        if (!currentItemsByFeed[it.feedUrl]) {
+            currentItemsByFeed[it.feedUrl] = [];
+        }
+        currentItemsByFeed[it.feedUrl].push(it);
+    });
 
     let allNewItems: FeedItem[] = [];
     const updatedFeeds = [...currentFeeds];
@@ -163,6 +173,10 @@ export function useFeeds() {
           `Failed to refresh feed ${feedUrl} after all retries:`,
           result.reason
         );
+        // Fallback to existing items for this feed
+        if (currentItemsByFeed[feedUrl]) {
+          allNewItems.push(...currentItemsByFeed[feedUrl]);
+        }
         setError(
           'Some feeds could not be refreshed. Content may be outdated.'
         );
@@ -188,7 +202,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [fetchAndParseFeed, user, db, lastRefresh]);
+  }, [fetchAndParseFeed, user, db, lastRefresh, items]);
 
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
@@ -199,6 +213,7 @@ export function useFeeds() {
   
     try {
       const { items: newItems } = await fetchAndParseFeed(feedToRefresh);
+      
       const otherItems = items.filter(item => item.feedUrl !== feedUrl);
       const updatedAllItems = [...newItems, ...otherItems];
   
@@ -239,7 +254,7 @@ export function useFeeds() {
                 initialFeeds = defaultFeeds;
             }
         }
-      } else if (!user && db === null) { // Only run for logged out user if firebase is not configured
+      } else if (db === null) { 
         const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
         if (localFeedsJSON) {
           try {
@@ -252,8 +267,9 @@ export function useFeeds() {
           initialFeeds = defaultFeeds;
           saveFeedsToLocal(defaultFeeds);
         }
-      } else {
-          // Waiting for user/db to be determined
+      } else if (!user && db) {
+          // Waiting for user to be determined, but Firebase is configured.
+          // Don't load local feeds yet, wait for auth state.
           return;
       }
       
@@ -265,18 +281,19 @@ export function useFeeds() {
       const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
 
       if (cachedItemsJSON && Date.now() - lastFetch < CACHE_TTL) {
-          // If cache is valid, load it and finish loading state
           try {
-            setItems(JSON.parse(cachedItemsJSON));
-            setIsLoading(false);
+            const cachedItems = JSON.parse(cachedItemsJSON);
+            setItems(cachedItems);
+            // Still check for new items in the background
+            refreshFeeds(initialFeeds, new Set(cachedItems.map((i:FeedItem) => i.guid)));
           } catch(e) {
              console.error("Failed to parse cached items, fetching from network.", e);
              refreshFeeds(initialFeeds, seenItemGuids);
           }
       } else {
-          // Otherwise, refresh from network
           refreshFeeds(initialFeeds, seenItemGuids);
       }
+      setIsLoading(false);
     }
     loadFeeds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -339,7 +356,11 @@ export function useFeeds() {
   }, [items, markItemsAsSeen]);
   
   const toggleBookmark = useCallback(async (itemGuid: string) => {
-    if (!user || !db) return;
+    if (!user || !db) {
+        setError("Please sign in to bookmark items.");
+        setTimeout(() => setError(null), 3000);
+        return;
+    };
     
     setBookmarkedGuids(prev => {
         const newSet = new Set(prev);
@@ -367,8 +388,6 @@ export function useFeeds() {
   const updateFeed = async (originalUrl: string, newUrl: string, newCategory: string) => {
     let title = feeds.find(f => f.url === originalUrl)?.title || '';
 
-    // If the URL has changed, we need to re-fetch the feed to get the correct title
-    // and validate the URL.
     if (originalUrl !== newUrl) {
         const { title: newTitle } = await fetchAndParseFeed({ url: newUrl, category: newCategory });
         title = newTitle;
@@ -387,7 +406,6 @@ export function useFeeds() {
         saveFeedsToLocal(newFeeds);
     }
 
-    // Force a full refresh if URL changed to get new items
     if (originalUrl !== newUrl) {
         await refreshFeeds(newFeeds, seenItemGuids, true);
     }
