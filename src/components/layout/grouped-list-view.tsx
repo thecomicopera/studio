@@ -21,7 +21,9 @@ interface GroupedListViewProps {
   openAccordions: string[];
   onOpenChange: (value: string[]) => void;
   itemRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
-  accordionTriggerRefs: React.MutableRefObject<Record<string, HTMLButtonElement | null>>;
+  accordionTriggerRefs: React.MutableRefObject<
+    Record<string, HTMLButtonElement | null>
+  >;
   toggleBookmark: (guid: string) => void;
 }
 
@@ -54,34 +56,42 @@ export function GroupedListView({
               'border-primary ring-2 ring-primary'
           )}
         >
-          <AccordionTrigger
-            ref={(el) => (accordionTriggerRefs.current[group.url] = el)}
-            className="p-4 hover:no-underline text-lg"
-          >
-            <span className="truncate flex-1 text-left">{group.title}</span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                refreshSingleFeed(group.url);
-              }}
-              disabled={singleFeedLoading === group.url}
-              className="text-muted-foreground hover:text-primary mr-2"
+          <div className="flex items-center w-full">
+            <AccordionTrigger
+              ref={(el) => (accordionTriggerRefs.current[group.url] = el)}
+              className="p-4 hover:no-underline text-lg flex-1"
             >
-              <RefreshCw
-                className={cn(
-                  'h-4 w-4',
-                  singleFeedLoading === group.url && 'animate-spin'
-                )}
-              />
-            </Button>
-          </AccordionTrigger>
+              <span className="truncate text-left">{group.title}</span>
+            </AccordionTrigger>
+            <div className="pr-2">
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        refreshSingleFeed(group.url);
+                    }}
+                    disabled={singleFeedLoading === group.url}
+                    className="text-muted-foreground hover:text-primary"
+                    aria-label={`Refresh ${group.title}`}
+                    >
+                    <RefreshCw
+                        className={cn(
+                        'h-4 w-4',
+                        singleFeedLoading === group.url && 'animate-spin'
+                        )}
+                    />
+                </Button>
+            </div>
+          </div>
           <AccordionContent className="p-0">
             <div className="divide-y divide-border">
               {group.items.length > 0 ? (
                 group.items.map((item) => (
-                  <div key={item.guid} ref={(el) => (itemRefs.current[item.guid] = el)}>
+                  <div
+                    key={item.guid}
+                    ref={(el) => (itemRefs.current[item.guid] = el)}
+                  >
                     <FeedListItem
                       item={item}
                       toggleBookmark={toggleBookmark}
