@@ -18,7 +18,7 @@ const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 const defaultFeeds: Feed[] = [
     { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
     { url: 'https://www.theverge.com/rss/index.xml', title: 'The Verge', category: 'Technology' },
-    { url: 'http://feeds.feedburner.com/dancarlin/history?format=xml', title: 'Dan Carlin\'s Hardcore History', category: 'Podcast' },
+    { url: 'https://archive.org/services/collection-rss.php?collection=no-agenda-show', title: 'No Agenda', category: 'Podcast' },
 ];
 
 export function useFeeds() {
@@ -139,8 +139,6 @@ export function useFeeds() {
       currentFeeds.map((feed) => fetchAndParseFeed(feed))
     );
     
-    // Build a lookup of currently displayed/cached items by feed so we can
-    // fall back to them if a feed fails to refresh.
     const currentItemsByFeed: Record<string, FeedItem[]> = {};
     items.forEach(it => {
         if (!currentItemsByFeed[it.feedUrl]) {
