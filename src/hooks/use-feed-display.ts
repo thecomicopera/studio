@@ -189,6 +189,12 @@ export function useFeedDisplay({
       const item = sortedItems.find((i) => i.guid === selection.id);
       if (!item) return;
 
+      // If in grouped view and the item's accordion is closed, open it first.
+      if (groupedItems && !openAccordions.includes(item.feedUrl)) {
+        setOpenAccordions((prev) => [...prev, item.feedUrl]);
+        return; // Stop here, don't open the link yet.
+      }
+      
       if (item.fullContent && !item.enclosure?.type.startsWith('audio') && !item.enclosure?.type.startsWith('video')) {
         const button = itemRefs.current[item.guid]?.querySelector<HTMLButtonElement>('.read-button');
         button?.click();
