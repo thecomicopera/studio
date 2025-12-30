@@ -72,35 +72,37 @@ function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
         item.isSeen && "opacity-60 hover:opacity-100",
         isSelected && "bg-primary/10"
         )}>
-        <AccordionTrigger className="p-4 hover:no-underline hover:bg-accent/10 focus:bg-accent/10 transition-colors duration-200 [&[data-state=open]>div>div>div>svg.chevron]:rotate-180">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full">
-            <div className="flex-grow text-left">
-              <a
-                href={item.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
-              >
-                {item.title}
-              </a>
-              <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
-                <span>
-                  {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
-                </span>
-                {item.readingTime && isArticle && (
-                  <>
-                    <span className="mx-1.5">&middot;</span>
-                    <span>{item.readingTime} min read</span>
-                  </>
-                )}
-              </p>
-            </div>
-            <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center">
+        <div className="flex items-center p-4 hover:bg-accent/10 focus:bg-accent/10 transition-colors duration-200">
+            <AccordionTrigger className="flex-grow p-0 hover:no-underline [&[data-state=open]>svg.chevron]:rotate-180">
+                <div className="flex-grow text-left">
+                    <a
+                        href={item.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
+                    >
+                        {item.title}
+                    </a>
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
+                        <span>
+                        {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
+                        </span>
+                        {item.readingTime && isArticle && (
+                        <>
+                            <span className="mx-1.5">&middot;</span>
+                            <span>{item.readingTime} min read</span>
+                        </>
+                        )}
+                    </p>
+                </div>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 chevron ml-4" />
+            </AccordionTrigger>
+            <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center ml-2">
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); toggleBookmark(item.guid); }}>
+                    <Button variant="ghost" size="icon-sm" onClick={() => toggleBookmark(item.guid)}>
                       <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
                     </Button>
                   </TooltipTrigger>
@@ -109,7 +111,7 @@ function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
                 {isPodcast && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); handleAddToQueue(); }}>
+                      <Button variant="ghost" size="icon-sm" onClick={handleAddToQueue}>
                         <ListPlus className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
@@ -119,7 +121,7 @@ function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
                 {isArticle && item.fullContent && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); setIsReaderOpen(true); }} className="read-button">
+                      <Button variant="ghost" size="icon-sm" onClick={() => setIsReaderOpen(true)} className="read-button">
                         <BookOpen className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
@@ -128,17 +130,15 @@ function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
                 )}
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); handleShare(); }}>
+                    <Button variant="ghost" size="icon-sm" onClick={handleShare}>
                       <Share2 className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent><p>Share</p></TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-               <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 chevron" />
             </div>
-          </div>
-        </AccordionTrigger>
+        </div>
         <AccordionContent>
             <div className="p-4 pt-0">
                 <div className="flex items-start gap-4">
