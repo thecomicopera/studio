@@ -15,42 +15,15 @@ import type { Feed } from './types';
 // Helper to encode a string to a Firestore-safe base64url string
 const encodeKey = (key: string): string => {
     if (!key) return '__empty__';
-
-    // 1. Encode string to UTF-8 bytes
-    const utf8Bytes = new TextEncoder().encode(key);
-
-    // 2. Convert bytes to a binary string
-    const binaryString = String.fromCharCode(...utf8Bytes);
-
-    // 3. Base64 encode the binary string
-    const base64 = btoa(binaryString);
-
-    // 4. Make it URL-safe (base64url)
-    return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    // Use Node.js Buffer for server-side and client-side compatibility
+    return Buffer.from(key, 'utf-8').toString('base64url');
 }
 
 // Helper to decode a Firestore-safe base64url string back to a string
 const decodeKey = (key: string): string => {
     if (key === '__empty__') return '';
-
-    // 1. Convert from base64url back to base64
-    let base64 = key.replace(/-/g, '+').replace(/_/g, '/');
-    // 2. Pad with '=' to make the length a multiple of 4
-    while (base64.length % 4) {
-        base64 += '=';
-    }
-
-    // 3. Decode base64 to a binary string
-    const binaryString = atob(base64);
-
-    // 4. Convert binary string to a Uint8Array
-    const bytes = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-    }
-
-    // 5. Decode UTF-8 bytes back to a string
-    return new TextDecoder().decode(bytes);
+    // Use Node.js Buffer for server-side and client-side compatibility
+    return Buffer.from(key, 'base64url').toString('utf-8');
 }
 
 
