@@ -8,7 +8,7 @@ import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUs
 import { useFirebase } from '@/context/firebase-provider';
 import { getLocalStorageItem, setLocalStorageItem, getLocalStorageKeysByPrefix } from '@/lib/safe-local-storage';
 
-const CORS_PROXY_URL = 'https://corsproxy.io/?';
+const CORS_PROXY_URL_PREFIX = 'https://api.allorigins.win/raw?url=';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
 const LOCAL_FEEDS_KEY = 'localUserFeeds';
 const CACHED_ITEMS_KEY = 'cachedFeedItems';
@@ -92,7 +92,7 @@ export function useFeeds() {
     ): Promise<{ title: string; items: FeedItem[], url: string }> => {
       try {
         const response = await fetch(
-          `${CORS_PROXY_URL}${encodeURIComponent(feed.url)}`
+          `${CORS_PROXY_URL_PREFIX}${encodeURIComponent(feed.url)}`
         );
         if (!response.ok) {
           throw new Error(
@@ -135,10 +135,8 @@ export function useFeeds() {
     setIsLoading(true);
     setError(null);
 
-    const results = await Promise.allSettled(
-      currentFeeds.map((feed) => fetchAndParseFeed(feed))
-    );
-    
+    // Build a lookup of currently displayed/cached items by feed so we can
+    // fall back to them if a feed fails to refresh.
     const currentItemsByFeed: Record<string, FeedItem[]> = {};
     items.forEach(it => {
         if (!currentItemsByFeed[it.feedUrl]) {
@@ -146,7 +144,11 @@ export function useFeeds() {
         }
         currentItemsByFeed[it.feedUrl].push(it);
     });
-
+    
+    const results = await Promise.allSettled(
+      currentFeeds.map((feed) => fetchAndParseFeed(feed))
+    );
+    
     let allNewItems: FeedItem[] = [];
     const updatedFeeds = [...currentFeeds];
     let anyFeedTitleChanged = false;
