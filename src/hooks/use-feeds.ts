@@ -2,13 +2,12 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
-import { parseRSS } from '@/lib/rss-parser';
 import { useAuth } from '@/context/auth-context';
-import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser, savePlaybackProgressForUser } from '@/lib/firestore';
+import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser } from '@/lib/firestore';
 import { useFirebase } from '@/context/firebase-provider';
 import { getLocalStorageItem, setLocalStorageItem, getLocalStorageKeysByPrefix } from '@/lib/safe-local-storage';
+import { fetchAndParseFeed } from '@/app/actions';
 
-const CORS_PROXY_URL_PREFIX = 'https://api.allorigins.win/raw?url=';
 const SEEN_ITEMS_KEY = 'seenItemGuids';
 const LOCAL_FEEDS_KEY = 'localUserFeeds';
 const CACHED_ITEMS_KEY = 'cachedFeedItems';
@@ -85,40 +84,6 @@ export function useFeeds() {
     });
   }, []);
 
-  const fetchAndParseFeed = useCallback(
-    async (
-      feed: Pick<Feed, 'url' | 'category'>,
-      retries = 2
-    ): Promise<{ title: string; items: FeedItem[], url: string }> => {
-      try {
-        const response = await fetch(
-          `${CORS_PROXY_URL_PREFIX}${encodeURIComponent(feed.url)}`
-        );
-        if (!response.ok) {
-          throw new Error(
-            `Failed to fetch feed: ${feed.url} (status: ${response.status})`
-          );
-        }
-        const xmlString = await response.text();
-        if (!xmlString) {
-          throw new Error(`Empty response from proxy for feed: ${feed.url}`);
-        }
-        const parsed = await parseRSS(xmlString, { url: feed.url, category: feed.category || 'Uncategorized' });
-        return { ...parsed, url: feed.url };
-      } catch (error) {
-        if (retries > 0) {
-          console.warn(`Retrying feed ${feed.url}, ${retries} attempts left.`);
-          await new Promise(res => setTimeout(res, 1000)); // Wait 1 second before retrying
-          return fetchAndParseFeed(feed, retries - 1);
-        } else {
-          // Re-throw the error after all retries have failed
-          throw error;
-        }
-      }
-    },
-    []
-  );
-
   const refreshFeeds = useCallback(async (currentFeeds: Feed[], guidsToCompare: Set<string>, force = false) => {
     // Throttle manual refresh
     if (force && Date.now() - lastRefresh < 60000) {
@@ -146,7 +111,7 @@ export function useFeeds() {
     });
     
     const results = await Promise.allSettled(
-      currentFeeds.map((feed) => fetchAndParseFeed(feed))
+      currentFeeds.map((feed) => fetchAndParseFeed({ url: feed.url, category: feed.category || 'Uncategorized' }))
     );
     
     let allNewItems: FeedItem[] = [];
@@ -155,7 +120,7 @@ export function useFeeds() {
 
     results.forEach((result, index) => {
       const feedUrl = currentFeeds[index].url;
-      if (result.status === 'fulfilled') {
+      if (result.status === 'fulfilled' && result.value.items) {
         const { title, items: newItems } = result.value;
         allNewItems.push(...newItems);
         
@@ -169,9 +134,10 @@ export function useFeeds() {
           anyFeedTitleChanged = true;
         }
       } else {
+        const reason = result.status === 'rejected' ? result.reason as Error : new Error('Unknown error');
         console.error(
           `Failed to refresh feed ${feedUrl} after all retries:`,
-          result.reason
+          reason
         );
         // Fallback to existing items for this feed
         if (currentItemsByFeed[feedUrl]) {
@@ -202,7 +168,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [fetchAndParseFeed, user, db, lastRefresh, items]);
+  }, [items, user, db, lastRefresh]);
 
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
@@ -212,7 +178,7 @@ export function useFeeds() {
     setError(null);
   
     try {
-      const { items: newItems } = await fetchAndParseFeed(feedToRefresh);
+      const { items: newItems } = await fetchAndParseFeed({ url: feedUrl, category: feedToRefresh.category });
       
       const otherItems = items.filter(item => item.feedUrl !== feedUrl);
       const updatedAllItems = [...newItems, ...otherItems];
@@ -233,7 +199,7 @@ export function useFeeds() {
     } finally {
       setSingleFeedLoading(null);
     }
-  }, [feeds, items, fetchAndParseFeed, seenItemGuids]);
+  }, [feeds, items, seenItemGuids]);
 
   useEffect(() => {
     async function loadFeeds() {

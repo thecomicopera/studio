@@ -1,162 +1,392 @@
 'use client';
+import { useState, useEffect, useCallback } from 'react';
+import type { Feed, FeedItem } from '@/lib/types';
+import { useAuth } from '@/context/auth-context';
+import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser } from '@/lib/firestore';
+import { useFirebase } from '@/context/firebase-provider';
+import { getLocalStorageItem, setLocalStorageItem, getLocalStorageKeysByPrefix } from '@/lib/safe-local-storage';
+import { fetchAndParseFeed } from '@/app/actions';
 
-import type { FeedItem, Chapter } from './types';
+const SEEN_ITEMS_KEY = 'seenItemGuids';
+const LOCAL_FEEDS_KEY = 'localUserFeeds';
+const CACHED_ITEMS_KEY = 'cachedFeedItems';
+const LAST_FETCH_KEY = 'lastFetchTimestamp';
+const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 
-function getElementText(element: Element, tagName: string): string {
-  const node = element.querySelector(tagName);
-  return node?.textContent?.trim() || '';
-}
+const defaultFeeds: Feed[] = [
+    { url: 'https://feeds.npr.org/1001/rss.xml', title: 'NPR News Now', category: 'News' },
+    { url: 'https://www.theverge.com/rss/index.xml', title: 'The Verge', category: 'Technology' },
+    { url: 'https://archive.org/services/collection-rss.php?collection=no-agenda-show', title: 'No Agenda', category: 'Podcast' },
+];
 
-function getCData(element: Element, tagName: string): string | null {
-    const node = Array.from(element.getElementsByTagName(tagName)).find(el => el.namespaceURI?.includes('content')) as Element | undefined;
-    if (node) {
-        // Find the CDATA section within the node
-        for(let i=0; i< node.childNodes.length; i++) {
-            if(node.childNodes[i].nodeType === 4) { // CDATA_SECTION_NODE
-                return node.childNodes[i].textContent?.trim() || null;
+export function useFeeds() {
+  const { user } = useAuth();
+  const { db } = useFirebase();
+  const [feeds, setFeeds] = useState<Feed[]>([]);
+  const [items, setItems] = useState<FeedItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
+  const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
+  const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
+  const [lastRefresh, setLastRefresh] = useState(0);
+  const [singleFeedLoading, setSingleFeedLoading] = useState<string | null>(null);
+
+  // Function to save feeds to localStorage for logged-out users
+  const saveFeedsToLocal = (feedsToSave: Feed[]) => {
+    setLocalStorageItem(LOCAL_FEEDS_KEY, JSON.stringify(feedsToSave));
+  };
+  
+  // Load seen items from local storage on mount
+  useEffect(() => {
+    const storedGuids = getLocalStorageItem(SEEN_ITEMS_KEY);
+    if (storedGuids) {
+      try {
+        setSeenItemGuids(new Set(JSON.parse(storedGuids)));
+      } catch (e) {
+         console.error("Failed to parse seen items from localStorage", e);
+      }
+    }
+  }, []);
+  
+  // Load user-specific data (bookmarks, progress) when user changes
+  useEffect(() => {
+    if (user && db) {
+        getUserBookmarks(db, user.uid).then(bookmarks => {
+            setBookmarkedGuids(new Set(bookmarks));
+        });
+        getPlaybackProgressForUser(db, user.uid).then(progress => {
+            setPlaybackProgress(progress);
+        });
+    } else {
+        setBookmarkedGuids(new Set());
+        // For logged-out users, load progress from localStorage
+        const localProgress: Record<string, number> = {};
+        const progressKeys = getLocalStorageKeysByPrefix('progress-');
+        progressKeys.forEach(key => {
+            const guid = key.substring('progress-'.length);
+            const progressValue = getLocalStorageItem(key);
+            if (progressValue) {
+                 localProgress[guid] = Number(progressValue);
+            }
+        });
+        setPlaybackProgress(localProgress);
+    }
+  }, [user, db]);
+
+  const markItemsAsSeen = useCallback((guids: string[]) => {
+    setSeenItemGuids(prevGuids => {
+      const newGuids = new Set(prevGuids);
+      guids.forEach(guid => newGuids.add(guid));
+      setLocalStorageItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newGuids)));
+      return newGuids;
+    });
+  }, []);
+
+  const refreshFeeds = useCallback(async (currentFeeds: Feed[], guidsToCompare: Set<string>, force = false) => {
+    // Throttle manual refresh
+    if (force && Date.now() - lastRefresh < 60000) {
+      setError("Please wait a moment before refreshing again.");
+      return;
+    }
+    
+    if (currentFeeds.length === 0) {
+      setItems([]);
+      setIsLoading(false);
+      return;
+    }
+    
+    setIsLoading(true);
+    setError(null);
+
+    // Build a lookup of currently displayed/cached items by feed so we can
+    // fall back to them if a feed fails to refresh.
+    const currentItemsByFeed: Record<string, FeedItem[]> = {};
+    items.forEach(it => {
+        if (!currentItemsByFeed[it.feedUrl]) {
+            currentItemsByFeed[it.feedUrl] = [];
+        }
+        currentItemsByFeed[it.feedUrl].push(it);
+    });
+    
+    const results = await Promise.allSettled(
+      currentFeeds.map((feed) => fetchAndParseFeed({ url: feed.url, category: feed.category || 'Uncategorized' }))
+    );
+    
+    let allNewItems: FeedItem[] = [];
+    const updatedFeeds = [...currentFeeds];
+    let anyFeedTitleChanged = false;
+
+    results.forEach((result, index) => {
+      const feedUrl = currentFeeds[index].url;
+      if (result.status === 'fulfilled' && result.value.items) {
+        const { title, items: newItems } = result.value;
+        allNewItems.push(...newItems);
+        
+        const hasNew = newItems.some(item => !guidsToCompare.has(item.guid));
+        if (hasNew) {
+            updatedFeeds[index].hasNewItems = true;
+        }
+
+        if (updatedFeeds[index].title !== title) {
+          updatedFeeds[index].title = title;
+          anyFeedTitleChanged = true;
+        }
+      } else {
+        const reason = result.status === 'rejected' ? result.reason as Error : new Error('Unknown error');
+        console.error(
+          `Failed to refresh feed ${feedUrl} after all retries:`,
+          reason
+        );
+        // Fallback to existing items for this feed
+        if (currentItemsByFeed[feedUrl]) {
+          allNewItems.push(...currentItemsByFeed[feedUrl]);
+        }
+        setError(
+          'Some feeds could not be refreshed. Content may be outdated.'
+        );
+      }
+    });
+    
+    setFeeds(updatedFeeds);
+    setItems(allNewItems);
+    
+    // Cache the newly fetched items and timestamp
+    setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
+    const now = Date.now();
+    setLocalStorageItem(LAST_FETCH_KEY, String(now));
+    if (force) setLastRefresh(now);
+
+
+    if (anyFeedTitleChanged) {
+        if (user && db) {
+            await updateUserFeeds(db, user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
+        } else {
+            saveFeedsToLocal(updatedFeeds);
+        }
+    }
+
+    setIsLoading(false);
+  }, [items, user, db, lastRefresh]);
+
+  const refreshSingleFeed = useCallback(async (feedUrl: string) => {
+    const feedToRefresh = feeds.find(f => f.url === feedUrl);
+    if (!feedToRefresh) return;
+  
+    setSingleFeedLoading(feedUrl);
+    setError(null);
+  
+    try {
+      const { items: newItems } = await fetchAndParseFeed({ url: feedUrl, category: feedToRefresh.category });
+      
+      const otherItems = items.filter(item => item.feedUrl !== feedUrl);
+      const updatedAllItems = [...newItems, ...otherItems];
+  
+      setItems(updatedAllItems);
+      setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(updatedAllItems));
+      setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
+  
+      const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
+      setFeeds(currentFeeds =>
+        currentFeeds.map(f =>
+          f.url === feedUrl ? { ...f, hasNewItems: hasNew } : f
+        )
+      );
+    } catch (e) {
+      console.error(`Failed to refresh feed ${feedUrl}:`, e);
+      setError(`Could not refresh "${feedToRefresh.title}". Please check the URL or try again later.`);
+    } finally {
+      setSingleFeedLoading(null);
+    }
+  }, [feeds, items, seenItemGuids]);
+
+  useEffect(() => {
+    async function loadFeeds() {
+      setIsLoading(true);
+      let initialFeeds: Feed[] = [];
+
+      if (user && db) {
+        const docExists = await userDocExists(db, user.uid);
+        if (!docExists) {
+             // This is a new user, give them the default feeds.
+            await updateUserFeeds(db, user.uid, defaultFeeds);
+            initialFeeds = defaultFeeds;
+        } else {
+            initialFeeds = await getUserFeeds(db, user.uid);
+            // If a returning user has an empty feed list, give them the defaults
+            if (initialFeeds.length === 0) {
+                await updateUserFeeds(db, user.uid, defaultFeeds);
+                initialFeeds = defaultFeeds;
             }
         }
-        // Fallback for non-CDATA content
-        return node.textContent?.trim() || null;
-    }
-    return null;
-}
-
-
-function getElementAttribute(element: Element, tagName: string, attribute: string): string {
-    const node = element.querySelector(tagName);
-    return node?.getAttribute(attribute) || '';
-}
-
-function calculateReadingTime(htmlString: string | null): number {
-    if (!htmlString) return 0;
-    // Strip HTML tags to get plain text
-    const text = htmlString.replace(/<[^>]+>/g, '');
-    const wordsPerMinute = 200;
-    const wordCount = text.split(/\s+/).filter(Boolean).length;
-    return Math.ceil(wordCount / wordsPerMinute);
-}
-
-async function fetchChapters(entry: Element): Promise<Chapter[] | undefined> {
-  const chaptersNode = entry.getElementsByTagName('podcast:chapters')[0];
-  if (chaptersNode) {
-    const url = chaptersNode.getAttribute('url');
-    const type = chaptersNode.getAttribute('type');
-    if (url && type === 'application/json') {
-      try {
-        const response = await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`);
-        if (!response.ok) return undefined;
-        const data = await response.json();
-        if (data.chapters && Array.isArray(data.chapters)) {
-          return data.chapters.filter(
-            (c: any): c is Chapter =>
-              typeof c.startTime === 'number' && typeof c.title === 'string'
-          );
+      } else if (db === null) { 
+        const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
+        if (localFeedsJSON) {
+          try {
+            initialFeeds = JSON.parse(localFeedsJSON);
+          } catch(e) {
+            console.error("Failed to parse local feeds, using defaults.", e);
+            initialFeeds = defaultFeeds;
+          }
+        } else {
+          initialFeeds = defaultFeeds;
+          saveFeedsToLocal(defaultFeeds);
         }
-      } catch (error) {
-        console.error('Failed to fetch or parse podcast chapters:', error);
+      } else if (!user && db) {
+          // Waiting for user to be determined, but Firebase is configured.
+          // Don't load local feeds yet, wait for auth state.
+          return;
       }
+      
+      setFeeds(initialFeeds);
+      
+      // Check for cached items
+      const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
+      const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
+      const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
+
+      if (cachedItemsJSON && Date.now() - lastFetch < CACHE_TTL) {
+          try {
+            const cachedItems = JSON.parse(cachedItemsJSON);
+            setItems(cachedItems);
+            // Still check for new items in the background
+            refreshFeeds(initialFeeds, new Set(cachedItems.map((i:FeedItem) => i.guid)));
+          } catch(e) {
+             console.error("Failed to parse cached items, fetching from network.", e);
+             refreshFeeds(initialFeeds, seenItemGuids);
+          }
+      } else {
+          refreshFeeds(initialFeeds, seenItemGuids);
+      }
+      setIsLoading(false);
     }
-  }
-  return undefined;
-}
+    loadFeeds();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, db]);
 
 
-export async function parseRSS(
-  xmlString: string,
-  feedInfo: { url: string; category: string }
-): Promise<{ title: string; items: FeedItem[] }> {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xmlString, 'application/xml');
-  const errorNode = doc.querySelector('parsererror');
-  if (errorNode) {
-    console.error('Error parsing XML for feed:', feedInfo.url, errorNode.textContent);
-    throw new Error(`Failed to parse XML for ${feedInfo.url}`);
-  }
-
-  const feedTitle = getElementText(doc, 'channel > title') || getElementText(doc, 'feed > title') || 'Untitled Feed';
+  const addFeed = async (newFeedData: { url: string; category?: string }): Promise<string> => {
+    if (feeds.some((f) => f.url === newFeedData.url)) {
+      throw new Error('This feed URL has already been added.');
+    }
   
-  const channelNode = doc.querySelector('channel');
-  let channelItunesImage : string | null = null;
-  if(channelNode){
-      const itunesImage = channelNode.getElementsByTagName('itunes:image')[0];
-      if(itunesImage) {
-          channelItunesImage = itunesImage.getAttribute('href');
-      }
-  }
-  const channelImage = getElementText(doc, 'channel > image > url');
-  const channelFallbackImage = channelItunesImage || channelImage;
+    const { title: feedTitle } = await fetchAndParseFeed({ url: newFeedData.url, category: newFeedData.category || 'Uncategorized' });
 
-  const entries = Array.from(doc.querySelectorAll('item, entry'));
-
-  const itemsPromises = entries.map(async (entry): Promise<FeedItem> => {
-    const guid = getElementText(entry, 'guid') || getElementText(entry, 'id');
-    const title = getElementText(entry, 'title');
-    
-    let link = getElementText(entry, 'link');
-    if (!link) {
-      link = getElementAttribute(entry, 'link', 'href');
-    }
-
-    const descriptionContent = getElementText(entry, 'description') || getElementText(entry, 'summary');
-    const fullContent = getCData(entry, 'encoded') || getElementText(entry, 'content');
-    
-    const pubDate = getElementText(entry, 'pubDate') || getElementText(entry, 'published') || getElementText(entry, 'updated');
-
-    const itunesImageElements = entry.getElementsByTagName('itunes:image');
-    const mediaThumbnailElements = entry.getElementsByTagName('media:thumbnail');
-
-    const itunesImageHref = itunesImageElements.length > 0 ? itunesImageElements[0].getAttribute('href') : null;
-    const mediaThumbnailUrlAttr = mediaThumbnailElements.length > 0 ? mediaThumbnailElements[0].getAttribute('url') : null;
-    
-    const imageUrlFromImageTag = entry.querySelector('image > url')?.textContent?.trim() || null;
-    
-    let imageFromDescription: string | null = null;
-    if (descriptionContent) {
-        const descriptionDoc = parser.parseFromString(descriptionContent, 'text/html');
-        const imgTag = descriptionDoc.querySelector('img');
-        imageFromDescription = imgTag?.getAttribute('src') || null;
-    }
-
-    const itemThumbnailUrl =
-      itunesImageHref ||
-      mediaThumbnailUrlAttr ||
-      imageUrlFromImageTag ||
-      imageFromDescription;
-
-    const thumbnailUrl = itemThumbnailUrl || channelFallbackImage;
-
-    const enclosureNode = entry.querySelector('enclosure');
-    const enclosure = enclosureNode
-      ? {
-          url: enclosureNode.getAttribute('url') || '',
-          type: enclosureNode.getAttribute('type') || '',
-          length: enclosureNode.getAttribute('length') || '',
-        }
-      : null;
-
-    const chapters = await fetchChapters(entry);
-
-    const readingTime = calculateReadingTime(fullContent || descriptionContent);
-
-    return {
-      guid,
-      feedTitle,
-      feedUrl: feedInfo.url,
-      feedCategory: feedInfo.category,
-      title,
-      link,
-      description: descriptionContent,
-      fullContent: fullContent && fullContent !== descriptionContent ? fullContent : null,
-      pubDate,
-      enclosure,
-      thumbnailUrl: thumbnailUrl || null,
-      readingTime: readingTime > 0 ? readingTime : undefined,
-      chapters,
+    const newFeed: Feed = {
+      url: newFeedData.url,
+      title: feedTitle || newFeedData.url,
+      category: newFeedData.category || 'Uncategorized',
     };
+    
+    const newFeedList = [...feeds, newFeed];
+    if (user && db) {
+        await addFeedForUser(db, user.uid, newFeed);
+    } else {
+        saveFeedsToLocal(newFeedList);
+    }
+    
+    setFeeds(newFeedList);
+    await refreshFeeds(newFeedList, seenItemGuids, true); // Force refresh on add
+    return newFeed.url;
+  };
+
+  const removeFeed = async (url: string) => {
+    const newFeeds = feeds.filter(f => f.url !== url);
+    
+    if (user && db) {
+        await removeFeedForUser(db, user.uid, url);
+    } else {
+        saveFeedsToLocal(newFeeds);
+    }
+
+    setFeeds(newFeeds);
+    setItems((currentItems) =>
+      currentItems.filter((item) => item.feedUrl !== url)
+    );
+  };
+  
+  const markFeedAsRead = useCallback((feedUrl: string | null) => {
+    const guidsToMark = items
+      .filter(item => feedUrl === null || item.feedUrl === feedUrl)
+      .map(item => item.guid);
+      
+    markItemsAsSeen(guidsToMark);
+
+    setFeeds(currentFeeds => currentFeeds.map(feed => {
+        if (feedUrl === null || feed.url === feedUrl) {
+            return { ...feed, hasNewItems: false };
+        }
+        return feed;
+    }));
+  }, [items, markItemsAsSeen]);
+  
+  const toggleBookmark = useCallback(async (itemGuid: string) => {
+    if (!user || !db) {
+        setError("Please sign in to bookmark items.");
+        setTimeout(() => setError(null), 3000);
+        return;
+    };
+    
+    setBookmarkedGuids(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(itemGuid)) {
+            newSet.delete(itemGuid);
+            removeBookmarkForUser(db, user.uid, itemGuid);
+        } else {
+            newSet.add(itemGuid);
+            addBookmarkForUser(db, user.uid, itemGuid);
+        }
+        return newSet;
+    });
+
+  }, [user, db]);
+  
+  const reorderFeeds = (newFeeds: Feed[]) => {
+    setFeeds(newFeeds);
+    if (user && db) {
+        updateUserFeeds(db, user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+    } else {
+        saveFeedsToLocal(newFeeds);
+    }
+  }
+
+  const updateFeed = async (originalUrl: string, newUrl: string, newCategory: string) => {
+    let title = feeds.find(f => f.url === originalUrl)?.title || '';
+
+    if (originalUrl !== newUrl) {
+        const { title: newTitle } = await fetchAndParseFeed({ url: newUrl, category: newCategory });
+        title = newTitle;
+    }
+    
+    const newFeeds = feeds.map(f => 
+        f.url === originalUrl 
+        ? { ...f, url: newUrl, category: newCategory, title: title } 
+        : f
+    );
+    setFeeds(newFeeds);
+    
+    if (user && db) {
+        await updateUserFeeds(db, user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+    } else {
+        saveFeedsToLocal(newFeeds);
+    }
+
+    if (originalUrl !== newUrl) {
+        await refreshFeeds(newFeeds, seenItemGuids, true);
+    }
+  };
+
+  const itemsWithEnrichments = items.map(item => {
+    const progress = playbackProgress[item.guid] || 0;
+    
+    return {
+        ...item,
+        isSeen: seenItemGuids.has(item.guid),
+        isBookmarked: bookmarkedGuids.has(item.guid),
+        playbackProgress: progress,
+    }
   });
 
-  const items = await Promise.all(itemsPromises);
 
-  return { title: feedTitle, items };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
 }
