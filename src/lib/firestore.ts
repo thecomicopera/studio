@@ -15,15 +15,23 @@ import type { Feed } from './types';
 // Helper to encode a string to a Firestore-safe base64url string
 const encodeKey = (key: string): string => {
     if (!key) return '__empty__';
-    // Use Node.js Buffer for server-side and client-side compatibility
-    return Buffer.from(key, 'utf-8').toString('base64url');
+    // Manually create base64url encoding for cross-environment compatibility
+    return Buffer.from(key, 'utf-8')
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=/g, '');
 }
 
 // Helper to decode a Firestore-safe base64url string back to a string
 const decodeKey = (key: string): string => {
     if (key === '__empty__') return '';
-    // Use Node.js Buffer for server-side and client-side compatibility
-    return Buffer.from(key, 'base64url').toString('utf-8');
+    // Manually decode base64url by re-adding padding and replacing characters
+    let base64 = key.replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) {
+        base64 += '=';
+    }
+    return Buffer.from(base64, 'base64').toString('utf-8');
 }
 
 
