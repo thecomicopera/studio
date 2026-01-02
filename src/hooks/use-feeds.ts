@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
@@ -30,7 +29,6 @@ export function useFeeds() {
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
   const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
   const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
-  const [lastRefresh, setLastRefresh] = useState(0);
   const [singleFeedLoading, setSingleFeedLoading] = useState<string | null>(null);
 
   // Function to save feeds to localStorage for logged-out users
@@ -84,13 +82,7 @@ export function useFeeds() {
     });
   }, []);
 
-  const refreshFeeds = useCallback(async (currentFeeds: Feed[], guidsToCompare: Set<string>, force = false) => {
-    // Throttle manual refresh
-    if (force && Date.now() - lastRefresh < 60000) {
-      setError("Please wait a moment before refreshing again.");
-      return;
-    }
-    
+  const refreshFeeds = useCallback(async (currentFeeds: Feed[], force = false) => {
     if (currentFeeds.length === 0) {
       setItems([]);
       setIsLoading(false);
@@ -99,16 +91,6 @@ export function useFeeds() {
     
     setIsLoading(true);
     setError(null);
-
-    // Build a lookup of currently displayed/cached items by feed so we can
-    // fall back to them if a feed fails to refresh.
-    const currentItemsByFeed: Record<string, FeedItem[]> = {};
-    items.forEach(it => {
-        if (!currentItemsByFeed[it.feedUrl]) {
-            currentItemsByFeed[it.feedUrl] = [];
-        }
-        currentItemsByFeed[it.feedUrl].push(it);
-    });
     
     const results = await Promise.allSettled(
       currentFeeds.map((feed) => fetchAndParseFeed({ url: feed.url, category: feed.category || 'Uncategorized' }))
@@ -124,12 +106,10 @@ export function useFeeds() {
         const { title, items: newItems } = result.value;
         allNewItems.push(...newItems);
         
-        const hasNew = newItems.some(item => !guidsToCompare.has(item.guid));
-        if (hasNew) {
-            updatedFeeds[index].hasNewItems = true;
-        }
+        const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
+        updatedFeeds[index].hasNewItems = hasNew;
 
-        if (updatedFeeds[index].title !== title) {
+        if (updatedFeeds[index].title !== title && title) {
           updatedFeeds[index].title = title;
           anyFeedTitleChanged = true;
         }
@@ -139,10 +119,6 @@ export function useFeeds() {
           `Failed to refresh feed ${feedUrl}:`,
           reason.message
         );
-        // Fallback to existing items for this feed
-        if (currentItemsByFeed[feedUrl]) {
-          allNewItems.push(...currentItemsByFeed[feedUrl]);
-        }
         setError(
           'Some feeds could not be refreshed. Content may be outdated.'
         );
@@ -154,10 +130,7 @@ export function useFeeds() {
     
     // Cache the newly fetched items and timestamp
     setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
-    const now = Date.now();
-    setLocalStorageItem(LAST_FETCH_KEY, String(now));
-    if (force) setLastRefresh(now);
-
+    setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
 
     if (anyFeedTitleChanged) {
         if (user && db) {
@@ -168,7 +141,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [items, user, db, lastRefresh]);
+  }, [seenItemGuids, user, db]);
 
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
@@ -239,26 +212,38 @@ export function useFeeds() {
           return;
       }
       
-      setFeeds(initialFeeds);
-      
       // Check for cached items
       const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
       const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
       const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
 
-      if (cachedItemsJSON && Date.now() - lastFetch < CACHE_TTL) {
+      if (cachedItemsJSON && (Date.now() - lastFetch < CACHE_TTL)) {
           try {
             const cachedItems = JSON.parse(cachedItemsJSON);
             setItems(cachedItems);
+            // We have recent items, but we need to merge them with feed data from Firestore/localstorage
+            const feedDataFromCache = new Map<string, {title: string; category: string}>();
+            cachedItems.forEach((item: FeedItem) => {
+              if(!feedDataFromCache.has(item.feedUrl)){
+                feedDataFromCache.set(item.feedUrl, {title: item.feedTitle, category: item.feedCategory});
+              }
+            });
+
+            initialFeeds = initialFeeds.map(f => {
+              const cachedData = feedDataFromCache.get(f.url);
+              return cachedData ? {...f, title: cachedData.title, category: cachedData.category} : f;
+            });
+
             // Still check for new items in the background
-            refreshFeeds(initialFeeds, new Set(cachedItems.map((i:FeedItem) => i.guid)));
+            refreshFeeds(initialFeeds);
           } catch(e) {
              console.error("Failed to parse cached items, fetching from network.", e);
-             refreshFeeds(initialFeeds, seenItemGuids);
+             refreshFeeds(initialFeeds);
           }
       } else {
-          refreshFeeds(initialFeeds, seenItemGuids);
+          refreshFeeds(initialFeeds);
       }
+      setFeeds(initialFeeds);
       setIsLoading(false);
     }
     loadFeeds();
@@ -287,7 +272,7 @@ export function useFeeds() {
     }
     
     setFeeds(newFeedList);
-    await refreshFeeds(newFeedList, seenItemGuids, true); // Force refresh on add
+    await refreshFeeds(newFeedList, true); // Force refresh on add
     return newFeed.url;
   };
 
@@ -373,7 +358,7 @@ export function useFeeds() {
     }
 
     if (originalUrl !== newUrl) {
-        await refreshFeeds(newFeeds, seenItemGuids, true);
+        await refreshFeeds(newFeeds, true);
     }
   };
 
@@ -389,5 +374,5 @@ export function useFeeds() {
   });
 
 
-  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, seenItemGuids, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
 }
