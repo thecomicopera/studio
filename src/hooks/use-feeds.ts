@@ -25,12 +25,11 @@ async function processInConcurrentBatches<T, R>(
   items: T[],
   task: (item: T) => Promise<R>,
   concurrencyLimit: number
-): Promise<(R | { error: any })[]> {
-  const results: (R | { error: any })[] = [];
+): Promise<(R | { error: any; originalItem: T })[]> {
+  const results: (R | { error: any; originalItem: T })[] = [];
   const queue = [...items];
-  const workers = new Array(concurrencyLimit).fill(Promise.resolve());
-
-  const processNext = async (workerIndex: number) => {
+  
+  async function worker() {
     while (queue.length > 0) {
       const item = queue.shift();
       if (!item) continue;
@@ -39,15 +38,13 @@ async function processInConcurrentBatches<T, R>(
         const result = await task(item);
         results.push(result);
       } catch (error) {
-        results.push({ error });
+        results.push({ error, originalItem: item });
       }
     }
-  };
+  }
 
-  await Promise.all(workers.map((_, i) => processNext(i)));
-  
-  // This isn't perfect for preserving order, but for feeds it's okay
-  // as we'll re-associate results later. For a real queue, we'd manage indices.
+  const workers = Array(concurrencyLimit).fill(null).map(worker);
+  await Promise.all(workers);
   return results;
 }
 
@@ -137,14 +134,20 @@ export function useFeeds() {
 
     results.forEach((result) => {
         if ('error' in result) {
-            console.error('Feed fetch failed in batch:', result.error);
-            setError('Some feeds could not be refreshed. Content may be outdated.');
+            const failedFeedUrl = (result.originalItem as Feed).url;
+            const error = result.error as Error;
+            console.error(`Feed fetch failed for ${failedFeedUrl}:`, error.message);
+            const feedIndex = updatedFeeds.findIndex(f => f.url === failedFeedUrl);
+            if (feedIndex !== -1) {
+              updatedFeeds[feedIndex].error = error.message || 'Failed to fetch';
+            }
         } else {
             const { title, items: newItems, feedUrl } = result;
             allNewItems.push(...newItems);
             
             const feedIndex = updatedFeeds.findIndex(f => f.url === feedUrl);
             if (feedIndex !== -1) {
+                updatedFeeds[feedIndex].error = undefined; // Clear previous error
                 const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
                 updatedFeeds[feedIndex].hasNewItems = hasNew;
 
@@ -193,12 +196,16 @@ export function useFeeds() {
       const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
       setFeeds(currentFeeds =>
         currentFeeds.map(f =>
-          f.url === feedUrl ? { ...f, hasNewItems: hasNew } : f
+          f.url === feedUrl ? { ...f, hasNewItems: hasNew, error: undefined } : f
         )
       );
-    } catch (e) {
+    } catch (e: any) {
       console.error(`Failed to refresh feed ${feedUrl}:`, e);
-      setError(`Could not refresh "${feedToRefresh.title}". Please check the URL or try again later.`);
+      setFeeds(currentFeeds =>
+        currentFeeds.map(f =>
+          f.url === feedUrl ? { ...f, error: e.message || 'Failed to refresh' } : f
+        )
+      );
     } finally {
       setSingleFeedLoading(null);
     }

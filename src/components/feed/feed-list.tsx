@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useMemo, memo } from 'react';
-import { GripVertical, Trash2, Library, Bookmark } from 'lucide-react';
+import { GripVertical, Trash2, Library, Bookmark, AlertTriangle } from 'lucide-react';
 import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -13,7 +13,13 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion"
+} from "@/components/ui/accordion";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface FeedListProps {
   feeds: Feed[];
@@ -137,6 +143,7 @@ export default function FeedList({
       <Separator className="my-4" />
       <h3 className="px-4 text-sm font-semibold text-muted-foreground tracking-wider uppercase mb-2">Feeds</h3>
       <ScrollArea className="flex-1">
+        <TooltipProvider>
         <Accordion type="multiple" className="w-full px-4" defaultValue={Object.keys(feedsByCategory)}>
           {Object.entries(feedsByCategory).map(([category, categoryFeeds]) => (
             <AccordionItem value={category} key={category} className="border-b-0">
@@ -166,7 +173,18 @@ export default function FeedList({
                         onClick={() => handleSelect(feed.url)}
                       >
                         <span className="truncate flex-1 mr-2">{feed.name || feed.title || feed.url}</span>
-                        {feed.hasNewItems && <Badge variant="default" className="flex-shrink-0">New</Badge>}
+                        {feed.error && (
+                          <Tooltip>
+                            <TooltipTrigger onClick={(e) => e.stopPropagation()}>
+                              <AlertTriangle className="h-4 w-4 text-destructive flex-shrink-0" />
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom" className="max-w-xs">
+                              <p className="font-bold">Fetch Error</p>
+                              <p className="text-muted-foreground">{feed.error}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                        {feed.hasNewItems && !feed.error && <Badge variant="default" className="ml-2 flex-shrink-0">New</Badge>}
                       </Button>
                       <Button
                           variant="ghost"
@@ -184,6 +202,7 @@ export default function FeedList({
             </AccordionItem>
           ))}
         </Accordion>
+        </TooltipProvider>
         {feeds.length === 0 && (
             <p className="text-sm text-muted-foreground text-center px-4 py-8">
               No feeds added yet.

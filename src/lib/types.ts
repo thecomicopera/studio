@@ -5,6 +5,7 @@ export interface Feed {
   title: string; // Title fetched from the feed source
   category: string;
   hasNewItems?: boolean;
+  error?: string;
 }
 
 export interface Chapter {
