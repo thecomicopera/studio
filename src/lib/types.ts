@@ -1,7 +1,8 @@
 
 export interface Feed {
   url: string;
-  title: string;
+  name?: string; // User-defined name
+  title: string; // Title fetched from the feed source
   category: string;
   hasNewItems?: boolean;
 }

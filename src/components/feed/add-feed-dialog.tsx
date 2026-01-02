@@ -24,12 +24,13 @@ import {
 } from '@/components/ui/tooltip';
 
 interface AddFeedDialogProps {
-  onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
+  onAddFeed: (feedData: { url: string; name?: string; category?: string }) => Promise<string>;
 }
 
 export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
+  const [name, setName] = useState('');
   const [category, setCategory] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -39,12 +40,13 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
     if (!url) return;
     setIsLoading(true);
     try {
-      await onAddFeed({ url, category: category || 'Uncategorized' });
+      await onAddFeed({ url, name, category: category || 'Uncategorized' });
       toast({
         title: 'Feed Added',
         description: 'Successfully added the new feed.',
       });
       setUrl('');
+      setName('');
       setCategory('');
       setOpen(false);
     } catch (error: any) {
@@ -104,6 +106,18 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
                 placeholder="https://example.com/rss.xml"
                 className="col-span-3"
                 required
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="feed-name" className="text-right">
+                Name
+              </Label>
+              <Input
+                id="feed-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Custom name (optional)"
+                className="col-span-3"
               />
             </div>
              <div className="grid grid-cols-4 items-center gap-4">

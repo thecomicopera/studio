@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -26,7 +27,7 @@ export default function Home() {
   const [selectedFeedUrl, setSelectedFeedUrl] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  const handleAddFeed = async (feedData: { url: string; category?: string }) => {
+  const handleAddFeed = async (feedData: { url: string; name?: string; category?: string }) => {
     const newUrl = await addFeed(feedData);
     setSelectedFeedUrl(newUrl);
     setSelectedCategory(null);

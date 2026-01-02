@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
@@ -134,7 +135,7 @@ export function useFeeds() {
 
     if (anyFeedTitleChanged) {
         if (user && db) {
-            await updateUserFeeds(db, user.uid, updatedFeeds.map(({url, title, category}) => ({url, title, category})));
+            await updateUserFeeds(db, user.uid, updatedFeeds.map(({url, name, title, category}) => ({url, name, title, category})));
         } else {
             saveFeedsToLocal(updatedFeeds);
         }
@@ -251,7 +252,7 @@ export function useFeeds() {
   }, [user, db]);
 
 
-  const addFeed = async (newFeedData: { url: string; category?: string }): Promise<string> => {
+  const addFeed = async (newFeedData: { url: string; name?: string; category?: string }): Promise<string> => {
     if (feeds.some((f) => f.url === newFeedData.url)) {
       throw new Error('This feed URL has already been added.');
     }
@@ -260,6 +261,7 @@ export function useFeeds() {
 
     const newFeed: Feed = {
       url: newFeedData.url,
+      name: newFeedData.name,
       title: feedTitle || newFeedData.url,
       category: newFeedData.category || 'Uncategorized',
     };
@@ -330,13 +332,13 @@ export function useFeeds() {
   const reorderFeeds = (newFeeds: Feed[]) => {
     setFeeds(newFeeds);
     if (user && db) {
-        updateUserFeeds(db, user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+        updateUserFeeds(db, user.uid, newFeeds.map(({url, name, title, category}) => ({url, name, title, category})));
     } else {
         saveFeedsToLocal(newFeeds);
     }
   }
 
-  const updateFeed = async (originalUrl: string, newUrl: string, newCategory: string) => {
+  const updateFeed = async (originalUrl: string, newName: string, newUrl: string, newCategory: string) => {
     let title = feeds.find(f => f.url === originalUrl)?.title || '';
 
     if (originalUrl !== newUrl) {
@@ -346,13 +348,13 @@ export function useFeeds() {
     
     const newFeeds = feeds.map(f => 
         f.url === originalUrl 
-        ? { ...f, url: newUrl, category: newCategory, title: title } 
+        ? { ...f, url: newUrl, name: newName, category: newCategory, title: title } 
         : f
     );
     setFeeds(newFeeds);
     
     if (user && db) {
-        await updateUserFeeds(db, user.uid, newFeeds.map(({url, title, category}) => ({url, title, category})));
+        await updateUserFeeds(db, user.uid, newFeeds.map(({url, name, title, category}) => ({url, name, title, category})));
     } else {
         saveFeedsToLocal(newFeeds);
     }

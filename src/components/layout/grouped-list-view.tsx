@@ -61,7 +61,7 @@ export function GroupedListView({
               ref={(el) => (accordionTriggerRefs.current[group.url] = el)}
               className="p-4 hover:no-underline text-lg flex-1"
             >
-              <span className="truncate text-left">{group.title}</span>
+              <span className="truncate text-left">{group.name || group.title}</span>
             </AccordionTrigger>
             <div className="pr-2">
                 <Button
@@ -73,7 +73,7 @@ export function GroupedListView({
                     }}
                     disabled={singleFeedLoading === group.url}
                     className="text-muted-foreground hover:text-primary"
-                    aria-label={`Refresh ${group.title}`}
+                    aria-label={`Refresh ${group.name || group.title}`}
                     >
                     <RefreshCw
                         className={cn(

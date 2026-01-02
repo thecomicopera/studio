@@ -64,10 +64,11 @@ export default function MainContent({
 
   const handleUpdateFeed = async (
     originalUrl: string,
+    newName: string,
     newUrl: string,
     newCategory: string
   ) => {
-    await updateFeed(originalUrl, newUrl, newCategory);
+    await updateFeed(originalUrl, newName, newUrl, newCategory);
   };
 
   return (

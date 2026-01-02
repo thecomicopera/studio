@@ -21,11 +21,12 @@ interface EditFeedDialogProps {
   feed: Feed | null;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (originalUrl: string, newUrl: string, newCategory: string) => Promise<void>;
+  onSave: (originalUrl: string, newName: string, newUrl: string, newCategory: string) => Promise<void>;
 }
 
 export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: EditFeedDialogProps) {
   const [url, setUrl] = useState('');
+  const [name, setName] = useState('');
   const [category, setCategory] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -33,6 +34,7 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: E
   useEffect(() => {
     if (feed) {
       setUrl(feed.url);
+      setName(feed.name || '');
       setCategory(feed.category || '');
     }
   }, [feed]);
@@ -42,10 +44,10 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: E
     if (!feed || !url) return;
     setIsLoading(true);
     try {
-      await onSave(feed.url, url, category || 'Uncategorized');
+      await onSave(feed.url, name, url, category || 'Uncategorized');
       toast({
         title: 'Feed Updated',
-        description: `Your changes to "${feed.title}" have been saved.`,
+        description: `Your changes to "${feed.name || feed.title}" have been saved.`,
       });
       onOpenChange(false);
     } catch (error: any) {
@@ -68,7 +70,7 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: E
           <DialogHeader>
             <DialogTitle>Edit Feed</DialogTitle>
             <DialogDescription>
-              Edit the details for "{feed.title}".
+              Edit the details for "{feed.name || feed.title}".
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -83,6 +85,18 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: E
                 placeholder="https://example.com/rss.xml"
                 className="col-span-3"
                 required
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="feed-name" className="text-right">
+                Name
+              </Label>
+              <Input
+                id="feed-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Custom name (optional)"
+                className="col-span-3"
               />
             </div>
              <div className="grid grid-cols-4 items-center gap-4">

@@ -36,7 +36,7 @@ interface HeaderProps {
   selectedFeedUrl: string | null;
   selectedCategory: string | null;
   onSelectFeed: (url: string | null, category?: string | null) => void;
-  onAddFeed: (feedData: { url: string; category?: string }) => Promise<string>;
+  onAddFeed: (feedData: { url: string; name?:string, category?: string }) => Promise<string>;
 }
 
 export default function Header({

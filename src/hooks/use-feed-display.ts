@@ -63,7 +63,7 @@ export function useFeedDisplay({
     return [...filteredItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
-      return sortOption === 'newest' ? dateB - dateA : dateA - b.getTime();
+      return sortOption === 'newest' ? dateB - dateA : dateA - dateB;
     });
   }, [filteredItems, sortOption]);
 
@@ -118,7 +118,7 @@ export function useFeedDisplay({
   const currentFeedTitle = useMemo(() => {
     if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
     if (selectedCategory) return selectedCategory;
-    if (currentFeed) return currentFeed.title;
+    if (currentFeed) return currentFeed.name || currentFeed.title;
     return 'All Feeds';
   }, [currentFeed, selectedFeedUrl, selectedCategory]);
 

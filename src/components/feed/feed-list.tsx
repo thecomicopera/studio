@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, memo } from 'react';
 import { GripVertical, Trash2, Library, Bookmark } from 'lucide-react';
 import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -165,7 +165,7 @@ export default function FeedList({
                         className="flex-grow justify-start h-auto py-2 px-2 text-left min-w-0"
                         onClick={() => handleSelect(feed.url)}
                       >
-                        <span className="truncate flex-1 mr-2">{feed.title || feed.url}</span>
+                        <span className="truncate flex-1 mr-2">{feed.name || feed.title || feed.url}</span>
                         {feed.hasNewItems && <Badge variant="default" className="flex-shrink-0">New</Badge>}
                       </Button>
                       <Button
@@ -173,7 +173,7 @@ export default function FeedList({
                           size="icon-sm"
                           className="h-8 w-8 text-muted-foreground hover:text-destructive flex-shrink-0"
                           onClick={(e) => { e.stopPropagation(); onRemoveFeed(feed.url); }}
-                          aria-label={`Remove ${feed.title || feed.url}`}
+                          aria-label={`Remove ${feed.name || feed.title || feed.url}`}
                       >
                           <Trash2 className="h-4 w-4" />
                       </Button>
