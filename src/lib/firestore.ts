@@ -79,8 +79,18 @@ export async function addFeedForUser(db: Firestore, userId: string, newFeed: Fee
   const userDocRef = doc(collection(db, 'users'), userId);
   // getUserDoc will create the doc if it doesn't exist.
   await getUserDoc(db, userId);
+
+  const feedData: any = {
+    url: newFeed.url,
+    title: newFeed.title,
+    category: newFeed.category,
+  };
+  if (newFeed.name) {
+    feedData.name = newFeed.name;
+  }
+
   await updateDoc(userDocRef, {
-    feeds: arrayUnion({ url: newFeed.url, name: newFeed.name, title: newFeed.title, category: newFeed.category }),
+    feeds: arrayUnion(feedData),
   });
 }
 
@@ -107,7 +117,20 @@ export async function updateUserFeeds(db: Firestore, userId: string, feeds: Feed
       throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
     }
     const userDocRef = doc(collection(db, 'users'), userId);
-    await setDoc(userDocRef, { feeds: feeds.map(({url, name, title, category}) => ({url, name, title, category})) }, { merge: true });
+    
+    const feedsToSave = feeds.map(feed => {
+      const feedData: any = {
+        url: feed.url,
+        title: feed.title,
+        category: feed.category,
+      };
+      if (feed.name) {
+        feedData.name = feed.name;
+      }
+      return feedData;
+    });
+
+    await setDoc(userDocRef, { feeds: feedsToSave }, { merge: true });
 }
 
 export async function getUserBookmarks(db: Firestore, userId: string): Promise<string[]> {
