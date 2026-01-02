@@ -20,6 +20,38 @@ const defaultFeeds: Feed[] = [
     { url: 'https://archive.org/services/collection-rss.php?collection=no-agenda-show', title: 'No Agenda', category: 'Podcast' },
 ];
 
+// Helper to process tasks with a concurrency limit
+async function processInConcurrentBatches<T, R>(
+  items: T[],
+  task: (item: T) => Promise<R>,
+  concurrencyLimit: number
+): Promise<(R | { error: any })[]> {
+  const results: (R | { error: any })[] = [];
+  const queue = [...items];
+  const workers = new Array(concurrencyLimit).fill(Promise.resolve());
+
+  const processNext = async (workerIndex: number) => {
+    while (queue.length > 0) {
+      const item = queue.shift();
+      if (!item) continue;
+
+      try {
+        const result = await task(item);
+        results.push(result);
+      } catch (error) {
+        results.push({ error });
+      }
+    }
+  };
+
+  await Promise.all(workers.map((_, i) => processNext(i)));
+  
+  // This isn't perfect for preserving order, but for feeds it's okay
+  // as we'll re-associate results later. For a real queue, we'd manage indices.
+  return results;
+}
+
+
 export function useFeeds() {
   const { user } = useAuth();
   const { db } = useFirebase();
@@ -93,43 +125,40 @@ export function useFeeds() {
     setIsLoading(true);
     setError(null);
     
-    const results = await Promise.allSettled(
-      currentFeeds.map((feed) => fetchAndParseFeed({ url: feed.url, category: feed.category || 'Uncategorized' }))
+    const results = await processInConcurrentBatches(
+        currentFeeds,
+        (feed) => fetchAndParseFeed({ url: feed.url, category: feed.category || 'Uncategorized' }).then(res => ({...res, feedUrl: feed.url})),
+        3 // Concurrency limit
     );
     
     let allNewItems: FeedItem[] = [];
     const updatedFeeds = [...currentFeeds];
     let anyFeedTitleChanged = false;
 
-    results.forEach((result, index) => {
-      if (result.status === 'fulfilled' && result.value.items) {
-        const { title, items: newItems } = result.value;
-        allNewItems.push(...newItems);
-        
-        const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
-        updatedFeeds[index].hasNewItems = hasNew;
+    results.forEach((result) => {
+        if ('error' in result) {
+            console.error('Feed fetch failed in batch:', result.error);
+            setError('Some feeds could not be refreshed. Content may be outdated.');
+        } else {
+            const { title, items: newItems, feedUrl } = result;
+            allNewItems.push(...newItems);
+            
+            const feedIndex = updatedFeeds.findIndex(f => f.url === feedUrl);
+            if (feedIndex !== -1) {
+                const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
+                updatedFeeds[feedIndex].hasNewItems = hasNew;
 
-        // Update the title if it's different and there's no custom user name
-        if (!updatedFeeds[index].name && updatedFeeds[index].title !== title && title) {
-          updatedFeeds[index].title = title;
-          anyFeedTitleChanged = true;
+                if (!updatedFeeds[feedIndex].name && updatedFeeds[feedIndex].title !== title && title) {
+                    updatedFeeds[feedIndex].title = title;
+                    anyFeedTitleChanged = true;
+                }
+            }
         }
-      } else {
-        const reason = result.status === 'rejected' ? result.reason as Error : new Error('Unknown error');
-        console.error(
-          `Failed to refresh feed ${currentFeeds[index].url}:`,
-          reason.message
-        );
-        setError(
-          'Some feeds could not be refreshed. Content may be outdated.'
-        );
-      }
     });
     
     setFeeds(updatedFeeds);
     setItems(allNewItems);
     
-    // Cache the newly fetched items and timestamp
     setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
     setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
 
@@ -188,7 +217,6 @@ export function useFeeds() {
             initialFeeds = defaultFeeds;
         } else {
             initialFeeds = await getUserFeeds(db, user.uid);
-            // If a returning user has an empty feed list, give them the defaults
             if (initialFeeds.length === 0) {
                 await updateUserFeeds(db, user.uid, defaultFeeds);
                 initialFeeds = defaultFeeds;
@@ -208,12 +236,9 @@ export function useFeeds() {
           saveFeedsToLocal(defaultFeeds);
         }
       } else if (!user && db) {
-          // Waiting for user to be determined, but Firebase is configured.
-          // Don't load local feeds yet, wait for auth state.
           return;
       }
       
-      // Check for cached items
       const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
       const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
       const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
@@ -225,7 +250,6 @@ export function useFeeds() {
             setItems(cachedItems);
             fetchedFromCache = true;
             
-            // We have recent items, but we need to merge them with feed data from Firestore/localstorage
             const feedDataFromCache = new Map<string, {title: string; category: string}>();
             cachedItems.forEach((item: FeedItem) => {
               if(!feedDataFromCache.has(item.feedUrl)){
@@ -235,7 +259,6 @@ export function useFeeds() {
 
             initialFeeds = initialFeeds.map(f => {
               const cachedData = feedDataFromCache.get(f.url);
-              // Only use cached title if there's no custom name
               const title = !f.name && cachedData?.title ? cachedData.title : (f.title || '');
               const category = cachedData?.category || f.category;
               return { ...f, title, category };
@@ -243,7 +266,6 @@ export function useFeeds() {
             
             setFeeds(initialFeeds);
             setIsLoading(false);
-            // Still refresh in the background to check for new items
             refreshFeeds(initialFeeds);
           } catch(e) {
              console.error("Failed to parse cached items, fetching from network.", e);
@@ -386,3 +408,5 @@ export function useFeeds() {
 
   return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
 }
+
+    
