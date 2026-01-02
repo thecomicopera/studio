@@ -102,7 +102,6 @@ export function useFeeds() {
     let anyFeedTitleChanged = false;
 
     results.forEach((result, index) => {
-      const feedUrl = currentFeeds[index].url;
       if (result.status === 'fulfilled' && result.value.items) {
         const { title, items: newItems } = result.value;
         allNewItems.push(...newItems);
@@ -110,14 +109,15 @@ export function useFeeds() {
         const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
         updatedFeeds[index].hasNewItems = hasNew;
 
-        if (updatedFeeds[index].title !== title && title) {
+        // Update the title if it's different and there's no custom user name
+        if (!updatedFeeds[index].name && updatedFeeds[index].title !== title && title) {
           updatedFeeds[index].title = title;
           anyFeedTitleChanged = true;
         }
       } else {
         const reason = result.status === 'rejected' ? result.reason as Error : new Error('Unknown error');
         console.error(
-          `Failed to refresh feed ${feedUrl}:`,
+          `Failed to refresh feed ${currentFeeds[index].url}:`,
           reason.message
         );
         setError(
@@ -217,11 +217,14 @@ export function useFeeds() {
       const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
       const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
       const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
-
+      
+      let fetchedFromCache = false;
       if (cachedItemsJSON && (Date.now() - lastFetch < CACHE_TTL)) {
           try {
             const cachedItems = JSON.parse(cachedItemsJSON);
             setItems(cachedItems);
+            fetchedFromCache = true;
+            
             // We have recent items, but we need to merge them with feed data from Firestore/localstorage
             const feedDataFromCache = new Map<string, {title: string; category: string}>();
             cachedItems.forEach((item: FeedItem) => {
@@ -232,20 +235,25 @@ export function useFeeds() {
 
             initialFeeds = initialFeeds.map(f => {
               const cachedData = feedDataFromCache.get(f.url);
-              return cachedData ? {...f, title: cachedData.title, category: cachedData.category} : f;
+              // Only use cached title if there's no custom name
+              const title = !f.name && cachedData?.title ? cachedData.title : (f.title || '');
+              const category = cachedData?.category || f.category;
+              return { ...f, title, category };
             });
-
-            // Still check for new items in the background
+            
+            setFeeds(initialFeeds);
+            setIsLoading(false);
+            // Still refresh in the background to check for new items
             refreshFeeds(initialFeeds);
           } catch(e) {
              console.error("Failed to parse cached items, fetching from network.", e);
-             refreshFeeds(initialFeeds);
+             fetchedFromCache = false;
           }
-      } else {
-          refreshFeeds(initialFeeds);
       }
-      setFeeds(initialFeeds);
-      setIsLoading(false);
+      
+      if (!fetchedFromCache) {
+          await refreshFeeds(initialFeeds);
+      }
     }
     loadFeeds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
