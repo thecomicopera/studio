@@ -3,7 +3,8 @@
 
 import type { FeedItem } from './lib/types';
 
-const CORS_PROXY_URL_PREFIX = 'https://api.allorigins.win/raw?url=';
+// Helper function to introduce a delay
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 // Minimal, safe, regex-based XML parser for server-side use.
 // This avoids needing a heavy library or browser-only APIs like DOMParser.
@@ -68,31 +69,45 @@ function calculateReadingTime(htmlString: string | null): number {
 export async function fetchAndParseFeed(
   feedInfo: { url: string; category: string }
 ): Promise<{ title: string; items: FeedItem[] }> {
-    const response = await fetch(`${CORS_PROXY_URL_PREFIX}${encodeURIComponent(feedInfo.url)}`, { cache: 'no-store' });
+    const maxRetries = 3;
+    let lastError: Error | null = null;
 
-    if (!response.ok) {
-        throw new Error(`Failed to fetch feed: ${feedInfo.url} (status: ${response.status})`);
-    }
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+            const response = await fetch(feedInfo.url, { cache: 'no-store' });
 
-    const xmlString = await response.text();
-    if (!xmlString) {
-        throw new Error(`Empty response from proxy for feed: ${feedInfo.url}`);
-    }
-
-    try {
-        const parsed = serverSideXmlParse(xmlString);
+            if (!response.ok) {
+                throw new Error(`Failed to fetch feed: ${feedInfo.url} (status: ${response.status})`);
+            }
         
-        const items: FeedItem[] = parsed.items.map(item => ({
-            ...item,
-            feedTitle: parsed.title,
-            feedUrl: feedInfo.url,
-            feedCategory: feedInfo.category,
-            readingTime: calculateReadingTime(item.fullContent || item.description)
-        }));
+            const xmlString = await response.text();
+            if (!xmlString) {
+                throw new Error(`Empty response from feed: ${feedInfo.url}`);
+            }
+            
+            const parsed = serverSideXmlParse(xmlString);
+            
+            const items: FeedItem[] = parsed.items.map(item => ({
+                ...item,
+                feedTitle: parsed.title,
+                feedUrl: feedInfo.url,
+                feedCategory: feedInfo.category,
+                readingTime: calculateReadingTime(item.fullContent || item.description)
+            }));
+    
+            return { title: parsed.title, items };
 
-        return { title: parsed.title, items };
-    } catch (error) {
-        console.error("Error parsing XML on server for feed:", feedInfo.url, error);
-        throw new Error(`Failed to parse XML for ${feedInfo.url}`);
+        } catch (error) {
+            lastError = error as Error;
+            console.error(`Attempt ${attempt} failed for ${feedInfo.url}:`, error);
+            if (attempt < maxRetries) {
+                const delayMs = Math.pow(2, attempt) * 1000; // Exponential backoff: 2s, 4s
+                console.log(`Retrying in ${delayMs / 1000}s...`);
+                await delay(delayMs);
+            }
+        }
     }
+    
+    // If all retries fail, throw the last error
+    throw lastError;
 }

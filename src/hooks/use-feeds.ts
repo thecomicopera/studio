@@ -136,8 +136,8 @@ export function useFeeds() {
       } else {
         const reason = result.status === 'rejected' ? result.reason as Error : new Error('Unknown error');
         console.error(
-          `Failed to refresh feed ${feedUrl} after all retries:`,
-          reason
+          `Failed to refresh feed ${feedUrl}:`,
+          reason.message
         );
         // Fallback to existing items for this feed
         if (currentItemsByFeed[feedUrl]) {
