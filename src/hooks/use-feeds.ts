@@ -136,7 +136,6 @@ export function useFeeds() {
         if ('error' in result) {
             const failedFeedUrl = (result.originalItem as Feed).url;
             const error = result.error as Error;
-            console.error(`Feed fetch failed for ${failedFeedUrl}:`, error.message);
             const feedIndex = updatedFeeds.findIndex(f => f.url === failedFeedUrl);
             if (feedIndex !== -1) {
               updatedFeeds[feedIndex].error = error.message || 'Failed to fetch';
@@ -415,5 +414,3 @@ export function useFeeds() {
 
   return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
 }
-
-    
