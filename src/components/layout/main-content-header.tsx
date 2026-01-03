@@ -3,7 +3,7 @@
 
 import type { Feed, ViewMode } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, LayoutGrid, List, Pencil } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Tooltip,
@@ -21,6 +21,8 @@ interface MainContentHeaderProps {
   onViewModeChange: (mode: ViewMode) => void;
   onRefresh: () => void;
   isLoading: boolean;
+  onCollapseAll?: () => void;
+  showCollapseAll?: boolean;
 }
 
 export function MainContentHeader({
@@ -31,6 +33,8 @@ export function MainContentHeader({
   onViewModeChange,
   onRefresh,
   isLoading,
+  onCollapseAll,
+  showCollapseAll,
 }: MainContentHeaderProps) {
   const handleViewModeChange = (mode: ViewMode | null) => {
     if (mode) {
@@ -51,6 +55,19 @@ export function MainContentHeader({
       </div>
       <div className="flex items-center gap-2">
         <TooltipProvider>
+          {showCollapseAll && onCollapseAll && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button onClick={onCollapseAll} variant="outline" size="sm" className="hidden md:inline-flex">
+                        <MinusSquare className="mr-2 h-4 w-4" />
+                        Collapse
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Collapse All Groups</p>
+                </TooltipContent>
+              </Tooltip>
+          )}
           <ToggleGroup
             type="single"
             value={viewMode}

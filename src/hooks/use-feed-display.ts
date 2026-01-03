@@ -243,5 +243,6 @@ export function useFeedDisplay({
     groupedItems,
     currentFeed,
     currentFeedTitle,
+    handleCollapseAll,
   };
 }

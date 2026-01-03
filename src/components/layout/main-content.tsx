@@ -54,6 +54,7 @@ export default function MainContent({
     setOpenAccordions,
     itemRefs,
     accordionTriggerRefs,
+    handleCollapseAll,
   } = useFeedDisplay({
     items,
     feeds,
@@ -71,6 +72,8 @@ export default function MainContent({
     await updateFeed(originalUrl, newName, newUrl, newCategory);
   };
 
+  const showCollapseAll = !!groupedItems;
+
   return (
     <>
       <PullToRefresh onRefresh={onRefresh}>
@@ -83,6 +86,8 @@ export default function MainContent({
             onViewModeChange={setViewMode}
             onRefresh={onRefresh}
             isLoading={isLoading}
+            onCollapseAll={handleCollapseAll}
+            showCollapseAll={showCollapseAll}
           />
           <FeedContent
             error={error}
