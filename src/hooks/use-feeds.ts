@@ -375,28 +375,48 @@ export function useFeeds() {
   }
 
   const updateFeed = async (originalUrl: string, newName: string, newUrl: string, newCategory: string) => {
-    let title = feeds.find(f => f.url === originalUrl)?.title || '';
-
+    const feed = feeds.find(f => f.url === originalUrl);
+    if (!feed) return;
+  
+    let title = feed.title;
+  
+    // If the URL has changed, we must re-fetch to get the correct title for the new URL.
     if (originalUrl !== newUrl) {
+      try {
         const { title: newTitle } = await fetchAndParseFeed({ url: newUrl, category: newCategory });
         title = newTitle;
+      } catch (error) {
+        // If the new URL fails, we can't proceed with the update.
+        // The error will be thrown by fetchAndParseFeed and caught by the dialog.
+        throw error;
+      }
     }
-    
-    const newFeeds = feeds.map(f => 
-        f.url === originalUrl 
-        ? { ...f, url: newUrl, name: newName, category: newCategory, title: title } 
+  
+    const newFeeds = feeds.map(f =>
+      f.url === originalUrl
+        ? {
+            ...f,
+            url: newUrl,
+            // If newName is empty, it means the user wants to revert to the original title.
+            // We set it to undefined so it's stripped by Firestore logic.
+            name: newName || undefined, 
+            title: title, // This is either the old title or the newly fetched one.
+            category: newCategory,
+          }
         : f
     );
-    setFeeds(newFeeds);
     
+    setFeeds(newFeeds);
+  
     if (user && db) {
-        await updateUserFeeds(db, user.uid, newFeeds);
+      await updateUserFeeds(db, user.uid, newFeeds);
     } else {
-        saveFeedsToLocal(newFeeds);
+      saveFeedsToLocal(newFeeds);
     }
-
+  
+    // If the URL changed, we need to refresh all feeds to update items.
     if (originalUrl !== newUrl) {
-        await refreshFeeds(newFeeds, true);
+      await refreshFeeds(newFeeds, true);
     }
   };
 
@@ -406,7 +426,7 @@ export function useFeeds() {
     
     return {
         ...item,
-        feedName: parentFeed?.name,
+        feedName: parentFeed?.name || parentFeed?.title,
         isSeen: seenItemGuids.has(item.guid),
         isBookmarked: bookmarkedGuids.has(item.guid),
         playbackProgress: progress,

@@ -85,6 +85,7 @@ export async function addFeedForUser(db: Firestore, userId: string, newFeed: Fee
     title: newFeed.title,
     category: newFeed.category,
   };
+  // Only include the name if it's a non-empty string
   if (newFeed.name) {
     feedData.name = newFeed.name;
   }
@@ -124,6 +125,7 @@ export async function updateUserFeeds(db: Firestore, userId: string, feeds: Feed
         title: feed.title,
         category: feed.category,
       };
+      // Only include the name if it's a non-empty string
       if (feed.name) {
         feedData.name = feed.name;
       }
