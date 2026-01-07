@@ -115,7 +115,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
         </div>
         </div>
         <CardDescription className="text-xs text-muted-foreground pt-1 flex items-center flex-wrap">
-          <span>{item.feedTitle}</span>
+          <span>{item.feedName || item.feedTitle}</span>
           <span className="mx-1.5">&middot;</span>
           <span>
             {item.pubDate

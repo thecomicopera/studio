@@ -38,7 +38,7 @@ export default function QueueList() {
             </div>
             <div className="flex-grow overflow-hidden">
               <p className="font-semibold text-sm truncate">{item.title}</p>
-              <p className="text-xs text-muted-foreground truncate">{item.feedTitle}</p>
+              <p className="text-xs text-muted-foreground truncate">{item.feedName || item.feedTitle}</p>
             </div>
             <div className='flex items-center'>
                 <Button variant="ghost" size="icon" onClick={() => playItem(item.guid)}>

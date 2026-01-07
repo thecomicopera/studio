@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -82,7 +83,7 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                 </Button>
                 <div className="text-center">
                     <p className="text-xs uppercase tracking-wider text-muted-foreground">Now Playing</p>
-                    <p className="font-bold text-foreground truncate">{currentItem.feedTitle}</p>
+                    <p className="font-bold text-foreground truncate">{currentItem.feedName || currentItem.feedTitle}</p>
                 </div>
                  <Sheet>
                     <SheetTrigger asChild>
@@ -109,7 +110,7 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                 </div>
                 <div className="w-full text-center">
                     <h2 className="text-2xl font-bold tracking-tight">{currentItem.title}</h2>
-                    <p className="text-muted-foreground mt-1">{currentItem.feedTitle}</p>
+                    <p className="text-muted-foreground mt-1">{currentItem.feedName || currentItem.feedTitle}</p>
                 </div>
            </div>
 

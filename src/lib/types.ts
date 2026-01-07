@@ -15,6 +15,7 @@ export interface Chapter {
 
 export interface FeedItem {
   guid: string;
+  feedName?: string; // User-defined feed name
   feedTitle: string;
   feedUrl: string;
   feedCategory: string;

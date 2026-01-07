@@ -80,7 +80,7 @@ export default function QueuePlayer() {
               {currentItem.title}
             </p>
             <p className="text-xs text-muted-foreground truncate">
-              {currentItem.feedTitle}
+              {currentItem.feedName || currentItem.feedTitle}
             </p>
           </div>
           

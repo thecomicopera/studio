@@ -166,7 +166,7 @@ export function useFeeds() {
 
     if (anyFeedTitleChanged) {
         if (user && db) {
-            await updateUserFeeds(db, user.uid, updatedFeeds.map(({url, name, title, category}) => ({url, name, title, category})));
+            await updateUserFeeds(db, user.uid, updatedFeeds);
         } else {
             saveFeedsToLocal(updatedFeeds);
         }
@@ -368,7 +368,7 @@ export function useFeeds() {
   const reorderFeeds = (newFeeds: Feed[]) => {
     setFeeds(newFeeds);
     if (user && db) {
-        updateUserFeeds(db, user.uid, newFeeds.map(({url, name, title, category}) => ({url, name, title, category})));
+        updateUserFeeds(db, user.uid, newFeeds);
     } else {
         saveFeedsToLocal(newFeeds);
     }
@@ -390,7 +390,7 @@ export function useFeeds() {
     setFeeds(newFeeds);
     
     if (user && db) {
-        await updateUserFeeds(db, user.uid, newFeeds.map(({url, name, title, category}) => ({url, name, title, category})));
+        await updateUserFeeds(db, user.uid, newFeeds);
     } else {
         saveFeedsToLocal(newFeeds);
     }
@@ -401,10 +401,12 @@ export function useFeeds() {
   };
 
   const itemsWithEnrichments = items.map(item => {
+    const parentFeed = feeds.find(f => f.url === item.feedUrl);
     const progress = playbackProgress[item.guid] || 0;
     
     return {
         ...item,
+        feedName: parentFeed?.name,
         isSeen: seenItemGuids.has(item.guid),
         isBookmarked: bookmarkedGuids.has(item.guid),
         playbackProgress: progress,
