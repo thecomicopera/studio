@@ -13,7 +13,6 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import FeedList from '@/components/feed/feed-list';
-import type { Feed } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { signOut } from 'firebase/auth';
 import { useFirebase } from '@/context/firebase-provider';
@@ -30,23 +29,15 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
 
 interface HeaderProps {
-  feeds: Feed[];
-  onRemoveFeed: (url: string) => void;
-  onReorderFeeds: (feeds: Feed[]) => void;
   selectedFeedUrl: string | null;
   selectedCategory: string | null;
   onSelectFeed: (url: string | null, category?: string | null) => void;
-  onAddFeed: (feedData: { url: string; name?:string, category?: string }) => Promise<string>;
 }
 
 export default function Header({
-  feeds,
-  onRemoveFeed,
-  onReorderFeeds,
   selectedFeedUrl,
   selectedCategory,
   onSelectFeed,
-  onAddFeed,
 }: HeaderProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { user, isLoading } = useAuth();
@@ -82,12 +73,9 @@ export default function Header({
                     <SheetTitle>ThreadTangler</SheetTitle>
                 </SheetHeader>
                 <FeedList
-                    feeds={feeds}
-                    setFeeds={onReorderFeeds}
                     selectedFeedUrl={selectedFeedUrl}
                     selectedCategory={selectedCategory}
                     onSelectFeed={onSelectFeed}
-                    onRemoveFeed={onRemoveFeed}
                     onClose={handleSheetClose}
                 />
                 </SheetContent>
@@ -108,7 +96,7 @@ export default function Header({
 
         <div className="flex-1 flex items-center justify-end">
             <div className="flex items-center gap-4">
-            <AddFeedDialog onAddFeed={onAddFeed} />
+            <AddFeedDialog />
             <Separator orientation="vertical" className="h-6" />
             {isLoading ? (
                 <Loader2 className="h-6 w-6 animate-spin" />

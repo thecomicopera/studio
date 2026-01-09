@@ -112,8 +112,9 @@ export function useFeeds() {
     });
   }, []);
 
-  const refreshFeeds = useCallback(async (currentFeeds: Feed[], force = false) => {
-    if (currentFeeds.length === 0) {
+  const refreshFeeds = useCallback(async (currentFeedsToRefresh?: Feed[], force = false) => {
+    const feedsToUse = currentFeedsToRefresh || feeds;
+    if (feedsToUse.length === 0) {
       setItems([]);
       setIsLoading(false);
       return;
@@ -123,13 +124,13 @@ export function useFeeds() {
     setError(null);
     
     const results = await processInConcurrentBatches(
-        currentFeeds,
+        feedsToUse,
         (feed) => fetchAndParseFeed({ url: feed.url, category: feed.category || 'Uncategorized' }).then(res => ({...res, feedUrl: feed.url})),
         3 // Concurrency limit
     );
     
     let allNewItems: FeedItem[] = [];
-    const updatedFeeds = [...currentFeeds];
+    const updatedFeeds = [...feedsToUse];
     let anyFeedTitleChanged = false;
 
     results.forEach((result) => {
@@ -173,7 +174,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [seenItemGuids, user, db]);
+  }, [feeds, seenItemGuids, user, db]);
 
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
@@ -397,8 +398,6 @@ export function useFeeds() {
         ? {
             ...f,
             url: newUrl,
-            // If newName is empty, it means the user wants to revert to the original title.
-            // We set it to undefined so it's stripped by Firestore logic.
             name: newName || undefined, 
             title: title, // This is either the old title or the newly fetched one.
             category: newCategory,
@@ -414,10 +413,7 @@ export function useFeeds() {
       saveFeedsToLocal(newFeeds);
     }
   
-    // If the URL changed, we need to refresh all feeds to update items.
-    if (originalUrl !== newUrl) {
-      await refreshFeeds(newFeeds, true);
-    }
+    await refreshFeeds(newFeeds, true);
   };
 
   const itemsWithEnrichments = items.map(item => {
@@ -434,5 +430,5 @@ export function useFeeds() {
   });
 
 
-  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(feeds, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(undefined, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
 }

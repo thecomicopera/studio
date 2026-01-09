@@ -16,15 +16,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import type { Feed } from '@/lib/types';
+import { useFeeds } from '@/context/feeds-context';
 
 interface EditFeedDialogProps {
   feed: Feed | null;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (originalUrl: string, newName: string, newUrl: string, newCategory: string) => Promise<void>;
 }
 
-export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: EditFeedDialogProps) {
+export default function EditFeedDialog({ feed, isOpen, onOpenChange }: EditFeedDialogProps) {
+  const { updateFeed } = useFeeds();
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
@@ -44,10 +45,10 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange, onSave }: E
     if (!feed || !url) return;
     setIsLoading(true);
     try {
-      await onSave(feed.url, name, url, category || 'Uncategorized');
+      await updateFeed(feed.url, name, url, category || 'Uncategorized');
       toast({
         title: 'Feed Updated',
-        description: `Your changes to "${feed.name || feed.title}" have been saved.`,
+        description: `Your changes to "${name || feed.title}" have been saved.`,
       });
       onOpenChange(false);
     } catch (error: any) {

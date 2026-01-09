@@ -22,12 +22,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useFeeds } from '@/context/feeds-context';
 
-interface AddFeedDialogProps {
-  onAddFeed: (feedData: { url: string; name?: string; category?: string }) => Promise<string>;
-}
-
-export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
+export default function AddFeedDialog() {
+  const { addFeed } = useFeeds();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
@@ -40,7 +38,7 @@ export default function AddFeedDialog({ onAddFeed }: AddFeedDialogProps) {
     if (!url) return;
     setIsLoading(true);
     try {
-      await onAddFeed({ url, name, category: category || 'Uncategorized' });
+      await addFeed({ url, name, category: category || 'Uncategorized' });
       toast({
         title: 'Feed Added',
         description: 'Successfully added the new feed.',

@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { FeedItem } from '@/lib/types';
 import { PlayIcon } from '@/components/icons/play-icon';
 import { PauseIcon } from '@/components/icons/pause-icon';
@@ -9,10 +9,10 @@ import { useAudioPlayer } from '@/context/audio-player-context';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import ChapterList from './chapter-list';
-import { useAuth } from '@/context/auth-context';
 import { savePlaybackProgressForUser } from '@/lib/firestore';
 import { useThrottle } from '@/hooks/use-throttle';
 import { useFirebase } from '@/context/firebase-provider';
+import { useAuth } from '@/context/auth-context';
 import { setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 
 interface AudioPlayerProps {

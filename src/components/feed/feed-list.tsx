@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo } from 'react';
 import { GripVertical, Trash2, Library, Bookmark, AlertTriangle } from 'lucide-react';
 import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -20,26 +20,22 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useFeeds } from '@/context/feeds-context';
 
 interface FeedListProps {
-  feeds: Feed[];
-  setFeeds: (feeds: Feed[]) => void;
   selectedFeedUrl: string | null;
   selectedCategory: string | null;
   onSelectFeed: (url: string | null, category?: string | null) => void;
-  onRemoveFeed: (url: string) => void;
   onClose: () => void;
 }
 
 export default function FeedList({
-  feeds,
-  setFeeds,
   selectedFeedUrl,
   selectedCategory,
   onSelectFeed,
-  onRemoveFeed,
   onClose,
 }: FeedListProps) {
+  const { feeds, reorderFeeds, removeFeed } = useFeeds();
   const [draggedItem, setDraggedItem] = useState<Feed | null>(null);
   const [isOverTrash, setIsOverTrash] = useState(false);
 
@@ -65,18 +61,20 @@ export default function FeedList({
     const newFeeds = [...feeds];
     const draggedIndex = newFeeds.findIndex(f => f.url === draggedItem.url);
     
+    if (draggedIndex === -1) return;
+
     // Change category if dropped on a different category item
     if (draggedItem.category !== targetItem.category) {
         newFeeds[draggedIndex].category = targetItem.category;
     }
     
     const targetIndex = newFeeds.findIndex(f => f.url === targetItem.url);
+    if (targetIndex === -1) return;
+
+    const itemToMove = newFeeds.splice(draggedIndex, 1)[0];
+    newFeeds.splice(targetIndex, 0, itemToMove);
     
-    // Reorder logic
-    newFeeds.splice(draggedIndex, 1);
-    newFeeds.splice(targetIndex, 0, draggedItem);
-    
-    setFeeds(newFeeds);
+    reorderFeeds(newFeeds);
     setDraggedItem(null);
   };
   
@@ -85,7 +83,7 @@ export default function FeedList({
     if (!draggedItem || draggedItem.category === category) return;
     
     const newFeeds = feeds.map(f => f.url === draggedItem.url ? { ...f, category: category } : f);
-    setFeeds(newFeeds);
+    reorderFeeds(newFeeds);
     setDraggedItem(null);
   }
 
@@ -98,7 +96,7 @@ export default function FeedList({
     e.preventDefault();
     const feedUrl = e.dataTransfer.getData('text/plain');
     if (feedUrl) {
-      onRemoveFeed(feedUrl);
+      removeFeed(feedUrl);
     }
     setIsOverTrash(false);
   };
@@ -190,7 +188,7 @@ export default function FeedList({
                           variant="ghost"
                           size="icon-sm"
                           className="h-8 w-8 text-muted-foreground hover:text-destructive flex-shrink-0"
-                          onClick={(e) => { e.stopPropagation(); onRemoveFeed(feed.url); }}
+                          onClick={(e) => { e.stopPropagation(); removeFeed(feed.url); }}
                           aria-label={`Remove ${feed.name || feed.title || feed.url}`}
                       >
                           <Trash2 className="h-4 w-4" />

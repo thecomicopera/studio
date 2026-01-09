@@ -1,7 +1,7 @@
 
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
@@ -22,6 +22,33 @@ interface FirebaseContextType {
   isFirebaseConfigured: boolean;
 }
 
+// Check if all required Firebase config keys are present
+const isFirebaseConfigured =
+  firebaseConfig.apiKey &&
+  firebaseConfig.projectId &&
+  firebaseConfig.authDomain &&
+  firebaseConfig.storageBucket &&
+  firebaseConfig.messagingSenderId &&
+  firebaseConfig.appId;
+
+let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
+let db: Firestore | null = null;
+
+if (isFirebaseConfigured) {
+  try {
+    app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+  } catch (error) {
+    console.error('Firebase initialization failed:', error);
+  }
+} else {
+  console.warn(
+    'Firebase configuration is missing. Authentication and data persistence will be disabled.'
+  );
+}
+
 const FirebaseContext = createContext<FirebaseContextType>({
   app: null,
   auth: null,
@@ -30,35 +57,18 @@ const FirebaseContext = createContext<FirebaseContextType>({
 });
 
 export function FirebaseProvider({ children }: { children: ReactNode }) {
-  const [firebase, setFirebase] = useState<FirebaseContextType>({
-    app: null,
-    auth: null,
-    db: null,
-    isFirebaseConfigured: false,
-  });
-
-  useEffect(() => {
-    const isConfigured = firebaseConfig.apiKey && firebaseConfig.projectId;
-    if (isConfigured) {
-      try {
-        const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        setFirebase({ app, auth, db, isFirebaseConfigured: true });
-      } catch (error) {
-        console.error('Firebase initialization failed:', error);
-        setFirebase({ app: null, auth: null, db: null, isFirebaseConfigured: false });
-      }
-    } else {
-        console.warn(
-            'Firebase configuration is missing or incomplete. Authentication and data persistence will be disabled.'
-        );
-        setFirebase({ app: null, auth: null, db: null, isFirebaseConfigured: false });
-    }
-  }, []);
+  const value = useMemo(
+    () => ({
+      app,
+      auth,
+      db,
+      isFirebaseConfigured: !!isFirebaseConfigured && !!app,
+    }),
+    []
+  );
 
   return (
-    <FirebaseContext.Provider value={firebase}>
+    <FirebaseContext.Provider value={value}>
       {children}
     </FirebaseContext.Provider>
   );

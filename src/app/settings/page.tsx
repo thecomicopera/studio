@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { useFeeds } from '@/hooks/use-feeds';
 import { useRouter } from 'next/navigation';
 import { removeLocalStorageItem } from '@/lib/safe-local-storage';
 
@@ -91,7 +90,6 @@ function SettingsContent() {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { feeds, addFeed, removeFeed, reorderFeeds } = useFeeds();
   
   const handleSelectFeed = (url: string | null, category: string | null = null) => {
     // When a feed is selected in the mobile menu, it should navigate home
@@ -102,13 +100,9 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
       <Header
-        feeds={feeds}
-        onRemoveFeed={removeFeed}
-        onReorderFeeds={reorderFeeds}
         selectedFeedUrl={null} 
         selectedCategory={null}
         onSelectFeed={handleSelectFeed}
-        onAddFeed={addFeed}
       />
       <SettingsContent />
     </div>
