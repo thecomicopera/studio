@@ -229,7 +229,7 @@ export function useFeeds() {
                 initialFeeds = defaultFeeds;
             }
         }
-      } else if (db === null) { 
+      } else { 
         const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
         if (localFeedsJSON) {
           try {
@@ -242,8 +242,6 @@ export function useFeeds() {
           initialFeeds = defaultFeeds;
           saveFeedsToLocal(defaultFeeds);
         }
-      } else if (!user && db) {
-          return;
       }
       
       const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
