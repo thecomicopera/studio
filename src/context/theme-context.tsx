@@ -3,18 +3,19 @@
 
 import React, { createContext, useContext, useEffect, useState, useMemo, ReactNode } from 'react';
 import { getLocalStorageItem, setLocalStorageItem } from '@/lib/safe-local-storage';
+import { themes, type Theme } from '@/lib/themes';
 
-type Theme = 'dark' | 'light' | 'theme-ocean' | 'theme-forest' | 'theme-sunset' | 'theme-matrix' | 'theme-cyber' | 'theme-hot-lava' | 'theme-vintage-book';
+type ThemeName = Theme['name'];
 
 interface ThemeProviderProps {
   children: ReactNode;
-  defaultTheme?: Theme;
+  defaultTheme?: ThemeName;
   storageKey?: string;
 }
 
 interface ThemeProviderState {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
+  theme: ThemeName;
+  setTheme: (theme: ThemeName) => void;
 }
 
 const initialState: ThemeProviderState = {
@@ -30,22 +31,22 @@ export function ThemeProvider({
   storageKey = 'vite-ui-theme',
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const [theme, setTheme] = useState<ThemeName>(defaultTheme);
 
   useEffect(() => {
-    // On mount, read the theme from storage and set it.
-    // This effect runs only on the client, avoiding server/client mismatch.
-    const storedTheme = getLocalStorageItem(storageKey) as Theme | null;
+    const storedTheme = getLocalStorageItem(storageKey) as ThemeName | null;
     if (storedTheme) {
         setTheme(storedTheme);
     }
   }, [storageKey]);
 
+  const themeConfig = useMemo(() => themes.find(t => t.name === theme), [theme]);
+
   useEffect(() => {
     const root = window.document.documentElement;
     
-    // Clean up all possible theme classes
-    root.classList.remove('light', 'dark', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-matrix', 'theme-cyber', 'theme-hot-lava', 'theme-vintage-book');
+    // Remove all possible theme classes
+    themes.forEach(t => root.classList.remove(t.name));
     
     if (theme) {
        root.classList.add(theme);
@@ -54,7 +55,7 @@ export function ThemeProvider({
 
   const value = useMemo(() => ({
     theme,
-    setTheme: (newTheme: Theme) => {
+    setTheme: (newTheme: ThemeName) => {
       setLocalStorageItem(storageKey, newTheme);
       setTheme(newTheme);
     },
@@ -62,6 +63,24 @@ export function ThemeProvider({
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>
+       {themeConfig && (
+         <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              :root {
+                ${Object.entries(themeConfig.light)
+                  .map(([key, value]) => `--${key}: ${value};`)
+                  .join('\n')}
+              }
+              .dark {
+                 ${Object.entries(themeConfig.dark)
+                  .map(([key, value]) => `--${key}: ${value};`)
+                  .join('\n')}
+              }
+            `,
+          }}
+        />
+       )}
       {children}
     </ThemeProviderContext.Provider>
   );

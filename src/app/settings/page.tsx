@@ -11,18 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { removeLocalStorageItem } from '@/lib/safe-local-storage';
-
-const themes = [
-    { value: 'dark', label: 'Aero (Default)' },
-    { value: 'light', label: 'Light' },
-    { value: 'theme-ocean', label: 'Ocean' },
-    { value: 'theme-forest', label: 'Forest' },
-    { value: 'theme-sunset', label: 'Sunset' },
-    { value: 'theme-matrix', label: 'Matrix' },
-    { value: 'theme-cyber', label: 'Cyber' },
-    { value: 'theme-hot-lava', label: 'Hot Lava' },
-    { value: 'theme-vintage-book', label: 'Vintage Book' },
-];
+import { themes } from '@/lib/themes';
 
 function SettingsContent() {
   const { theme, setTheme } = useTheme();
@@ -53,8 +42,8 @@ function SettingsContent() {
                         <Label>Theme</Label>
                          <RadioGroup value={theme} onValueChange={(value) => setTheme(value as any)} className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {themes.map((t) => (
-                            <Label key={t.value} htmlFor={`theme-${t.value}`} className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
-                                <RadioGroupItem value={t.value} id={`theme-${t.value}`} className="sr-only" />
+                            <Label key={t.name} htmlFor={`theme-${t.name}`} className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
+                                <RadioGroupItem value={t.name} id={`theme-${t.name}`} className="sr-only" />
                                 <span className="text-sm font-medium">{t.label}</span>
                             </Label>
                             ))}
