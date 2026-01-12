@@ -6,6 +6,7 @@ export interface Feed {
   category: string;
   hasNewItems?: boolean;
   error?: string;
+  color?: string; // Added for feed-specific color coding
 }
 
 export interface Chapter {
@@ -37,6 +38,7 @@ export interface FeedItem {
   playbackProgress?: number;
   summary?: string;
   summaryAudioDataUri?: string;
+  color?: string; // Added to carry over feed color
 }
 
 export type SortOption = 'newest' | 'oldest';

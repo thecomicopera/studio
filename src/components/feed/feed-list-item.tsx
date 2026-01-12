@@ -63,11 +63,13 @@ function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
   const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
   const isArticle = !isPodcast && !isVideo && !isModel;
+  
+  const itemStyle = item.color ? { borderLeftColor: item.color, borderLeftWidth: '4px' } : {};
 
   return (
     <>
     <Accordion type="single" collapsible className="w-full">
-      <AccordionItem value="item-1" className={cn(
+      <AccordionItem value="item-1" style={itemStyle} className={cn(
         "border-b-0", 
         item.isSeen && "opacity-60 hover:opacity-100",
         isSelected && "bg-primary/10"

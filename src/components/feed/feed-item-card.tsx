@@ -77,13 +77,16 @@ function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
   const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
   const isArticle = !isPodcast && !isVideo && !isModel;
+  
+  const cardStyle = item.color ? { borderLeftColor: item.color, borderLeftWidth: '4px' } : {};
 
   return (
     <>
     <Card 
       onClick={handleCardClick}
+      style={cardStyle}
       className={cn(
-      "flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-black/10 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden",
+      "flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-border transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden",
       item.isSeen && "opacity-70 hover:opacity-100",
       isSelected && "border-primary ring-2 ring-primary",
       isArticle && item.fullContent && "cursor-pointer"

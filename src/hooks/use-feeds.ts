@@ -7,6 +7,7 @@ import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUs
 import { useFirebase } from '@/context/firebase-provider';
 import { getLocalStorageItem, setLocalStorageItem, getLocalStorageKeysByPrefix } from '@/lib/safe-local-storage';
 import { fetchAndParseFeed } from '@/app/actions';
+import { generateColorFromString } from '@/lib/utils';
 
 const SEEN_ITEMS_KEY = 'seenItemGuids';
 const LOCAL_FEEDS_KEY = 'localUserFeeds';
@@ -60,6 +61,13 @@ export function useFeeds() {
   const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
   const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
   const [singleFeedLoading, setSingleFeedLoading] = useState<string | null>(null);
+
+  const assignColorsToFeeds = (feeds: Feed[]): Feed[] => {
+    return feeds.map(feed => ({
+      ...feed,
+      color: generateColorFromString(feed.url),
+    }));
+  };
 
   // Function to save feeds to localStorage for logged-out users
   const saveFeedsToLocal = (feedsToSave: Feed[]) => {
@@ -159,7 +167,7 @@ export function useFeeds() {
         }
     });
     
-    setFeeds(updatedFeeds);
+    setFeeds(assignColorsToFeeds(updatedFeeds));
     setItems(allNewItems);
     
     setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
@@ -269,7 +277,7 @@ export function useFeeds() {
               return { ...f, title, category };
             });
             
-            setFeeds(initialFeeds);
+            setFeeds(assignColorsToFeeds(initialFeeds));
             setIsLoading(false);
             refreshFeeds(initialFeeds);
           } catch(e) {
@@ -279,7 +287,7 @@ export function useFeeds() {
       }
       
       if (!fetchedFromCache) {
-          await refreshFeeds(initialFeeds);
+          await refreshFeeds(assignColorsToFeeds(initialFeeds));
       }
     }
     loadFeeds();
@@ -308,7 +316,7 @@ export function useFeeds() {
         saveFeedsToLocal(newFeedList);
     }
     
-    setFeeds(newFeedList);
+    setFeeds(assignColorsToFeeds(newFeedList));
     await refreshFeeds(newFeedList, true); // Force refresh on add
     return newFeed.url;
   };
@@ -330,8 +338,10 @@ export function useFeeds() {
   
   const markFeedAsRead = useCallback((feedUrl: string | null) => {
     const guidsToMark = items
-      .filter(item => feedUrl === null || item.feedUrl === feedUrl)
+      .filter(item => !item.isSeen && (feedUrl === null || item.feedUrl === feedUrl))
       .map(item => item.guid);
+  
+    if (guidsToMark.length === 0) return;
       
     markItemsAsSeen(guidsToMark);
 
@@ -365,7 +375,7 @@ export function useFeeds() {
   }, [user, db]);
   
   const reorderFeeds = (newFeeds: Feed[]) => {
-    setFeeds(newFeeds);
+    setFeeds(assignColorsToFeeds(newFeeds));
     if (user && db) {
         updateUserFeeds(db, user.uid, newFeeds);
     } else {
@@ -403,7 +413,7 @@ export function useFeeds() {
         : f
     );
     
-    setFeeds(newFeeds);
+    setFeeds(assignColorsToFeeds(newFeeds));
   
     if (user && db) {
       await updateUserFeeds(db, user.uid, newFeeds);
@@ -424,6 +434,7 @@ export function useFeeds() {
         isSeen: seenItemGuids.has(item.guid),
         isBookmarked: bookmarkedGuids.has(item.guid),
         playbackProgress: progress,
+        color: parentFeed?.color,
     }
   });
 
