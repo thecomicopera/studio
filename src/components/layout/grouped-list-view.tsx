@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import FeedListItem from '@/components/feed/feed-list-item';
 import type { Selection } from '@/hooks/use-feed-display';
-import { useFeeds } from '@/hooks/use-feeds';
+import { useFeeds } from '@/context/feeds-context';
 import { cn } from '@/lib/utils';
 import type { Feed, FeedItem } from '@/lib/types';
 import { RefreshCw } from 'lucide-react';

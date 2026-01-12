@@ -338,12 +338,12 @@ export function useFeeds() {
   
   const markFeedAsRead = useCallback((feedUrl: string | null) => {
     const guidsToMark = items
-      .filter(item => !item.isSeen && (feedUrl === null || item.feedUrl === feedUrl))
+      .filter(item => !seenItemGuids.has(item.guid) && (feedUrl === null || item.feedUrl === feedUrl))
       .map(item => item.guid);
   
-    if (guidsToMark.length === 0) return;
-      
-    markItemsAsSeen(guidsToMark);
+    if (guidsToMark.length > 0) {
+      markItemsAsSeen(guidsToMark);
+    }
 
     setFeeds(currentFeeds => currentFeeds.map(feed => {
         if (feedUrl === null || feed.url === feedUrl) {
@@ -351,7 +351,7 @@ export function useFeeds() {
         }
         return feed;
     }));
-  }, [items, markItemsAsSeen]);
+  }, [items, seenItemGuids, markItemsAsSeen]);
   
   const toggleBookmark = useCallback(async (itemGuid: string) => {
     if (!user || !db) {
