@@ -51,7 +51,7 @@ export default function MainContent({
     viewMode,
   });
 
-  const showCollapseAll = !!groupedItems;
+  const showCollapseAll = !!groupedItems && (selectedFeedUrl === 'highlights' || !selectedFeedUrl);
 
   return (
     <>
@@ -60,6 +60,7 @@ export default function MainContent({
           <MainContentHeader
             currentFeedTitle={currentFeedTitle}
             currentFeed={currentFeed}
+            selectedFeedUrl={selectedFeedUrl}
             onEdit={() => setIsEditDialogOpen(true)}
             viewMode={viewMode}
             onViewModeChange={setViewMode}

@@ -18,6 +18,8 @@ interface UseFeedDisplayProps {
   viewMode: ViewMode;
 }
 
+const HIGHLIGHTS_ITEM_LIMIT = 5;
+
 export function useFeedDisplay({
   items,
   feeds,
@@ -50,6 +52,10 @@ export function useFeedDisplay({
     if (selectedFeedUrl === 'bookmarks') {
       return items.filter((item) => item.isBookmarked);
     }
+    if (selectedFeedUrl === 'highlights') {
+      const highlightedFeeds = feeds.filter(f => f.isHighlighted).map(f => f.url);
+      return items.filter((item) => highlightedFeeds.includes(item.feedUrl));
+    }
     if (selectedFeedUrl) {
       return items.filter((item) => item.feedUrl === selectedFeedUrl);
     }
@@ -57,28 +63,35 @@ export function useFeedDisplay({
       return items.filter((item) => item.feedCategory === selectedCategory);
     }
     return items;
-  }, [items, selectedFeedUrl, selectedCategory]);
+  }, [items, feeds, selectedFeedUrl, selectedCategory]);
 
   const sortedItems = useMemo(() => {
     return [...filteredItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
-      return sortOption === 'newest' ? dateB - dateA : dateA - dateB;
+      return sortOption === 'newest' ? dateB - dateA : dateA - b.pubDate;
     });
   }, [filteredItems, sortOption]);
 
   const groupedItems = useMemo(() => {
-    if (viewMode !== 'list' || selectedFeedUrl || selectedCategory) return null;
+    const isHighlightsView = selectedFeedUrl === 'highlights';
+    if (viewMode !== 'list' && !isHighlightsView) return null;
+    if (selectedFeedUrl && !isHighlightsView) return null;
+    if (selectedCategory) return null;
 
-    const feedMap = new Map(feeds.map((f) => [f.url, f]));
+    const sourceFeeds = isHighlightsView ? feeds.filter(f => f.isHighlighted) : feeds;
+    const feedMap = new Map(sourceFeeds.map((f) => [f.url, f]));
     const groups: Record<string, FeedItem[]> = {};
+
     for (const feed of feedMap.values()) {
         groups[feed.url] = [];
     }
 
     sortedItems.forEach((item) => {
       if (groups.hasOwnProperty(item.feedUrl)) {
-        groups[item.feedUrl].push(item);
+        if (!isHighlightsView || groups[item.feedUrl].length < HIGHLIGHTS_ITEM_LIMIT) {
+             groups[item.feedUrl].push(item);
+        }
       }
     });
 
@@ -87,6 +100,7 @@ export function useFeedDisplay({
         ...feed,
         items: groups[feed.url] || [],
       }))
+      .filter(group => group.items.length > 0) // Only show groups with items
       .sort((a, b) => {
         const newestA =
           a.items.length > 0 ? new Date(a.items[0].pubDate || 0).getTime() : -1;
@@ -104,10 +118,14 @@ export function useFeedDisplay({
             return;
         }
         
-        const defaultOpen = groupedItems.slice(0, 3).map((group) => group.url);
+        // Open all groups by default in Highlights view
+        const defaultOpen = selectedFeedUrl === 'highlights'
+            ? groupedItems.map(group => group.url)
+            : groupedItems.slice(0, 3).map((group) => group.url);
+            
         setOpenAccordions(defaultOpen);
 
-    }, [groupedItems, isClient]);
+    }, [groupedItems, isClient, selectedFeedUrl]);
 
 
   const currentFeed = useMemo(() => {
@@ -117,6 +135,7 @@ export function useFeedDisplay({
 
   const currentFeedTitle = useMemo(() => {
     if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
+    if (selectedFeedUrl === 'highlights') return 'Highlights';
     if (selectedCategory) return selectedCategory;
     if (currentFeed) return currentFeed.name || currentFeed.title;
     return 'All Feeds';

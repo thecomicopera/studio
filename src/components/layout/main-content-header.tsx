@@ -16,6 +16,7 @@ import { setLocalStorageItem } from '@/lib/safe-local-storage';
 interface MainContentHeaderProps {
   currentFeedTitle: string;
   currentFeed: Feed | null;
+  selectedFeedUrl: string | null;
   onEdit: () => void;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
@@ -28,6 +29,7 @@ interface MainContentHeaderProps {
 export function MainContentHeader({
   currentFeedTitle,
   currentFeed,
+  selectedFeedUrl,
   onEdit,
   viewMode,
   onViewModeChange,
@@ -43,11 +45,13 @@ export function MainContentHeader({
     }
   };
 
+  const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'highlights';
+
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div className="flex-1 flex items-center gap-2">
         <h2 className="text-2xl font-semibold tracking-tight">{currentFeedTitle}</h2>
-        {currentFeed && (
+        {currentFeed && !isSpecialView && (
           <Button variant="ghost" size="icon-sm" onClick={onEdit}>
             <Pencil className="h-4 w-4" />
           </Button>
@@ -68,33 +72,35 @@ export function MainContentHeader({
                 </TooltipContent>
               </Tooltip>
           )}
-          <ToggleGroup
-            type="single"
-            value={viewMode}
-            onValueChange={handleViewModeChange}
-            aria-label="View mode"
-          >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <ToggleGroupItem value="grid" aria-label="Grid view">
-                  <LayoutGrid className="h-4 w-4" />
-                </ToggleGroupItem>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Grid View</p>
-              </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <ToggleGroupItem value="list" aria-label="List view">
-                  <List className="h-4 w-4" />
-                </ToggleGroupItem>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>List View</p>
-              </TooltipContent>
-            </Tooltip>
-          </ToggleGroup>
+          {!isSpecialView && (
+            <ToggleGroup
+                type="single"
+                value={viewMode}
+                onValueChange={handleViewModeChange}
+                aria-label="View mode"
+            >
+                <Tooltip>
+                <TooltipTrigger asChild>
+                    <ToggleGroupItem value="grid" aria-label="Grid view">
+                    <LayoutGrid className="h-4 w-4" />
+                    </ToggleGroupItem>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Grid View</p>
+                </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                <TooltipTrigger asChild>
+                    <ToggleGroupItem value="list" aria-label="List view">
+                    <List className="h-4 w-4" />
+                    </ToggleGroupItem>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>List View</p>
+                </TooltipContent>
+                </Tooltip>
+            </ToggleGroup>
+          )}
         </TooltipProvider>
 
         <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">

@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useMemo } from 'react';
-import { GripVertical, Trash2, Library, Bookmark, AlertTriangle } from 'lucide-react';
+import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star } from 'lucide-react';
 import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -128,6 +128,14 @@ export default function FeedList({
           <Library className="mr-3 h-5 w-5" />
           <span className="flex-1">All Feeds</span>
           {unreadCount > 0 && <Badge variant="default" className="ml-auto">{unreadCount}</Badge>}
+        </Button>
+         <Button
+          variant={selectedFeedUrl === 'highlights' ? 'secondary' : 'ghost'}
+          className="w-full justify-start text-base px-2 py-3"
+          onClick={() => handleSelect('highlights')}
+        >
+          <Star className="mr-3 h-5 w-5" />
+          <span className="flex-1">Highlights</span>
         </Button>
         <Button
           variant={selectedFeedUrl === 'bookmarks' ? 'secondary' : 'ghost'}

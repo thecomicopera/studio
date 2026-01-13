@@ -383,7 +383,7 @@ export function useFeeds() {
     }
   }
 
-  const updateFeed = async (originalUrl: string, newName: string, newUrl: string, newCategory: string) => {
+  const updateFeed = async (originalUrl: string, newName: string, newUrl: string, newCategory: string, isHighlighted: boolean) => {
     const feed = feeds.find(f => f.url === originalUrl);
     if (!feed) return;
   
@@ -409,6 +409,7 @@ export function useFeeds() {
             name: newName || undefined, 
             title: title, // This is either the old title or the newly fetched one.
             category: newCategory,
+            isHighlighted: isHighlighted,
           }
         : f
     );

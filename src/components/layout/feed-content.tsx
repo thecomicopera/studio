@@ -52,10 +52,11 @@ export function FeedContent({
     }, []);
 
     const effectiveViewMode = useMemo(() => {
+        if (selectedFeedUrl === 'highlights') return 'list'; // Force list view for highlights
         if (!isClient) return 'list'; // Default for SSR
         if (window.matchMedia('(max-width: 767px)').matches) return 'list';
         return viewMode;
-    }, [viewMode, isClient]);
+    }, [viewMode, isClient, selectedFeedUrl]);
 
   if (error) {
     return (
@@ -78,7 +79,18 @@ export function FeedContent({
   }
 
   if (effectiveViewMode === 'list' && (selectedFeedUrl || selectedCategory)) {
-    return (
+    // This now handles single feed, category, and highlights
+    return groupedItems ? (
+       <GroupedListView
+        groupedItems={groupedItems}
+        selection={selection}
+        openAccordions={openAccordions}
+        onOpenChange={setOpenAccordions}
+        itemRefs={itemRefs}
+        accordionTriggerRefs={accordionTriggerRefs}
+        toggleBookmark={toggleBookmark}
+      />
+    ) : (
       <ListView
         items={sortedItems}
         selection={selection}
@@ -151,6 +163,11 @@ const EmptyState = ({ feeds, selectedFeedUrl, currentFeedTitle }: { feeds: Feed[
     <div className="text-center py-16 text-muted-foreground">
     {selectedFeedUrl === 'bookmarks' ? (
       <p>You have no bookmarked items.</p>
+    ) : selectedFeedUrl === 'highlights' ? (
+        <>
+            <p>You have no highlighted feeds.</p>
+            <p className="text-sm">Edit a feed to add it to your Highlights.</p>
+        </>
     ) : feeds.length > 0 ? (
       <>
         <p>No articles or podcasts found in {currentFeedTitle}.</p>

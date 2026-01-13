@@ -7,6 +7,7 @@ export interface Feed {
   hasNewItems?: boolean;
   error?: string;
   color?: string; // Added for feed-specific color coding
+  isHighlighted?: boolean; // For the Highlights dashboard
 }
 
 export interface Chapter {

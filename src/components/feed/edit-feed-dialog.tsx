@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import type { Feed } from '@/lib/types';
 import { useFeeds } from '@/context/feeds-context';
@@ -29,6 +30,7 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange }: EditFeedD
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
+  const [isHighlighted, setIsHighlighted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
@@ -37,6 +39,7 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange }: EditFeedD
       setUrl(feed.url);
       setName(feed.name || '');
       setCategory(feed.category || '');
+      setIsHighlighted(feed.isHighlighted || false);
     }
   }, [feed]);
 
@@ -45,7 +48,7 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange }: EditFeedD
     if (!feed || !url) return;
     setIsLoading(true);
     try {
-      await updateFeed(feed.url, name, url, category || 'Uncategorized');
+      await updateFeed(feed.url, name, url, category || 'Uncategorized', isHighlighted);
       toast({
         title: 'Feed Updated',
         description: `Your changes to "${name || feed.title}" have been saved.`,
@@ -111,6 +114,19 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange }: EditFeedD
                 placeholder="e.g., Technology"
                 className="col-span-3"
               />
+            </div>
+            <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm mt-2">
+                <div className='space-y-0.5'>
+                    <Label htmlFor="highlight-feed">Highlight</Label>
+                    <p className='text-xs text-muted-foreground'>
+                        Show this feed on your Highlights dashboard.
+                    </p>
+                </div>
+                <Switch
+                    id="highlight-feed"
+                    checked={isHighlighted}
+                    onCheckedChange={setIsHighlighted}
+                />
             </div>
           </div>
           <DialogFooter>
