@@ -8,6 +8,11 @@ export default {
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
+  safelist: [
+    // This is a bit of a hack to ensure Tailwind generates all the row-span utilities we might need.
+    // We are generating spans from 10 to 50.
+    ...Array.from({ length: 41 }, (_, i) => `row-span-[${i + 10}]`),
+  ],
   theme: {
     container: {
       center: true,
@@ -17,6 +22,29 @@ export default {
       },
     },
     extend: {
+      gridRow: {
+        'span-10': 'span 10 / span 10',
+        'span-11': 'span 11 / span 11',
+        'span-12': 'span 12 / span 12',
+        'span-13': 'span 13 / span 13',
+        'span-14': 'span 14 / span 14',
+        'span-15': 'span 15 / span 15',
+        'span-16': 'span 16 / span 16',
+        'span-17': 'span 17 / span 17',
+        'span-18': 'span 18 / span 18',
+        'span-19': 'span 19 / span 19',
+        'span-20': 'span 20 / span 20',
+        'span-21': 'span 21 / span 21',
+        'span-22': 'span 22 / span 22',
+        'span-23': 'span 23 / span 23',
+        'span-24': 'span 24 / span 24',
+        'span-25': 'span 25 / span 25',
+        'span-26': 'span 26 / span 26',
+        'span-27': 'span 27 / span 27',
+        'span-28': 'span 28 / span 28',
+        'span-29': 'span 29 / span 29',
+        'span-30': 'span 30 / span 30',
+      },
       typography: (theme: any) => ({
         DEFAULT: {
           css: {
