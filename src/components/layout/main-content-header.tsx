@@ -73,7 +73,6 @@ export function MainContentHeader({
             value={viewMode}
             onValueChange={handleViewModeChange}
             aria-label="View mode"
-            className="hidden md:inline-flex"
           >
             <Tooltip>
               <TooltipTrigger asChild>
