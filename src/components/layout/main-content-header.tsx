@@ -45,13 +45,15 @@ export function MainContentHeader({
     }
   };
 
-  const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'highlights';
+  const isBookmarkView = selectedFeedUrl === 'bookmarks';
+  const isEditableFeed = currentFeed && selectedFeedUrl !== 'bookmarks' && selectedFeedUrl !== 'highlights';
+
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div className="flex-1 flex items-center gap-2">
         <h2 className="text-2xl font-semibold tracking-tight">{currentFeedTitle}</h2>
-        {currentFeed && !isSpecialView && (
+        {isEditableFeed && (
           <Button variant="ghost" size="icon-sm" onClick={onEdit}>
             <Pencil className="h-4 w-4" />
           </Button>
@@ -72,7 +74,7 @@ export function MainContentHeader({
                 </TooltipContent>
               </Tooltip>
           )}
-          {!isSpecialView && (
+          {!isBookmarkView && (
             <ToggleGroup
                 type="single"
                 value={viewMode}
