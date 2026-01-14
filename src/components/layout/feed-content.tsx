@@ -52,11 +52,11 @@ export function FeedContent({
     }, []);
 
     const effectiveViewMode = useMemo(() => {
-        if (selectedFeedUrl === 'highlights') return 'list'; // Force list view for highlights
         if (!isClient) return 'list'; // Default for SSR
+        // On small screens, always use list view.
         if (window.matchMedia('(max-width: 767px)').matches) return 'list';
         return viewMode;
-    }, [viewMode, isClient, selectedFeedUrl]);
+    }, [viewMode, isClient]);
 
   if (error) {
     return (
@@ -78,9 +78,9 @@ export function FeedContent({
     return <EmptyState feeds={feeds} selectedFeedUrl={selectedFeedUrl} currentFeedTitle={currentFeedTitle} />;
   }
 
-  if (effectiveViewMode === 'list' && (selectedFeedUrl || selectedCategory)) {
-    // This now handles single feed, category, and highlights
-    return groupedItems ? (
+  // Use grouped view for "All Feeds" or "Highlights" in list mode.
+  if (effectiveViewMode === 'list' && groupedItems && (!selectedFeedUrl || selectedFeedUrl === 'highlights')) {
+    return (
        <GroupedListView
         groupedItems={groupedItems}
         selection={selection}
@@ -90,7 +90,12 @@ export function FeedContent({
         accordionTriggerRefs={accordionTriggerRefs}
         toggleBookmark={toggleBookmark}
       />
-    ) : (
+    );
+  }
+  
+  // Use simple list view for single feeds or bookmarks.
+  if (effectiveViewMode === 'list') {
+     return (
       <ListView
         items={sortedItems}
         selection={selection}
@@ -100,20 +105,7 @@ export function FeedContent({
     );
   }
 
-  if (effectiveViewMode === 'list' && groupedItems) {
-    return (
-      <GroupedListView
-        groupedItems={groupedItems}
-        selection={selection}
-        openAccordions={openAccordions}
-        onOpenChange={setOpenAccordions}
-        itemRefs={itemRefs}
-        accordionTriggerRefs={accordionTriggerRefs}
-        toggleBookmark={toggleBookmark}
-      />
-    );
-  }
-
+  // Fallback to GridView for everything else.
   return (
     <GridView
       items={sortedItems}

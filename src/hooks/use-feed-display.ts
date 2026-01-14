@@ -75,7 +75,8 @@ export function useFeedDisplay({
 
   const groupedItems = useMemo(() => {
     const isHighlightsView = selectedFeedUrl === 'highlights';
-    if (viewMode !== 'list' && !isHighlightsView) return null;
+    // When in grid view, we don't want grouped items, even for highlights.
+    if (viewMode === 'grid') return null;
     if (selectedFeedUrl && !isHighlightsView) return null;
     if (selectedCategory) return null;
 
@@ -89,7 +90,8 @@ export function useFeedDisplay({
 
     sortedItems.forEach((item) => {
       if (groups.hasOwnProperty(item.feedUrl)) {
-        if (!isHighlightsView || groups[item.feedUrl].length < HIGHLIGHTS_ITEM_LIMIT) {
+        // For highlights list view, only show a few items per feed
+        if (!isHighlightsView || (viewMode === 'list' && groups[item.feedUrl].length < HIGHLIGHTS_ITEM_LIMIT)) {
              groups[item.feedUrl].push(item);
         }
       }
