@@ -128,7 +128,10 @@ export function useFeeds() {
       return;
     }
     
-    setIsLoading(true);
+    // Only show global loading state if there are no items to display
+    if (items.length === 0) {
+        setIsLoading(true);
+    }
     setError(null);
     
     const results = await processInConcurrentBatches(
@@ -182,7 +185,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [feeds, seenItemGuids, user, db]);
+  }, [feeds, items, seenItemGuids, user, db]);
 
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
@@ -221,7 +224,6 @@ export function useFeeds() {
 
   useEffect(() => {
     async function loadFeeds() {
-      setIsLoading(true);
       let initialFeeds: Feed[] = [];
 
       if (user && db) {
@@ -252,43 +254,49 @@ export function useFeeds() {
         }
       }
       
+      // --- Start of Caching Logic ---
       const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
+      let loadedFromCache = false;
+      
+      if (cachedItemsJSON) {
+        try {
+          const cachedItems = JSON.parse(cachedItemsJSON);
+          setItems(cachedItems);
+          
+          const feedDataFromCache = new Map<string, {title: string; category: string}>();
+          cachedItems.forEach((item: FeedItem) => {
+            if(!feedDataFromCache.has(item.feedUrl)){
+              feedDataFromCache.set(item.feedUrl, {title: item.feedTitle, category: item.feedCategory});
+            }
+          });
+
+          initialFeeds = initialFeeds.map(f => {
+            const cachedData = feedDataFromCache.get(f.url);
+            const title = !f.name && cachedData?.title ? cachedData.title : (f.title || '');
+            const category = cachedData?.category || f.category;
+            return { ...f, title, category };
+          });
+          
+          setFeeds(assignColorsToFeeds(initialFeeds));
+          setIsLoading(false); // We have content, so stop loading state
+          loadedFromCache = true;
+        } catch(e) {
+           console.error("Failed to parse cached items, fetching from network.", e);
+        }
+      }
+
       const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
       const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
+      const isCacheStale = Date.now() - lastFetch > CACHE_TTL;
       
-      let fetchedFromCache = false;
-      if (cachedItemsJSON && (Date.now() - lastFetch < CACHE_TTL)) {
-          try {
-            const cachedItems = JSON.parse(cachedItemsJSON);
-            setItems(cachedItems);
-            fetchedFromCache = true;
-            
-            const feedDataFromCache = new Map<string, {title: string; category: string}>();
-            cachedItems.forEach((item: FeedItem) => {
-              if(!feedDataFromCache.has(item.feedUrl)){
-                feedDataFromCache.set(item.feedUrl, {title: item.feedTitle, category: item.feedCategory});
-              }
-            });
-
-            initialFeeds = initialFeeds.map(f => {
-              const cachedData = feedDataFromCache.get(f.url);
-              const title = !f.name && cachedData?.title ? cachedData.title : (f.title || '');
-              const category = cachedData?.category || f.category;
-              return { ...f, title, category };
-            });
-            
-            setFeeds(assignColorsToFeeds(initialFeeds));
-            setIsLoading(false);
-            refreshFeeds(initialFeeds);
-          } catch(e) {
-             console.error("Failed to parse cached items, fetching from network.", e);
-             fetchedFromCache = false;
-          }
-      }
-      
-      if (!fetchedFromCache) {
+      if (isCacheStale || !loadedFromCache) {
           await refreshFeeds(assignColorsToFeeds(initialFeeds));
+      } else {
+          // If we loaded from cache and it's not stale, still do a silent background refresh
+          // without setting loading state.
+          refreshFeeds(assignColorsToFeeds(initialFeeds));
       }
+      // --- End of Caching Logic ---
     }
     loadFeeds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -442,3 +450,5 @@ export function useFeeds() {
 
   return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(undefined, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
 }
+
+    
