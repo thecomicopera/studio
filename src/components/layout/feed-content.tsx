@@ -27,6 +27,7 @@ interface FeedContentProps {
     Record<string, HTMLButtonElement | null>
   >;
   toggleBookmark: (guid: string) => void;
+  onRequestEdit: (feedUrl: string) => void;
 }
 
 export function FeedContent({
@@ -45,6 +46,7 @@ export function FeedContent({
   itemRefs,
   accordionTriggerRefs,
   toggleBookmark,
+  onRequestEdit,
 }: FeedContentProps) {
     const [isClient, setIsClient] = useState(false);
     useEffect(() => {
@@ -112,6 +114,7 @@ export function FeedContent({
       selection={selection}
       itemRefs={itemRefs}
       toggleBookmark={toggleBookmark}
+      onRequestEdit={onRequestEdit}
     />
   );
 }

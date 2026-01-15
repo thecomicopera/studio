@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
@@ -29,10 +28,11 @@ const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 interface FeedItemCardProps {
   item: FeedItem;
   toggleBookmark: (guid: string) => void;
+  onRequestEdit: (feedUrl: string) => void;
   isSelected?: boolean;
 }
 
-function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
+function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit }: FeedItemCardProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
@@ -71,6 +71,11 @@ function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
     if (isArticle && item.fullContent) {
       setIsReaderOpen(true);
     }
+  };
+  
+  const handleRequestEdit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onRequestEdit(item.feedUrl);
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
@@ -118,7 +123,13 @@ function FeedItemCard({ item, toggleBookmark, isSelected }: FeedItemCardProps) {
         </div>
         </div>
         <CardDescription className="text-xs text-muted-foreground pt-1 flex items-center flex-wrap">
-          <span>{item.feedName || item.feedTitle}</span>
+           <Button
+            variant="link"
+            onClick={handleRequestEdit}
+            className="p-0 h-auto font-normal text-inherit hover:text-primary"
+          >
+            {item.feedName || item.feedTitle}
+          </Button>
           <span className="mx-1.5">&middot;</span>
           <span>
             {item.pubDate

@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import type { ViewMode } from '@/lib/types';
+import type { ViewMode, Feed } from '@/lib/types';
 import EditFeedDialog from '../feed/edit-feed-dialog';
 import { useFeeds } from '@/context/feeds-context';
 import HotkeyHelp from '../hotkey-help';
@@ -22,6 +22,7 @@ export default function MainContent({
   selectedCategory,
 }: MainContentProps) {
   const { items, isLoading, error, refreshFeeds, feeds, toggleBookmark } = useFeeds();
+  const [feedToEdit, setFeedToEdit] = useState<Feed | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
@@ -51,6 +52,21 @@ export default function MainContent({
     viewMode,
   });
 
+  const handleRequestEdit = (feedUrl: string) => {
+    const feed = feeds.find(f => f.url === feedUrl);
+    if (feed) {
+      setFeedToEdit(feed);
+      setIsEditDialogOpen(true);
+    }
+  };
+
+  const handleDialogChange = (isOpen: boolean) => {
+    setIsEditDialogOpen(isOpen);
+    if (!isOpen) {
+      setFeedToEdit(null); // Reset on close
+    }
+  };
+
   const showCollapseAll = !!groupedItems && (selectedFeedUrl === 'highlights' || !selectedFeedUrl);
 
   return (
@@ -61,7 +77,7 @@ export default function MainContent({
             currentFeedTitle={currentFeedTitle}
             currentFeed={currentFeed}
             selectedFeedUrl={selectedFeedUrl}
-            onEdit={() => setIsEditDialogOpen(true)}
+            onEdit={() => currentFeed && handleRequestEdit(currentFeed.url)}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
             onRefresh={refreshFeeds}
@@ -85,13 +101,14 @@ export default function MainContent({
             itemRefs={itemRefs}
             accordionTriggerRefs={accordionTriggerRefs}
             toggleBookmark={toggleBookmark}
+            onRequestEdit={handleRequestEdit}
           />
         </div>
       </PullToRefresh>
       <EditFeedDialog
-        feed={currentFeed}
+        feed={feedToEdit}
         isOpen={isEditDialogOpen}
-        onOpenChange={setIsEditDialogOpen}
+        onOpenChange={handleDialogChange}
       />
       <HotkeyHelp />
     </>
