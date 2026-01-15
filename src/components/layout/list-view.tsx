@@ -10,6 +10,7 @@ interface ListViewProps {
   selection: Selection;
   itemRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   toggleBookmark: (guid: string) => void;
+  onRequestEdit: (feedUrl: string) => void;
 }
 
 export function ListView({
@@ -17,6 +18,7 @@ export function ListView({
   selection,
   itemRefs,
   toggleBookmark,
+  onRequestEdit,
 }: ListViewProps) {
   return (
     <div className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
@@ -27,6 +29,7 @@ export function ListView({
               item={item}
               toggleBookmark={toggleBookmark}
               isSelected={selection.scope === 'item' && selection.id === item.guid}
+              onRequestEdit={onRequestEdit}
             />
           </div>
         ))}

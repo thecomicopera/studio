@@ -25,6 +25,7 @@ interface GroupedListViewProps {
     Record<string, HTMLButtonElement | null>
   >;
   toggleBookmark: (guid: string) => void;
+  onRequestEdit: (feedUrl: string) => void;
 }
 
 export function GroupedListView({
@@ -35,6 +36,7 @@ export function GroupedListView({
   itemRefs,
   accordionTriggerRefs,
   toggleBookmark,
+  onRequestEdit,
 }: GroupedListViewProps) {
   const { refreshSingleFeed, singleFeedLoading } = useFeeds();
 
@@ -98,6 +100,7 @@ export function GroupedListView({
                       isSelected={
                         selection.scope === 'item' && selection.id === item.guid
                       }
+                      onRequestEdit={onRequestEdit}
                     />
                   </div>
                 ))

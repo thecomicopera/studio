@@ -33,10 +33,11 @@ const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 interface FeedListItemProps {
   item: FeedItem;
   toggleBookmark: (guid: string) => void;
+  onRequestEdit: (feedUrl: string) => void;
   isSelected?: boolean;
 }
 
-function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
+function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit }: FeedListItemProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
@@ -57,6 +58,11 @@ function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
       title: 'Added to Queue',
       description: `"${item.title}" has been added to the playback queue.`,
     });
+  };
+
+  const handleRequestEdit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onRequestEdit(item.feedUrl);
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
@@ -87,6 +93,14 @@ function FeedListItem({ item, toggleBookmark, isSelected }: FeedListItemProps) {
                         {item.title}
                     </a>
                     <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
+                        <Button
+                          variant="link"
+                          onClick={handleRequestEdit}
+                          className="p-0 h-auto font-normal text-inherit hover:text-primary"
+                        >
+                          {item.feedName || item.feedTitle}
+                        </Button>
+                        <span className="mx-1.5">&middot;</span>
                         <span>
                         {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
                         </span>

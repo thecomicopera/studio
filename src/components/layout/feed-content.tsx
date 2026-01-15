@@ -91,6 +91,7 @@ export function FeedContent({
         itemRefs={itemRefs}
         accordionTriggerRefs={accordionTriggerRefs}
         toggleBookmark={toggleBookmark}
+        onRequestEdit={onRequestEdit}
       />
     );
   }
@@ -103,6 +104,7 @@ export function FeedContent({
         selection={selection}
         itemRefs={itemRefs}
         toggleBookmark={toggleBookmark}
+        onRequestEdit={onRequestEdit}
       />
     );
   }
