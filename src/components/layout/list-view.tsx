@@ -1,4 +1,3 @@
-
 'use client';
 
 import FeedListItem from '@/components/feed/feed-list-item';
