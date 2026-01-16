@@ -5,7 +5,7 @@ import type { Feed, FeedItem } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser } from '@/lib/firestore';
 import { useFirebase } from '@/context/firebase-provider';
-import * as SafeLocalStorage from '@/lib/safe-local-storage';
+import { getLocalStorageItem, setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { fetchAndParseFeed } from '@/app/actions';
 import { generateColorFromString } from '@/lib/utils';
 
@@ -71,12 +71,12 @@ export function useFeeds() {
 
   // Function to save feeds to localStorage for logged-out users
   const saveFeedsToLocal = (feedsToSave: Feed[]) => {
-    SafeLocalStorage.setLocalStorageItem(LOCAL_FEEDS_KEY, JSON.stringify(feedsToSave));
+    setLocalStorageItem(LOCAL_FEEDS_KEY, JSON.stringify(feedsToSave));
   };
   
   // Load seen items from local storage on mount
   useEffect(() => {
-    const storedGuids = SafeLocalStorage.getLocalStorageItem(SEEN_ITEMS_KEY);
+    const storedGuids = getLocalStorageItem(SEEN_ITEMS_KEY);
     if (storedGuids) {
       try {
         setSeenItemGuids(new Set(JSON.parse(storedGuids)));
@@ -99,10 +99,24 @@ export function useFeeds() {
         setBookmarkedGuids(new Set());
         // For logged-out users, load progress from localStorage
         const localProgress: Record<string, number> = {};
-        const progressKeys = SafeLocalStorage.getLocalStorageKeysByPrefix('progress-');
+        
+        const progressKeys: string[] = [];
+        if (typeof window !== 'undefined') {
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key && key.startsWith('progress-')) {
+                        progressKeys.push(key);
+                    }
+                }
+            } catch (error) {
+                console.error(`Error getting keys with prefix "progress-" from localStorage:`, error);
+            }
+        }
+        
         progressKeys.forEach(key => {
             const guid = key.substring('progress-'.length);
-            const progressValue = SafeLocalStorage.getLocalStorageItem(key);
+            const progressValue = getLocalStorageItem(key);
             if (progressValue) {
                  localProgress[guid] = Number(progressValue);
             }
@@ -115,7 +129,7 @@ export function useFeeds() {
     setSeenItemGuids(prevGuids => {
       const newGuids = new Set(prevGuids);
       guids.forEach(guid => newGuids.add(guid));
-      SafeLocalStorage.setLocalStorageItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newGuids)));
+      setLocalStorageItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newGuids)));
       return newGuids;
     });
   }, []);
@@ -173,8 +187,8 @@ export function useFeeds() {
     setFeeds(assignColorsToFeeds(updatedFeeds));
     setItems(allNewItems);
     
-    SafeLocalStorage.setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
-    SafeLocalStorage.setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
+    setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(allNewItems));
+    setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
 
     if (anyFeedTitleChanged) {
         if (user && db) {
@@ -201,8 +215,8 @@ export function useFeeds() {
       const updatedAllItems = [...newItems, ...otherItems];
   
       setItems(updatedAllItems);
-      SafeLocalStorage.setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(updatedAllItems));
-      SafeLocalStorage.setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
+      setLocalStorageItem(CACHED_ITEMS_KEY, JSON.stringify(updatedAllItems));
+      setLocalStorageItem(LAST_FETCH_KEY, String(Date.now()));
   
       const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
       setFeeds(currentFeeds =>
@@ -240,7 +254,7 @@ export function useFeeds() {
             }
         }
       } else { 
-        const localFeedsJSON = SafeLocalStorage.getLocalStorageItem(LOCAL_FEEDS_KEY);
+        const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
         if (localFeedsJSON) {
           try {
             initialFeeds = JSON.parse(localFeedsJSON);
@@ -255,7 +269,7 @@ export function useFeeds() {
       }
       
       // --- Start of Caching Logic ---
-      const cachedItemsJSON = SafeLocalStorage.getLocalStorageItem(CACHED_ITEMS_KEY);
+      const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
       let loadedFromCache = false;
       
       if (cachedItemsJSON) {
@@ -285,7 +299,7 @@ export function useFeeds() {
         }
       }
 
-      const lastFetchStr = SafeLocalStorage.getLocalStorageItem(LAST_FETCH_KEY);
+      const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
       const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
       const isCacheStale = Date.now() - lastFetch > CACHE_TTL;
       

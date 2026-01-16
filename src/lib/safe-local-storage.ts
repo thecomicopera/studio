@@ -36,22 +36,3 @@ export function removeLocalStorageItem(key: string): void {
     console.error(`Error removing item "${key}" from localStorage:`, error);
   }
 }
-
-export function getLocalStorageKeysByPrefix(prefix: string): string[] {
-    if (typeof window === 'undefined') {
-        return [];
-    }
-    try {
-        const keys: string[] = [];
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith(prefix)) {
-                keys.push(key);
-            }
-        }
-        return keys;
-    } catch (error) {
-        console.error(`Error getting keys with prefix "${prefix}" from localStorage:`, error);
-        return [];
-    }
-}
