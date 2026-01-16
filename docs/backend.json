@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the AeroReader application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "User's chosen username."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email"
+      ]
+    },
+    "Feed": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Feed",
+      "type": "object",
+      "description": "Represents an RSS feed that the user is tracking.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Feed entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Feed)"
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the RSS feed."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the RSS feed (obtained from the feed itself)."
+        },
+        "category": {
+          "type": "string",
+          "description": "User-defined category for the feed."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "url",
+        "title",
+        "category"
+      ]
+    },
+    "Article": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Article",
+      "type": "object",
+      "description": "Represents an article or podcast episode from an RSS feed.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Article entity."
+        },
+        "feedId": {
+          "type": "string",
+          "description": "Reference to Feed. (Relationship: Feed 1:N Article)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the article or podcast episode."
+        },
+        "link": {
+          "type": "string",
+          "description": "URL of the article or podcast episode."
+        },
+        "publicationDate": {
+          "type": "string",
+          "description": "Date and time the article or podcast episode was published.",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description or summary of the article or podcast episode."
+        },
+        "isPodcast": {
+          "type": "boolean",
+          "description": "Indicates whether the article is a podcast episode."
+        },
+        "audioUrl": {
+          "type": "string",
+          "description": "URL for the podcast audio file (if applicable)."
+        }
+      },
+      "required": [
+        "id",
+        "feedId",
+        "title",
+        "link",
+        "publicationDate",
+        "description",
+        "isPodcast"
+      ]
+    },
+    "Summary": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Summary",
+      "type": "object",
+      "description": "Represents a AI-generated summary of an article or podcast.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Summary entity."
+        },
+        "articleId": {
+          "type": "string",
+          "description": "Reference to Article. (Relationship: Article 1:1 Summary)"
+        },
+        "content": {
+          "type": "string",
+          "description": "The AI-generated summary text."
+        },
+        "generationDate": {
+          "type": "string",
+          "description": "Date and time the summary was generated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "articleId",
+        "content",
+        "generationDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  The 'userId' parameter corresponds to the Firebase Authentication UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/feeds/{feedId}",
+        "definition": {
+          "entityName": "Feed",
+          "schema": {
+            "$ref": "#/backend/entities/Feed"
+          },
+          "description": "Stores RSS feed information for a given user. Uses path-based ownership. The 'userId' parameter corresponds to the Firebase Authentication UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user."
+            },
+            {
+              "name": "feedId",
+              "description": "Unique identifier for the feed."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/feeds/{feedId}/articles/{articleId}",
+        "definition": {
+          "entityName": "Article",
+          "schema": {
+            "$ref": "#/backend/entities/Article"
+          },
+          "description": "Stores article information for a given feed and user.  Uses path-based ownership. The 'userId' parameter corresponds to the Firebase Authentication UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user."
+            },
+            {
+              "name": "feedId",
+              "description": "Unique identifier for the feed."
+            },
+            {
+              "name": "articleId",
+              "description": "Unique identifier for the article."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/feeds/{feedId}/articles/{articleId}/summary",
+        "definition": {
+          "entityName": "Summary",
+          "schema": {
+            "$ref": "#/backend/entities/Summary"
+          },
+          "description": "Stores the summary for a given article.  Uses path-based ownership. The 'userId' parameter corresponds to the Firebase Authentication UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user."
+            },
+            {
+              "name": "feedId",
+              "description": "Unique identifier for the feed."
+            },
+            {
+              "name": "articleId",
+              "description": "Unique identifier for the article."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, scalability, and ease of debugging, adhering to the core design principles.  Authorization Independence is achieved by using path-based ownership for `Feed`, `Article`, and `Summary` entities, effectively denormalizing the user's ownership. This avoids `get()` calls in security rules and enables atomic operations.\n\nStructural Segregation is implemented by storing user-specific data (feeds, articles, summaries) under the `/users/{userId}` path, ensuring homogeneous security postures for each collection.  Access Modeling follows a consistent pattern of path-based ownership, making security rules straightforward and efficient. QAPs (Rules are not Filters) are supported through this segregation; list operations are naturally scoped to a user's own data.\n\nThe design uses explicit path ownership to ensure that only the user that owns the parent `/users/{userId}` collection has the right to create, read, update, or delete the data stored in the collections and subcollections under this path."
+  }
+}
