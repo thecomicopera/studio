@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { themes } from '@/lib/themes';
+import { Heart } from 'lucide-react';
 
 function SettingsContent() {
   const { theme, setTheme } = useTheme();
@@ -22,6 +23,13 @@ function SettingsContent() {
     toast({
       title: 'Cache Cleared',
       description: 'Your "seen" items history has been cleared.',
+    });
+  };
+  
+  const handleSupportClick = () => {
+    toast({
+        title: 'Thank you!',
+        description: "Your support is greatly appreciated! This is just a demo, but you get the idea.",
     });
   };
 
@@ -69,6 +77,18 @@ function SettingsContent() {
                             Clear Cache
                         </Button>
                     </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Support Development</CardTitle>
+                    <CardDescription>If you enjoy using ThreadTangler, consider showing your support!</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <Button onClick={handleSupportClick}>
+                        <Heart className="mr-2 h-4 w-4" /> Say Thanks
+                    </Button>
                 </CardContent>
             </Card>
         </div>

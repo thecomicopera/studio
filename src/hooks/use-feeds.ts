@@ -142,10 +142,6 @@ export function useFeeds() {
       return;
     }
     
-    // Only show global loading state if there are no items to display
-    if (items.length === 0) {
-        setIsLoading(true);
-    }
     setError(null);
     
     const results = await processInConcurrentBatches(
@@ -199,7 +195,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [feeds, items, seenItemGuids, user, db]);
+  }, [feeds, seenItemGuids, user, db]);
 
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
@@ -307,7 +303,6 @@ export function useFeeds() {
           await refreshFeeds(assignColorsToFeeds(initialFeeds));
       } else {
           // If we loaded from cache and it's not stale, still do a silent background refresh
-          // without setting loading state.
           refreshFeeds(assignColorsToFeeds(initialFeeds));
       }
       // --- End of Caching Logic ---
