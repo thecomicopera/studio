@@ -115,7 +115,9 @@ export default function Header({
                         />
                         )}
                         <AvatarFallback>
-                        {user.email ? (
+                        {user.displayName ? (
+                            user.displayName.charAt(0).toUpperCase()
+                        ) : user.email ? (
                             user.email.charAt(0).toUpperCase()
                         ) : (
                             <User className="h-4 w-4" />
@@ -128,7 +130,7 @@ export default function Header({
                     <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
                         <p className="text-sm font-medium leading-none">
-                        My Account
+                        {user.displayName || "My Account"}
                         </p>
                         <p className="text-xs leading-none text-muted-foreground">
                         {user.email}
