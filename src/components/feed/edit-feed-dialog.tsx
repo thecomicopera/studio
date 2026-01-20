@@ -95,13 +95,18 @@ export default function EditFeedDialog({ feed, isOpen, onOpenChange }: EditFeedD
               <Label htmlFor="feed-name" className="text-right">
                 Name
               </Label>
-              <Input
-                id="feed-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Custom name (optional)"
-                className="col-span-3"
-              />
+              <div className="col-span-3">
+                <Input
+                  id="feed-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Custom name (optional)"
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  Leave this blank to use the feed's default title.
+                </p>
+              </div>
             </div>
              <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="feed-category" className="text-right">
