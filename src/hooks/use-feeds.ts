@@ -406,30 +406,31 @@ export function useFeeds() {
   
     let title = feed.title;
   
-    // If the URL has changed, we must re-fetch to get the correct title for the new URL.
     if (originalUrl !== newUrl) {
       try {
         const { title: newTitle } = await fetchAndParseFeed({ url: newUrl, category: newCategory });
         title = newTitle;
       } catch (error) {
-        // If the new URL fails, we can't proceed with the update.
-        // The error will be thrown by fetchAndParseFeed and caught by the dialog.
         throw error;
       }
     }
   
     const newFeeds = feeds.map(f => {
         if (f.url === originalUrl) {
+          // Create a new object for the updated feed
           const updatedFeed: Feed = {
             ...f,
             url: newUrl,
-            title: title,
+            title: title, // Use the potentially updated title
             category: newCategory,
             isHighlighted: isHighlighted,
           };
+          
+          // Set or remove the custom name
           if (newName && newName.trim()) {
             updatedFeed.name = newName;
           } else {
+            // Explicitly remove the name property if the new name is empty
             delete (updatedFeed as Partial<Feed>).name;
           }
           return updatedFeed;
