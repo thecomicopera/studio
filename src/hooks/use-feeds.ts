@@ -418,18 +418,24 @@ export function useFeeds() {
       }
     }
   
-    const newFeeds = feeds.map(f =>
-      f.url === originalUrl
-        ? {
+    const newFeeds = feeds.map(f => {
+        if (f.url === originalUrl) {
+          const updatedFeed: Feed = {
             ...f,
             url: newUrl,
-            name: newName || undefined, 
-            title: title, // This is either the old title or the newly fetched one.
+            title: title,
             category: newCategory,
             isHighlighted: isHighlighted,
+          };
+          if (newName && newName.trim()) {
+            updatedFeed.name = newName;
+          } else {
+            delete (updatedFeed as Partial<Feed>).name;
           }
-        : f
-    );
+          return updatedFeed;
+        }
+        return f;
+      });
     
     setFeeds(assignColorsToFeeds(newFeeds));
   

@@ -87,7 +87,7 @@ export async function addFeedForUser(db: Firestore, userId: string, newFeed: Fee
     isHighlighted: newFeed.isHighlighted || false,
   };
   // Only include the name if it's a non-empty string
-  if (newFeed.name) {
+  if (newFeed.name && newFeed.name.trim()) {
     feedData.name = newFeed.name;
   }
 
@@ -127,8 +127,8 @@ export async function updateUserFeeds(db: Firestore, userId: string, feeds: Feed
         category: feed.category,
         isHighlighted: feed.isHighlighted || false,
       };
-      // Only include the name if it's a non-empty string
-      if (feed.name) {
+      // Only include the name if it's a non-empty, non-whitespace string
+      if (feed.name && feed.name.trim()) {
         feedData.name = feed.name;
       }
       return feedData;
