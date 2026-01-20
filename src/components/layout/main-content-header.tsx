@@ -52,7 +52,7 @@ export function MainContentHeader({
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div className="flex-1 flex items-center gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight">{currentFeedTitle}</h2>
+        <h2 className="text-2xl font-semibold tracking-tight font-headline">{currentFeedTitle}</h2>
         {isEditableFeed && (
           <Button variant="ghost" size="icon-sm" onClick={onEdit}>
             <Pencil className="h-4 w-4" />
