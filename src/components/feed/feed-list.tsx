@@ -1,7 +1,6 @@
-
 'use client';
-import { useState, useMemo } from 'react';
-import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star } from 'lucide-react';
+import { useState, useMemo, memo } from 'react';
+import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star, ListMusic } from 'lucide-react';
 import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -21,6 +20,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useFeeds } from '@/context/feeds-context';
+import { useQueue } from '@/context/queue-context';
 
 interface FeedListProps {
   selectedFeedUrl: string | null;
@@ -36,6 +36,7 @@ export default function FeedList({
   onClose,
 }: FeedListProps) {
   const { feeds, reorderFeeds, removeFeed } = useFeeds();
+  const { queue } = useQueue();
   const [draggedItem, setDraggedItem] = useState<Feed | null>(null);
   const [isOverTrash, setIsOverTrash] = useState(false);
 
@@ -145,6 +146,17 @@ export default function FeedList({
           <Bookmark className="mr-3 h-5 w-5" />
           <span className="flex-1">Bookmarked</span>
         </Button>
+        {queue.length > 0 && (
+          <Button
+            variant={selectedFeedUrl === 'queue' ? 'secondary' : 'ghost'}
+            className="w-full justify-start text-base px-2 py-3"
+            onClick={() => handleSelect('queue')}
+          >
+            <ListMusic className="mr-3 h-5 w-5" />
+            <span className="flex-1">Queue</span>
+            <Badge variant="secondary" className="ml-auto">{queue.length}</Badge>
+          </Button>
+        )}
       </div>
       <Separator className="my-4" />
       <h3 className="px-4 text-sm font-semibold text-muted-foreground tracking-wider uppercase mb-2">Feeds</h3>

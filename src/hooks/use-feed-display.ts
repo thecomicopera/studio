@@ -1,10 +1,10 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
 import { useHotkeys } from './use-hotkeys';
 import { getLocalStorageItem } from '@/lib/safe-local-storage';
+import { useQueue } from '@/context/queue-context';
 
 export type Selection =
   | { scope: 'group'; id: string | null }
@@ -29,6 +29,7 @@ export function useFeedDisplay({
   viewMode,
   searchQuery,
 }: UseFeedDisplayProps) {
+  const { queue } = useQueue();
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [selection, setSelection] = useState<Selection>({ scope: 'group', id: null });
   const [openAccordions, setOpenAccordions] = useState<string[]>([]);
@@ -58,6 +59,9 @@ export function useFeedDisplay({
       const highlightedFeeds = feeds.filter(f => f.isHighlighted).map(f => f.url);
       return items.filter((item) => highlightedFeeds.includes(item.feedUrl));
     }
+    if (selectedFeedUrl === 'queue') {
+      return queue;
+    }
     if (selectedFeedUrl) {
       return items.filter((item) => item.feedUrl === selectedFeedUrl);
     }
@@ -65,7 +69,7 @@ export function useFeedDisplay({
       return items.filter((item) => item.feedCategory === selectedCategory);
     }
     return items;
-  }, [items, feeds, selectedFeedUrl, selectedCategory]);
+  }, [items, feeds, selectedFeedUrl, selectedCategory, queue]);
 
   const searchedItems = useMemo(() => {
     if (!searchQuery) {
@@ -82,12 +86,16 @@ export function useFeedDisplay({
   }, [filteredItems, searchQuery]);
 
   const sortedItems = useMemo(() => {
+    if (selectedFeedUrl === 'queue') {
+        // The queue is already ordered, so don't re-sort it.
+        return searchedItems;
+    }
     return [...searchedItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
       return sortOption === 'newest' ? dateB - dateA : dateA - b.pubDate;
     });
-  }, [searchedItems, sortOption]);
+  }, [searchedItems, sortOption, selectedFeedUrl]);
 
   const isSearching = !!searchQuery;
 
@@ -157,6 +165,7 @@ export function useFeedDisplay({
     if (searchQuery) return `Search results for "${searchQuery}"`;
     if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
     if (selectedFeedUrl === 'highlights') return 'Highlights';
+    if (selectedFeedUrl === 'queue') return 'Playback Queue';
     if (selectedCategory) return selectedCategory;
     if (currentFeed) return currentFeed.name || currentFeed.title;
     return 'All Feeds';

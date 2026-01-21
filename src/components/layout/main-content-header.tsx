@@ -49,8 +49,8 @@ export function MainContentHeader({
     }
   };
 
-  const isBookmarkView = selectedFeedUrl === 'bookmarks';
-  const isEditableFeed = currentFeed && selectedFeedUrl !== 'bookmarks' && selectedFeedUrl !== 'highlights';
+  const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue';
+  const isEditableFeed = currentFeed && !isSpecialView && selectedFeedUrl !== 'highlights';
 
 
   return (
@@ -79,7 +79,7 @@ export function MainContentHeader({
                     </TooltipContent>
                 </Tooltip>
             )}
-            {!isBookmarkView && (
+            {!isSpecialView && (
                 <ToggleGroup
                     type="single"
                     value={viewMode}
