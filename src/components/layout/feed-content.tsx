@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -19,6 +20,7 @@ interface FeedContentProps {
   selectedFeedUrl: string | null;
   selectedCategory: string | null;
   selection: Selection;
+  searchQuery: string;
   openAccordions: string[];
   setOpenAccordions: (value: string[]) => void;
   itemRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
@@ -46,6 +48,7 @@ export function FeedContent({
   accordionTriggerRefs,
   toggleBookmark,
   onRequestEdit,
+  searchQuery,
 }: FeedContentProps) {
     const [isClient, setIsClient] = useState(false);
     useEffect(() => {
@@ -116,6 +119,7 @@ export function FeedContent({
       itemRefs={itemRefs}
       toggleBookmark={toggleBookmark}
       onRequestEdit={onRequestEdit}
+      searchQuery={searchQuery}
     />
   );
 }

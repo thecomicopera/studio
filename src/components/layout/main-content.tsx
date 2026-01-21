@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -105,6 +106,7 @@ export default function MainContent({
             accordionTriggerRefs={accordionTriggerRefs}
             toggleBookmark={toggleBookmark}
             onRequestEdit={handleRequestEdit}
+            searchQuery={searchQuery}
           />
         </div>
       </PullToRefresh>

@@ -13,6 +13,7 @@ interface GridViewProps {
   itemRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   toggleBookmark: (guid: string) => void;
   onRequestEdit: (feedUrl: string) => void;
+  searchQuery: string;
 }
 
 const ITEMS_PER_PAGE = 12;
@@ -23,6 +24,7 @@ export function GridView({
   itemRefs,
   toggleBookmark,
   onRequestEdit,
+  searchQuery,
 }: GridViewProps) {
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
 
@@ -30,7 +32,8 @@ export function GridView({
     setVisibleItemsCount((prevCount) => prevCount + ITEMS_PER_PAGE);
   };
 
-  const visibleItems = items.slice(0, visibleItemsCount);
+  const isSearching = !!searchQuery;
+  const visibleItems = isSearching ? items : items.slice(0, visibleItemsCount);
 
   return (
     <>
@@ -49,7 +52,7 @@ export function GridView({
           </div>
         ))}
       </div>
-      {visibleItemsCount < items.length && (
+      {!isSearching && visibleItemsCount < items.length && (
         <div className="flex justify-center mt-8">
           <Button onClick={handleLoadMore} variant="outline">
             Load More

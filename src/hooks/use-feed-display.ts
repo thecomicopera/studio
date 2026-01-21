@@ -89,6 +89,8 @@ export function useFeedDisplay({
     });
   }, [searchedItems, sortOption]);
 
+  const isSearching = !!searchQuery;
+
   const groupedItems = useMemo(() => {
     const isHighlightsView = selectedFeedUrl === 'highlights';
     // When in grid view, we don't want grouped items, even for highlights.
@@ -106,8 +108,8 @@ export function useFeedDisplay({
 
     sortedItems.forEach((item) => {
       if (groups.hasOwnProperty(item.feedUrl)) {
-        // For highlights list view, only show a few items per feed
-        if (!isHighlightsView || (viewMode === 'list' && groups[item.feedUrl].length < HIGHLIGHTS_ITEM_LIMIT)) {
+        // For highlights list view, only show a few items per feed, unless searching.
+        if (!isHighlightsView || isSearching || (viewMode === 'list' && groups[item.feedUrl].length < HIGHLIGHTS_ITEM_LIMIT)) {
              groups[item.feedUrl].push(item);
         }
       }
@@ -126,7 +128,7 @@ export function useFeedDisplay({
           b.items.length > 0 ? new Date(b.items[0].pubDate || 0).getTime() : -1;
         return newestB - newestA;
       });
-  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, feeds]);
+  }, [sortedItems, viewMode, selectedFeedUrl, selectedCategory, feeds, isSearching]);
 
     useEffect(() => {
         if (!groupedItems) return;
