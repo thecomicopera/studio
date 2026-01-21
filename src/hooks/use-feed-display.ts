@@ -16,6 +16,7 @@ interface UseFeedDisplayProps {
   selectedFeedUrl: string | null;
   selectedCategory: string | null;
   viewMode: ViewMode;
+  searchQuery: string;
 }
 
 const HIGHLIGHTS_ITEM_LIMIT = 5;
@@ -26,6 +27,7 @@ export function useFeedDisplay({
   selectedFeedUrl,
   selectedCategory,
   viewMode,
+  searchQuery,
 }: UseFeedDisplayProps) {
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [selection, setSelection] = useState<Selection>({ scope: 'group', id: null });
@@ -65,13 +67,27 @@ export function useFeedDisplay({
     return items;
   }, [items, feeds, selectedFeedUrl, selectedCategory]);
 
+  const searchedItems = useMemo(() => {
+    if (!searchQuery) {
+      return filteredItems;
+    }
+    const lowercasedQuery = searchQuery.toLowerCase();
+    return filteredItems.filter(item => {
+      const titleMatch = item.title.toLowerCase().includes(lowercasedQuery);
+      const descriptionMatch = item.description.toLowerCase().includes(lowercasedQuery);
+      const feedTitleMatch = (item.feedTitle || '').toLowerCase().includes(lowercasedQuery);
+      const feedNameMatch = (item.feedName || '').toLowerCase().includes(lowercasedQuery);
+      return titleMatch || descriptionMatch || feedTitleMatch || feedNameMatch;
+    });
+  }, [filteredItems, searchQuery]);
+
   const sortedItems = useMemo(() => {
-    return [...filteredItems].sort((a, b) => {
+    return [...searchedItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
       return sortOption === 'newest' ? dateB - dateA : dateA - b.pubDate;
     });
-  }, [filteredItems, sortOption]);
+  }, [searchedItems, sortOption]);
 
   const groupedItems = useMemo(() => {
     const isHighlightsView = selectedFeedUrl === 'highlights';
@@ -136,12 +152,13 @@ export function useFeedDisplay({
   }, [feeds, selectedFeedUrl]);
 
   const currentFeedTitle = useMemo(() => {
+    if (searchQuery) return `Search results for "${searchQuery}"`;
     if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
     if (selectedFeedUrl === 'highlights') return 'Highlights';
     if (selectedCategory) return selectedCategory;
     if (currentFeed) return currentFeed.name || currentFeed.title;
     return 'All Feeds';
-  }, [currentFeed, selectedFeedUrl, selectedCategory]);
+  }, [currentFeed, selectedFeedUrl, selectedCategory, searchQuery]);
 
   const handleSetSelection = (newSelection: Selection) => {
     setSelection(newSelection);

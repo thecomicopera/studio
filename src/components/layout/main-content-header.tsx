@@ -1,9 +1,8 @@
-
 'use client';
 
 import type { Feed, ViewMode } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Tooltip,
@@ -12,6 +11,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { setLocalStorageItem } from '@/lib/safe-local-storage';
+import { Input } from '@/components/ui/input';
 
 interface MainContentHeaderProps {
   currentFeedTitle: string;
@@ -24,6 +24,8 @@ interface MainContentHeaderProps {
   isLoading: boolean;
   onCollapseAll?: () => void;
   showCollapseAll?: boolean;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
 }
 
 export function MainContentHeader({
@@ -37,6 +39,8 @@ export function MainContentHeader({
   isLoading,
   onCollapseAll,
   showCollapseAll,
+  searchQuery,
+  onSearchChange,
 }: MainContentHeaderProps) {
   const handleViewModeChange = (mode: ViewMode | null) => {
     if (mode) {
@@ -50,65 +54,77 @@ export function MainContentHeader({
 
 
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div className="flex-1 flex items-center gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight font-headline">{currentFeedTitle}</h2>
-        {isEditableFeed && (
-          <Button variant="ghost" size="icon-sm" onClick={onEdit}>
-            <Pencil className="h-4 w-4" />
-          </Button>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <TooltipProvider>
-          {showCollapseAll && onCollapseAll && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                    <Button onClick={onCollapseAll} variant="outline" size="sm" className="hidden md:inline-flex">
-                        <MinusSquare className="mr-2 h-4 w-4" />
-                        Collapse
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                    <p>Collapse All Groups</p>
-                </TooltipContent>
-              </Tooltip>
-          )}
-          {!isBookmarkView && (
-            <ToggleGroup
-                type="single"
-                value={viewMode}
-                onValueChange={handleViewModeChange}
-                aria-label="View mode"
-            >
+    <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex-1 flex items-center gap-2">
+            <h2 className="text-2xl font-semibold tracking-tight font-headline">{currentFeedTitle}</h2>
+            {isEditableFeed && (
+            <Button variant="ghost" size="icon-sm" onClick={onEdit}>
+                <Pencil className="h-4 w-4" />
+            </Button>
+            )}
+        </div>
+        <div className="flex items-center gap-2">
+            <TooltipProvider>
+            {showCollapseAll && onCollapseAll && (
                 <Tooltip>
-                <TooltipTrigger asChild>
-                    <ToggleGroupItem value="grid" aria-label="Grid view">
-                    <LayoutGrid className="h-4 w-4" />
-                    </ToggleGroupItem>
-                </TooltipTrigger>
-                <TooltipContent>
-                    <p>Grid View</p>
-                </TooltipContent>
+                    <TooltipTrigger asChild>
+                        <Button onClick={onCollapseAll} variant="outline" size="sm" className="hidden md:inline-flex">
+                            <MinusSquare className="mr-2 h-4 w-4" />
+                            Collapse
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>Collapse All Groups</p>
+                    </TooltipContent>
                 </Tooltip>
-                <Tooltip>
-                <TooltipTrigger asChild>
-                    <ToggleGroupItem value="list" aria-label="List view">
-                    <List className="h-4 w-4" />
-                    </ToggleGroupItem>
-                </TooltipTrigger>
-                <TooltipContent>
-                    <p>List View</p>
-                </TooltipContent>
-                </Tooltip>
-            </ToggleGroup>
-          )}
-        </TooltipProvider>
+            )}
+            {!isBookmarkView && (
+                <ToggleGroup
+                    type="single"
+                    value={viewMode}
+                    onValueChange={handleViewModeChange}
+                    aria-label="View mode"
+                >
+                    <Tooltip>
+                    <TooltipTrigger asChild>
+                        <ToggleGroupItem value="grid" aria-label="Grid view">
+                        <LayoutGrid className="h-4 w-4" />
+                        </ToggleGroupItem>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>Grid View</p>
+                    </TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                    <TooltipTrigger asChild>
+                        <ToggleGroupItem value="list" aria-label="List view">
+                        <List className="h-4 w-4" />
+                        </ToggleGroupItem>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>List View</p>
+                    </TooltipContent>
+                    </Tooltip>
+                </ToggleGroup>
+            )}
+            </TooltipProvider>
 
-        <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">
-          <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+            <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">
+            <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+            </Button>
+        </div>
+        </div>
+        <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+            type="search"
+            placeholder="Search articles..."
+            className="pl-10 w-full bg-card/80"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            />
       </div>
     </div>
   );

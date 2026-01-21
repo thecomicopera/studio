@@ -24,6 +24,7 @@ export default function MainContent({
   const [feedToEdit, setFeedToEdit] = useState<Feed | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const savedViewMode = getLocalStorageItem('userViewMode');
@@ -49,6 +50,7 @@ export default function MainContent({
     selectedFeedUrl,
     selectedCategory,
     viewMode,
+    searchQuery,
   });
 
   const handleRequestEdit = (feedUrl: string) => {
@@ -83,6 +85,8 @@ export default function MainContent({
             isLoading={isLoading}
             onCollapseAll={handleCollapseAll}
             showCollapseAll={showCollapseAll}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
           />
           <FeedContent
             error={error}
