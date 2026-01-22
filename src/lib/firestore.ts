@@ -45,13 +45,16 @@ export async function userDocExists(db: Firestore, userId: string): Promise<bool
 
 // Gets the document for a user, creating it if it doesn't exist.
 async function getUserDoc(db: Firestore, userId: string) {
-  // This internal function assumes the db check has been performed by its caller.
-  const userDocRef = doc(db!, 'users', userId);
+  if (!db) {
+    throw new Error('Firestore is not initialized.');
+  }
+  const userDocRef = doc(db, 'users', userId);
   const userDocSnap = await getDoc(userDocRef);
 
   if (!userDocSnap.exists()) {
-    // If the user document doesn't exist, create it with an empty feeds array.
-    await setDoc(userDocRef, { feeds: [], bookmarks: [], progress: {} });
+    // If the user document doesn't exist, create it with the required `id`
+    // field to satisfy security rules.
+    await setDoc(userDocRef, { id: userId, feeds: [], bookmarks: [], progress: {} });
     return getDoc(userDocRef); // Re-fetch the newly created doc
   }
   return userDocSnap;
@@ -120,6 +123,9 @@ export async function updateUserFeeds(db: Firestore, userId: string, feeds: Feed
     }
     const userDocRef = doc(collection(db, 'users'), userId);
     
+    // Ensure the user document exists, creating it if necessary, before attempting an update.
+    await getUserDoc(db, userId);
+
     const feedsToSave = feeds.map(feed => {
       const feedData: any = {
         url: feed.url,

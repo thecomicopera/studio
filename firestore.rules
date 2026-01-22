@@ -1,3 +1,4 @@
+
 /**
  * This ruleset enforces a strict user-ownership model for an RSS reader application.
  *
@@ -68,7 +69,11 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if false; // Disallow listing of users for privacy.
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow update: if isExistingOwner(userId) && (
+        // This rule ensures that if the `id` field exists, it cannot be changed.
+        // It's written to not fail for older documents that may be missing the `id` field.
+        !('id' in resource.data) || request.resource.data.id == resource.data.id
+      );
       allow delete: if false; // Prevent users from deleting their own account from the client.
     }
 
