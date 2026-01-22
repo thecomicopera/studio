@@ -135,6 +135,7 @@ export function useFeeds() {
   }, []);
 
   const refreshFeeds = useCallback(async (currentFeedsToRefresh?: Feed[], force = false) => {
+    setIsLoading(true);
     const feedsToUse = currentFeedsToRefresh || feeds;
     if (feedsToUse.length === 0) {
       setItems([]);
