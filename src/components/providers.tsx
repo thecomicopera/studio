@@ -5,12 +5,12 @@ import { AuthProvider } from '@/context/auth-context';
 import { ThemeProvider } from '@/context/theme-context';
 import { AudioPlayerProvider } from '@/context/audio-player-context';
 import { QueueProvider } from '@/context/queue-context';
-import { FirebaseProvider } from '@/context/firebase-provider';
 import { FeedsProvider } from '@/context/feeds-context';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <FirebaseProvider>
+    <FirebaseClientProvider>
       <AuthProvider>
         <FeedsProvider>
           <ThemeProvider>
@@ -22,6 +22,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           </ThemeProvider>
         </FeedsProvider>
       </AuthProvider>
-    </FirebaseProvider>
+    </FirebaseClientProvider>
   );
 }

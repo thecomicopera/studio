@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useRef, useEffect } from 'react';
 import type { FeedItem } from '@/lib/types';
@@ -10,7 +11,7 @@ import { Slider } from '@/components/ui/slider';
 import ChapterList from './chapter-list';
 import { savePlaybackProgressForUser } from '@/lib/firestore';
 import { useThrottle } from '@/hooks/use-throttle';
-import { useFirebase } from '@/context/firebase-provider';
+import { useFirebase } from '@/firebase';
 import { useAuth } from '@/context/auth-context';
 import { setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 

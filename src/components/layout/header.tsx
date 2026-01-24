@@ -15,7 +15,7 @@ import {
 import FeedList from '@/components/feed/feed-list';
 import { useAuth } from '@/context/auth-context';
 import { signOut } from 'firebase/auth';
-import { useFirebase } from '@/context/firebase-provider';
+import { useFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,

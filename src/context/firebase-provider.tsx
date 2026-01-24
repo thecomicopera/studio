@@ -23,7 +23,7 @@ interface FirebaseContextType {
 }
 
 // Check if all required Firebase config keys are present
-const isFirebaseConfigured =
+const isFirebaseConfiguredCheck =
   firebaseConfig.apiKey &&
   firebaseConfig.projectId &&
   firebaseConfig.authDomain &&
@@ -35,19 +35,25 @@ let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
 
-if (isFirebaseConfigured) {
-  try {
-    app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getFirestore(app);
-  } catch (error) {
-    console.error('Firebase initialization failed:', error);
+// This top-level initialization is an anti-pattern in Next.js App Router.
+// We are moving to FirebaseClientProvider to handle this correctly.
+// This file will become dead code but is kept to avoid breaking imports in student code.
+if (typeof window !== 'undefined') {
+  if (isFirebaseConfiguredCheck) {
+    try {
+      app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } catch (error) {
+      console.error('Firebase initialization failed:', error);
+    }
+  } else {
+    console.warn(
+      'Firebase configuration is missing. Authentication and data persistence will be disabled.'
+    );
   }
-} else {
-  console.warn(
-    'Firebase configuration is missing. Authentication and data persistence will be disabled.'
-  );
 }
+
 
 const FirebaseContext = createContext<FirebaseContextType>({
   app: null,
@@ -57,12 +63,14 @@ const FirebaseContext = createContext<FirebaseContextType>({
 });
 
 export function FirebaseProvider({ children }: { children: ReactNode }) {
+  // This provider is deprecated in favor of the one from @/firebase/provider
+  // It is kept here to prevent breaking student code that might still import it.
   const value = useMemo(
     () => ({
       app,
       auth,
       db,
-      isFirebaseConfigured: !!isFirebaseConfigured && !!app,
+      isFirebaseConfigured: !!isFirebaseConfiguredCheck && !!app,
     }),
     []
   );
@@ -79,5 +87,6 @@ export const useFirebase = () => {
   if (context === undefined) {
     throw new Error('useFirebase must be used within a FirebaseProvider');
   }
+  // This might be stale if not wrapped in a proper client provider.
   return context;
 };

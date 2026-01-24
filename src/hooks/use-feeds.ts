@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser } from '@/lib/firestore';
-import { useFirebase } from '@/context/firebase-provider';
+import { useFirebase } from '@/firebase';
 import { getLocalStorageItem, setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { fetchAndParseFeed } from '@/app/actions';
 import { generateColorFromString } from '@/lib/utils';

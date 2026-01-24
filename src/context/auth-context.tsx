@@ -3,7 +3,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { useFirebase } from './firebase-provider';
+import { useFirebase } from '@/firebase';
 
 interface AuthContextType {
   user: User | null;

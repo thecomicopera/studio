@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -31,7 +32,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { useFirebase } from '@/context/firebase-provider';
+import { useFirebase } from '@/firebase';
 import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
@@ -59,7 +60,7 @@ export default function AuthPage() {
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('signin');
-  const { isFirebaseConfigured, auth } = useFirebase();
+  const { auth } = useFirebase();
 
   const form = useForm<AuthFormValues>({
     resolver: zodResolver(formSchema),
@@ -70,7 +71,7 @@ export default function AuthPage() {
   });
 
   const handleEmailSubmit = async (values: AuthFormValues) => {
-    if (!isFirebaseConfigured || !auth) {
+    if (!auth) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
@@ -103,7 +104,7 @@ export default function AuthPage() {
   };
 
   const handleGoogleSignIn = async () => {
-    if (!isFirebaseConfigured || !auth) {
+    if (!auth) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
@@ -128,7 +129,7 @@ export default function AuthPage() {
     }
   };
 
-  if (!isFirebaseConfigured) {
+  if (!auth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card className="w-full max-w-sm">
