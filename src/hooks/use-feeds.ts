@@ -1,10 +1,9 @@
-
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser } from '@/lib/firestore';
-import { useFirebase } from '@/context/firebase-provider';
+import { useFirebase } from '@/firebase';
 import { getLocalStorageItem, setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { fetchAndParseFeed } from '@/app/actions';
 import { generateColorFromString } from '@/lib/utils';
@@ -52,7 +51,7 @@ async function processInConcurrentBatches<T, R>(
 
 export function useFeeds() {
   const { user } = useAuth();
-  const { db } = useFirebase();
+  const { firestore: db } = useFirebase();
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -88,6 +87,13 @@ export function useFeeds() {
   
   // Load user-specific data (bookmarks, progress) when user changes
   useEffect(() => {
+    // When user logs out, clear the user-specific data
+    if (!user) {
+        setBookmarkedGuids(new Set());
+        removeLocalStorageItem(CACHED_ITEMS_KEY);
+        removeLocalStorageItem(LAST_FETCH_KEY);
+    }
+    
     if (user && db) {
         getUserBookmarks(db, user.uid).then(bookmarks => {
             setBookmarkedGuids(new Set(bookmarks));
@@ -135,12 +141,16 @@ export function useFeeds() {
   }, []);
 
   const refreshFeeds = useCallback(async (currentFeedsToRefresh?: Feed[], force = false) => {
-    setIsLoading(true);
     const feedsToUse = currentFeedsToRefresh || feeds;
     if (feedsToUse.length === 0) {
       setItems([]);
       setIsLoading(false);
       return;
+    }
+    
+    // Only set loading to true if we are forcing a refresh or have no items.
+    if (force || items.length === 0) {
+      setIsLoading(true);
     }
     
     setError(null);
@@ -196,7 +206,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [feeds, seenItemGuids, user, db]);
+  }, [feeds, items, seenItemGuids, user, db]);
 
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
@@ -235,19 +245,18 @@ export function useFeeds() {
 
   useEffect(() => {
     async function loadFeeds() {
-      let initialFeeds: Feed[] = [];
+      let initialFeeds: Feed[];
 
       if (user && db) {
         const docExists = await userDocExists(db, user.uid);
         if (!docExists) {
-             // This is a new user, give them the default feeds.
             await updateUserFeeds(db, user.uid, defaultFeeds);
             initialFeeds = defaultFeeds;
         } else {
             initialFeeds = await getUserFeeds(db, user.uid);
             if (initialFeeds.length === 0) {
-                await updateUserFeeds(db, user.uid, defaultFeeds);
-                initialFeeds = defaultFeeds;
+                 // User exists but has no feeds, don't overwrite with defaults
+                 initialFeeds = [];
             }
         }
       } else { 
@@ -265,7 +274,7 @@ export function useFeeds() {
         }
       }
       
-      // --- Start of Caching Logic ---
+      // --- Caching Logic ---
       const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
       let loadedFromCache = false;
       
@@ -281,32 +290,32 @@ export function useFeeds() {
             }
           });
 
-          initialFeeds = initialFeeds.map(f => {
+          // Only update titles if they are not user-customized
+          const feedsWithCachedTitles = initialFeeds.map(f => {
             const cachedData = feedDataFromCache.get(f.url);
             const title = !f.name && cachedData?.title ? cachedData.title : (f.title || '');
-            const category = cachedData?.category || f.category;
-            return { ...f, title, category };
+            return { ...f, title };
           });
-          
-          setFeeds(assignColorsToFeeds(initialFeeds));
-          setIsLoading(false); // We have content, so stop loading state
+
+          setFeeds(assignColorsToFeeds(feedsWithCachedTitles));
           loadedFromCache = true;
         } catch(e) {
-           console.error("Failed to parse cached items, fetching from network.", e);
+           console.error("Failed to parse cached items, will fetch from network.", e);
         }
       }
 
+      setFeeds(assignColorsToFeeds(initialFeeds));
       const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
       const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
       const isCacheStale = Date.now() - lastFetch > CACHE_TTL;
       
       if (isCacheStale || !loadedFromCache) {
-          await refreshFeeds(assignColorsToFeeds(initialFeeds));
+          await refreshFeeds(initialFeeds, true);
       } else {
           // If we loaded from cache and it's not stale, still do a silent background refresh
-          refreshFeeds(assignColorsToFeeds(initialFeeds));
+          setIsLoading(false); // We have content, so stop initial loading state
+          refreshFeeds(initialFeeds, false);
       }
-      // --- End of Caching Logic ---
     }
     loadFeeds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
