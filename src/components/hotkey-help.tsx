@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -10,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { HelpCircle } from 'lucide-react';
 
 const hotkeys = [
+  { key: ' ', description: 'Play / Pause playback' },
   { key: 'j', description: 'Previous item / group' },
   { key: 'k', description: 'Next item / group' },
   { key: 'l', description: 'Open selected / Drill down' },
@@ -43,7 +43,7 @@ export default function HotkeyHelp() {
               <div key={hotkey.key} className="flex items-center justify-between text-sm">
                 <p className="text-muted-foreground">{hotkey.description}</p>
                 <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-                  {hotkey.key}
+                  {hotkey.key === ' ' ? 'space' : hotkey.key}
                 </kbd>
               </div>
             ))}

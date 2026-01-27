@@ -7,12 +7,34 @@ import Sidebar from '@/components/layout/sidebar';
 import QueuePlayer from '@/components/queue/queue-player';
 import { useRouter } from 'next/navigation';
 import { useFeeds } from '@/context/feeds-context';
+import { useHotkeys } from '@/hooks/use-hotkeys';
+import { useQueue } from '@/context/queue-context';
+import { useAudioPlayer } from '@/context/audio-player-context';
 
 export default function Home() {
   const router = useRouter();
   const { markFeedAsRead } = useFeeds();
   const [selectedFeedUrl, setSelectedFeedUrl] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  const { currentItem: currentQueueItem, togglePlayPause: toggleQueuePlayPause } = useQueue();
+  const { activePlayer, isPlaying, setIsPlaying } = useAudioPlayer();
+
+  const handleGlobalPlayPause = () => {
+    // If the queue is active, control it.
+    if (currentQueueItem) {
+      toggleQueuePlayPause();
+      return;
+    }
+    // Otherwise, control the individual audio player if it's active.
+    if (activePlayer) {
+      setIsPlaying(!isPlaying);
+    }
+  };
+
+  useHotkeys([
+    { key: ' ', callback: handleGlobalPlayPause }
+  ]);
 
   const handleSelect = (url: string | null, category: string | null = null) => {
     if (url !== 'bookmarks' && url !== null && window.innerWidth <= 768) {
