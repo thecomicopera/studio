@@ -20,7 +20,7 @@ export function ListView({
   onRequestEdit,
 }: ListViewProps) {
   return (
-    <div className="border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden">
+    <div className="border-b-0 rounded-xl bg-card/80 backdrop-blur-lg shadow-lg border border-border/20 overflow-hidden">
       <div className="divide-y divide-border">
         {items.map((item) => (
           <div key={item.guid} ref={(el) => (itemRefs.current[item.guid] = el)}>

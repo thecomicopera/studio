@@ -51,7 +51,7 @@ export function GroupedListView({
           value={group.url}
           key={group.url}
           className={cn(
-            'border-b-0 rounded-lg bg-card/80 backdrop-blur-lg shadow-lg border border-black/10 overflow-hidden',
+            'border-b-0 rounded-xl bg-card/80 backdrop-blur-lg shadow-lg border border-border/20 overflow-hidden',
             selection.scope === 'group' &&
               selection.id === group.url &&
               'border-primary ring-2 ring-primary'

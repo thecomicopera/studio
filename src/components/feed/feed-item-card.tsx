@@ -91,7 +91,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit }: FeedI
       onClick={handleCardClick}
       style={cardStyle}
       className={cn(
-      "flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border border-border transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden",
+      "flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border-border/20 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden",
       item.isSeen && "opacity-70 hover:opacity-100",
       isSelected && "border-primary ring-2 ring-primary",
       isArticle && item.fullContent && "cursor-pointer"

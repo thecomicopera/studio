@@ -202,7 +202,7 @@ export default function FeedList({
                             </TooltipContent>
                           </Tooltip>
                         )}
-                        {feed.hasNewItems && !feed.error && <Badge variant="default" className="ml-2 flex-shrink-0">New</Badge>}
+                        {feed.hasNewItems && !feed.error && <Badge variant="default" className="ml-2 flex-shrink-0 animate-subtle-pulse">New</Badge>}
                       </Button>
                       <Button
                           variant="ghost"
