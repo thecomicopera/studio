@@ -1,6 +1,6 @@
 # ThreadTangler
 
-ThreadTangler is your personal content cockpit for navigating the re-diversified digital world. It's a modern, web-based RSS, podcast, and video feed reader designed to put you back in control of your information diet. Inspired by the Frutiger Aero design aesthetic, it combines glossy textures and a clean, airy layout with a powerful, user-centric feature set.
+ThreadTangler is your personal content cockpit for navigating the re-diversified digital world. It's a modern, web-based RSS, podcast, and video feed reader designed to put you back in control of your information diet. It features a modern, clean interface with multiple customizable themes, allowing you to tailor the experience to your liking.
 
 The application is built with a modern tech stack, providing a fast, responsive, and feature-rich platform for curating and consuming content from your favorite creators, free from the noise of algorithm-driven platforms.
 
@@ -23,6 +23,7 @@ In a world where social media is fragmenting, ThreadTangler serves as your centr
 - **Bookmarking**: Save your favorite articles and episodes to a dedicated "Bookmarked" section.
 - **Reading Time Estimates**: See automatically calculated reading times for articles.
 - **Customizable Layout**: Switch between a spacious **Grid View** and a compact **List View**.
+- **Customizable Themes**: Choose from a variety of color schemes, including light and dark modes, to personalize your reading environment.
 
 ## Tech Stack
 

@@ -8,7 +8,7 @@ export type Theme = {
 
 const defaultTheme = {
     name: 'dark',
-    label: 'Aero (Default)',
+    label: 'Default Dark',
     light: {
         background: '180 25% 95%',
         foreground: '220 15% 25%',
