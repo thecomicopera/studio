@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -60,11 +59,7 @@ export default function AuthPage() {
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('signin');
-<<<<<<< HEAD
   const { areServicesAvailable, auth } = useFirebase();
-=======
-  const { auth } = useFirebase();
->>>>>>> 4728c88f98d39589e2deb3f3258ce247fa301592
 
   const form = useForm<AuthFormValues>({
     resolver: zodResolver(formSchema),
@@ -75,11 +70,7 @@ export default function AuthPage() {
   });
 
   const handleEmailSubmit = async (values: AuthFormValues) => {
-<<<<<<< HEAD
     if (!areServicesAvailable || !auth) {
-=======
-    if (!auth) {
->>>>>>> 4728c88f98d39589e2deb3f3258ce247fa301592
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
@@ -112,11 +103,7 @@ export default function AuthPage() {
   };
 
   const handleGoogleSignIn = async () => {
-<<<<<<< HEAD
     if (!areServicesAvailable || !auth) {
-=======
-    if (!auth) {
->>>>>>> 4728c88f98d39589e2deb3f3258ce247fa301592
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
@@ -141,11 +128,7 @@ export default function AuthPage() {
     }
   };
 
-<<<<<<< HEAD
   if (!areServicesAvailable) {
-=======
-  if (!auth) {
->>>>>>> 4728c88f98d39589e2deb3f3258ce247fa301592
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card className="w-full max-w-sm">
