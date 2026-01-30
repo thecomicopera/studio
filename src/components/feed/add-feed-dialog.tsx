@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus, Loader2, Rss } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -84,50 +84,59 @@ export default function AddFeedDialog() {
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Add a new feed</DialogTitle>
-            <DialogDescription>
-              Enter the URL of an RSS or Atom feed to subscribe.
-            </DialogDescription>
+             <div className="flex items-center gap-4 mb-2">
+                <div className="flex-shrink-0 bg-primary/10 text-primary p-3 rounded-full">
+                    <Rss className="h-6 w-6" />
+                </div>
+                <div className="flex-grow">
+                    <DialogTitle className="text-xl">Add a New Feed</DialogTitle>
+                     <DialogDescription>
+                        Follow content directly from your favorite websites.
+                    </DialogDescription>
+                </div>
+            </div>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="feed-url" className="text-right">
-                URL
+            <div className="grid gap-2">
+              <Label htmlFor="feed-url">
+                Feed URL
               </Label>
               <Input
                 id="feed-url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://example.com/rss.xml"
-                className="col-span-3"
                 required
               />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="feed-name" className="text-right">
-                Name
-              </Label>
+             <div className="text-sm p-4 bg-muted/50 rounded-lg border">
+                <h4 className="font-semibold text-foreground mb-2">What's an RSS feed?</h4>
+                <p className="text-muted-foreground">
+                    An RSS feed is a special link provided by a website that lets you see all of its new content in one place. Most news sites, blogs, and podcasts have one.
+                </p>
+                <p className="text-muted-foreground mt-2">
+                    To find it, look for an RSS icon (<Rss className="inline-block h-3 w-3" />) on the website, or try searching for "[website name] RSS feed" online.
+                </p>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="feed-name">Name (Optional)</Label>
               <Input
                 id="feed-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Custom name (optional)"
-                className="col-span-3"
+                placeholder="Custom name for this feed"
               />
             </div>
-             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="feed-category" className="text-right">
-                Category
-              </Label>
+             <div className="grid gap-2">
+              <Label htmlFor="feed-category">Category (Optional)</Label>
               <Input
                 id="feed-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="e.g., Technology (optional)"
-                className="col-span-3"
+                placeholder="e.g., Technology, News"
               />
             </div>
           </div>
