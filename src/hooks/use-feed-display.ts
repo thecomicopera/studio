@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
@@ -124,9 +125,9 @@ export function useFeedDisplay({
     });
 
     return Array.from(feedMap.values())
-      .map((feed) => ({
-        ...feed,
-        items: groups[feed.url] || [],
+      .map((group) => ({
+        ...group,
+        items: groups[group.url] || [],
       }))
       .filter(group => group.items.length > 0) // Only show groups with items
       .sort((a, b) => {
@@ -146,14 +147,10 @@ export function useFeedDisplay({
             return;
         }
         
-        // Open all groups by default in Highlights view
-        const defaultOpen = selectedFeedUrl === 'highlights'
-            ? groupedItems.map(group => group.url)
-            : groupedItems.slice(0, 3).map((group) => group.url);
-            
-        setOpenAccordions(defaultOpen);
+        // Start with all accordions closed to create a "book spine" browsing experience.
+        setOpenAccordions([]);
 
-    }, [groupedItems, isClient, selectedFeedUrl]);
+    }, [groupedItems, isClient]);
 
 
   const currentFeed = useMemo(() => {
