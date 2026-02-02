@@ -72,4 +72,32 @@ body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  
+  /* Specific enhancements for the Vintage Book theme */
+  html.vintage-book {
+    /* Subtle parchment paper texture for the background */
+    background-image:
+      linear-gradient(90deg, hsla(40, 25%, 85%, 0.4) 1px, transparent 1px),
+      linear-gradient(0deg, hsla(40, 25%, 85%, 0.4) 1px, transparent 1px);
+    background-size: 30px 30px;
+    background-color: hsl(var(--background));
+  }
+}
+
+@layer components {
+   /* Make cards look more like pages with a stronger border */
+  .vintage-book .card {
+    border: 1px solid hsl(35 20% 75%);
+    box-shadow: 1px 1px 3px hsla(30, 40%, 20%, 0.05);
+  }
+
+  /* Emphasize the burgundy primary color on primary buttons with an inset shadow */
+  .vintage-book .bg-primary {
+     box-shadow: inset 0 -2px 2px hsla(0, 0%, 0%, 0.1);
+  }
+  
+  /* Make sidebar and header borders match the theme */
+  .vintage-book aside, .vintage-book header {
+    border-color: hsl(30 20% 80%);
+  }
 }
