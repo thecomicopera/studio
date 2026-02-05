@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useEffect, useRef } from 'react';
@@ -75,7 +74,7 @@ export default function ArticleReaderDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="relative flex-1 flex">
+        <div className="relative flex-1 flex min-h-0">
              <Button
                 variant="ghost"
                 size="icon"
