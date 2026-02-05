@@ -71,7 +71,7 @@ export default function Home() {
           </main>
           <footer className="py-4">
             <p className="text-center text-xs text-muted-foreground">
-              PrivateStacks - Your personal feed curator.
+              FeedShelf - A quiet shelf for your blogs and podcasts.
             </p>
           </footer>
         </div>
