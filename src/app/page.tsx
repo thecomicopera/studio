@@ -71,7 +71,7 @@ export default function Home() {
           </main>
           <footer className="py-4">
             <p className="text-center text-xs text-muted-foreground">
-              ThreadTangler - Your personal feed curator.
+              ReadingRoom - Your personal feed curator.
             </p>
           </footer>
         </div>
