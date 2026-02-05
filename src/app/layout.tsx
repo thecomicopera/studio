@@ -13,7 +13,7 @@ const headlineFont = Rajdhani({
 });
 
 export const metadata: Metadata = {
-  title: 'ReadingRoom',
+  title: 'PrivateStacks',
   description: 'Your personal content cockpit.',
   manifest: '/manifest.json',
 };
