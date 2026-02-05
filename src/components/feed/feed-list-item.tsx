@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
@@ -17,7 +18,6 @@ import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
-import ArticleReaderDialog from './article-reader-dialog';
 import {
   Accordion,
   AccordionContent,
@@ -33,12 +33,12 @@ interface FeedListItemProps {
   item: FeedItem;
   toggleBookmark: (guid: string) => void;
   onRequestEdit: (feedUrl: string) => void;
+  onRequestOpenReader: (guid: string) => void;
   isSelected?: boolean;
 }
 
-function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit }: FeedListItemProps) {
+function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onRequestOpenReader }: FeedListItemProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
-  const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
 
@@ -57,6 +57,12 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit }: FeedL
       title: 'Added to Queue',
       description: `"${item.title}" has been added to the playback queue.`,
     });
+  };
+
+  const handleOpenReader = () => {
+    if (item.fullContent) {
+      onRequestOpenReader(item.guid);
+    }
   };
 
   const handleRequestEdit = (e: React.MouseEvent) => {
@@ -136,7 +142,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit }: FeedL
                 {isArticle && item.fullContent && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={() => setIsReaderOpen(true)} className="read-button">
+                      <Button variant="ghost" size="icon-sm" onClick={handleOpenReader} className="read-button">
                         <BookOpen className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
@@ -181,15 +187,6 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit }: FeedL
         </AccordionContent>
       </AccordionItem>
     </Accordion>
-    {isArticle && item.fullContent && (
-        <ArticleReaderDialog
-            isOpen={isReaderOpen}
-            onOpenChange={setIsReaderOpen}
-            title={item.title}
-            content={item.fullContent}
-            sourceUrl={item.link}
-        />
-    )}
     </>
   );
 }

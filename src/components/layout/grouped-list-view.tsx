@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -25,6 +26,7 @@ interface GroupedListViewProps {
   >;
   toggleBookmark: (guid: string) => void;
   onRequestEdit: (feedUrl: string) => void;
+  onRequestOpenReader: (guid: string) => void;
 }
 
 export function GroupedListView({
@@ -36,6 +38,7 @@ export function GroupedListView({
   accordionTriggerRefs,
   toggleBookmark,
   onRequestEdit,
+  onRequestOpenReader,
 }: GroupedListViewProps) {
   const { refreshSingleFeed, singleFeedLoading } = useFeeds();
 
@@ -100,6 +103,7 @@ export function GroupedListView({
                         selection.scope === 'item' && selection.id === item.guid
                       }
                       onRequestEdit={onRequestEdit}
+                      onRequestOpenReader={onRequestOpenReader}
                     />
                   </div>
                 ))

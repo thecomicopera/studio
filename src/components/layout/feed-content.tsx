@@ -29,6 +29,7 @@ interface FeedContentProps {
   >;
   toggleBookmark: (guid: string) => void;
   onRequestEdit: (feedUrl: string) => void;
+  onRequestOpenReader: (guid: string) => void;
 }
 
 export function FeedContent({
@@ -49,6 +50,7 @@ export function FeedContent({
   toggleBookmark,
   onRequestEdit,
   searchQuery,
+  onRequestOpenReader,
 }: FeedContentProps) {
     const [isClient, setIsClient] = useState(false);
     useEffect(() => {
@@ -94,6 +96,7 @@ export function FeedContent({
         accordionTriggerRefs={accordionTriggerRefs}
         toggleBookmark={toggleBookmark}
         onRequestEdit={onRequestEdit}
+        onRequestOpenReader={onRequestOpenReader}
       />
     );
   }
@@ -107,6 +110,7 @@ export function FeedContent({
         itemRefs={itemRefs}
         toggleBookmark={toggleBookmark}
         onRequestEdit={onRequestEdit}
+        onRequestOpenReader={onRequestOpenReader}
       />
     );
   }
@@ -120,6 +124,7 @@ export function FeedContent({
       toggleBookmark={toggleBookmark}
       onRequestEdit={onRequestEdit}
       searchQuery={searchQuery}
+      onRequestOpenReader={onRequestOpenReader}
     />
   );
 }

@@ -1,3 +1,4 @@
+
 'use client';
 
 import FeedListItem from '@/components/feed/feed-list-item';
@@ -10,6 +11,7 @@ interface ListViewProps {
   itemRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   toggleBookmark: (guid: string) => void;
   onRequestEdit: (feedUrl: string) => void;
+  onRequestOpenReader: (guid: string) => void;
 }
 
 export function ListView({
@@ -18,6 +20,7 @@ export function ListView({
   itemRefs,
   toggleBookmark,
   onRequestEdit,
+  onRequestOpenReader,
 }: ListViewProps) {
   return (
     <div className="border-b-0 rounded-xl bg-card/80 backdrop-blur-lg shadow-lg border border-border/20 overflow-hidden">
@@ -29,6 +32,7 @@ export function ListView({
               toggleBookmark={toggleBookmark}
               isSelected={selection.scope === 'item' && selection.id === item.guid}
               onRequestEdit={onRequestEdit}
+              onRequestOpenReader={onRequestOpenReader}
             />
           </div>
         ))}

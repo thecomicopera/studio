@@ -13,6 +13,7 @@ interface GridViewProps {
   itemRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   toggleBookmark: (guid: string) => void;
   onRequestEdit: (feedUrl: string) => void;
+  onRequestOpenReader: (guid: string) => void;
   searchQuery: string;
 }
 
@@ -24,6 +25,7 @@ export function GridView({
   itemRefs,
   toggleBookmark,
   onRequestEdit,
+  onRequestOpenReader,
   searchQuery,
 }: GridViewProps) {
   const [visibleItemsCount, setVisibleItemsCount] = useState(ITEMS_PER_PAGE);
@@ -48,6 +50,7 @@ export function GridView({
               toggleBookmark={toggleBookmark}
               isSelected={selection.scope === 'item' && selection.id === item.guid}
               onRequestEdit={onRequestEdit}
+              onRequestOpenReader={onRequestOpenReader}
             />
           </div>
         ))}

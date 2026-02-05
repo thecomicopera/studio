@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
@@ -20,7 +21,6 @@ import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
-import ArticleReaderDialog from './article-reader-dialog';
 import DOMPurify from 'dompurify';
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
@@ -29,12 +29,12 @@ interface FeedItemCardProps {
   item: FeedItem;
   toggleBookmark: (guid: string) => void;
   onRequestEdit: (feedUrl: string) => void;
+  onRequestOpenReader: (guid: string) => void;
   isSelected?: boolean;
 }
 
-function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit }: FeedItemCardProps) {
+function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onRequestOpenReader }: FeedItemCardProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
-  const [isReaderOpen, setIsReaderOpen] = useState(false);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
 
@@ -64,12 +64,14 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit }: FeedI
 
   const handleOpenReader = (e: React.MouseEvent) => {
       e.stopPropagation();
-      setIsReaderOpen(true);
+      if (item.fullContent) {
+        onRequestOpenReader(item.guid);
+      }
   }
 
   const handleCardClick = () => {
     if (isArticle && item.fullContent) {
-      setIsReaderOpen(true);
+      onRequestOpenReader(item.guid);
     }
   };
   
@@ -196,15 +198,6 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit }: FeedI
         </div>
       </CardFooter>
     </Card>
-    {isArticle && item.fullContent && (
-        <ArticleReaderDialog
-            isOpen={isReaderOpen}
-            onOpenChange={setIsReaderOpen}
-            title={item.title}
-            content={item.fullContent}
-            sourceUrl={item.link}
-        />
-    )}
     </>
   );
 }

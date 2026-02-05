@@ -1,9 +1,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import type { ViewMode, Feed } from '@/lib/types';
+import { useState, useEffect, useMemo } from 'react';
+import type { ViewMode, Feed, FeedItem } from '@/lib/types';
 import EditFeedDialog from '../feed/edit-feed-dialog';
+import ArticleReaderDialog from '../feed/article-reader-dialog';
 import { useFeeds } from '@/context/feeds-context';
 import HotkeyHelp from '../hotkey-help';
 import PullToRefresh from '../ui/pull-to-refresh';
@@ -26,6 +27,7 @@ export default function MainContent({
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [searchQuery, setSearchQuery] = useState('');
+  const [readerItemGuid, setReaderItemGuid] = useState<string | null>(null);
 
   useEffect(() => {
     const savedViewMode = getLocalStorageItem('userViewMode');
@@ -53,6 +55,43 @@ export default function MainContent({
     viewMode,
     searchQuery,
   });
+
+  const articlesWithContent = useMemo(() => {
+    return sortedItems.filter(item => 
+      item.fullContent && 
+      !item.enclosure?.type.startsWith('audio') &&
+      !item.enclosure?.type.startsWith('video') &&
+      !item.enclosure?.type.startsWith('model')
+    );
+  }, [sortedItems]);
+
+  const readerItem = useMemo(() => {
+    if (!readerItemGuid) return null;
+    return articlesWithContent.find(item => item.guid === readerItemGuid);
+  }, [readerItemGuid, articlesWithContent]);
+
+  const handleOpenReader = (guid: string) => {
+    setReaderItemGuid(guid);
+  };
+  
+  const handleCloseReader = () => {
+    setReaderItemGuid(null);
+  };
+
+  const handleNavigateReader = (direction: 'next' | 'prev') => {
+    if (!readerItemGuid) return;
+    const currentIndex = articlesWithContent.findIndex(item => item.guid === readerItemGuid);
+    if (currentIndex === -1) return;
+
+    const nextIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
+    if (nextIndex >= 0 && nextIndex < articlesWithContent.length) {
+      setReaderItemGuid(articlesWithContent[nextIndex].guid);
+    }
+  };
+
+  const currentReaderIndex = articlesWithContent.findIndex(item => item.guid === readerItemGuid);
+  const hasNextReaderItem = currentReaderIndex !== -1 && currentReaderIndex < articlesWithContent.length - 1;
+  const hasPreviousReaderItem = currentReaderIndex !== -1 && currentReaderIndex > 0;
 
   const handleRequestEdit = (feedUrl: string) => {
     const feed = feeds.find(f => f.url === feedUrl);
@@ -107,6 +146,7 @@ export default function MainContent({
             toggleBookmark={toggleBookmark}
             onRequestEdit={handleRequestEdit}
             searchQuery={searchQuery}
+            onRequestOpenReader={handleOpenReader}
           />
         </div>
       </PullToRefresh>
@@ -115,6 +155,19 @@ export default function MainContent({
         isOpen={isEditDialogOpen}
         onOpenChange={handleDialogChange}
       />
+      {readerItem && readerItem.fullContent && (
+        <ArticleReaderDialog
+            isOpen={!!readerItemGuid}
+            onOpenChange={(isOpen) => !isOpen && handleCloseReader()}
+            title={readerItem.title}
+            content={readerItem.fullContent}
+            sourceUrl={readerItem.link}
+            onNext={() => handleNavigateReader('next')}
+            onPrevious={() => handleNavigateReader('prev')}
+            hasNext={hasNextReaderItem}
+            hasPrevious={hasPreviousReaderItem}
+        />
+      )}
       <HotkeyHelp />
     </>
   );
