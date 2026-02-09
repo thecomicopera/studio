@@ -208,7 +208,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
         />
       <div className="flex items-center gap-2 sm:gap-3">
         <div className="flex items-center gap-0 sm:gap-1">
-            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(-10)} className="w-7 h-7 sm:w-8 sm:h-8">
+            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(-10)} className="w-7 h-7 sm:w-8 sm:h-8" aria-label="Rewind 10 seconds">
                 <Rewind className="w-3 h-3 sm:w-4 sm-h-4" />
             </Button>
             <button
@@ -219,7 +219,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
             >
             {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
             </button>
-            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(30)} className="w-7 h-7 sm:w-8 sm:h-8">
+            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(30)} className="w-7 h-7 sm:w-8 sm:h-8" aria-label="Fast-forward 30 seconds">
                 <FastForward className="w-3 h-3 sm:w-4 sm-h-4" />
             </Button>
         </div>
@@ -232,6 +232,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
               onChange={handleSeek}
               className="w-full h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary"
               style={{ backgroundSize: `${(displayTime / duration) * 100}% 100%` }}
+              aria-label="Seek audio"
             />
             <div className="flex justify-between text-xs text-muted-foreground mt-1">
                 <span>{formatTime(displayTime)}</span>
@@ -239,7 +240,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
             </div>
         </div>
         <div className="flex items-center gap-1 w-28">
-            <Button variant="ghost" size="icon-sm" onClick={() => setIsMuted(!isMuted)} className="w-7 h-7 sm:w-8 sm:h-8">
+            <Button variant="ghost" size="icon-sm" onClick={() => setIsMuted(!isMuted)} className="w-7 h-7 sm:w-8 sm:h-8" aria-label={isMuted ? 'Unmute' : 'Mute'}>
                 {getVolumeIcon()}
             </Button>
             <Slider
@@ -248,6 +249,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
                 max={1}
                 step={0.05}
                 className="w-full"
+                aria-label="Volume"
             />
         </div>
       </div>

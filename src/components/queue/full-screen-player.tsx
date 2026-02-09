@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -77,7 +78,7 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
     <Dialog open={isOpen} onOpenChange={onClose}>
         <DialogContent className="max-w-full h-full max-h-full flex flex-col p-0 sm:rounded-none border-0 bg-background/95 backdrop-blur-lg">
            <div className="p-4 flex items-center justify-between">
-                <Button variant="ghost" size="icon" onClick={onClose} className="h-10 w-10">
+                <Button variant="ghost" size="icon" onClick={onClose} className="h-10 w-10" aria-label="Close player">
                     <ChevronDown className="h-6 w-6" />
                 </Button>
                 <div className="text-center">
@@ -86,7 +87,7 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                 </div>
                  <Sheet>
                     <SheetTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-10 w-10">
+                        <Button variant="ghost" size="icon" className="h-10 w-10" aria-label="Open playback queue">
                         <ListMusic className="h-5 w-5" />
                         </Button>
                     </SheetTrigger>
@@ -120,6 +121,7 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                         max={duration || 1}
                         step={1}
                         onValueChange={(value) => seek(value[0])}
+                        aria-label="Seek audio"
                     />
                     <div className="flex justify-between text-xs text-muted-foreground font-mono">
                         <span>{formatTime(progress)}</span>
@@ -128,13 +130,13 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                 </div>
 
                 <div className="flex items-center justify-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => seekRelative(-15)} className="h-16 w-16">
+                    <Button variant="ghost" size="icon" onClick={() => seekRelative(-15)} className="h-16 w-16" aria-label="Rewind 15 seconds">
                         <Rewind className="h-8 w-8" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={playPrevious} className="h-16 w-16">
+                    <Button variant="ghost" size="icon" onClick={playPrevious} className="h-16 w-16" aria-label="Previous track">
                         <SkipBack className="h-8 w-8" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={togglePlayPause} className="h-20 w-20">
+                    <Button variant="ghost" size="icon" onClick={togglePlayPause} className="h-20 w-20" aria-label={status === PlayerStatus.PLAYING ? 'Pause' : 'Play'}>
                     {status === PlayerStatus.LOADING ? (
                         <Loader2 className="h-10 w-10 animate-spin" />
                     ) : status === PlayerStatus.PLAYING ? (
@@ -143,15 +145,15 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                         <Play className="h-10 w-10" />
                     )}
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={playNext} className="h-16 w-16">
+                    <Button variant="ghost" size="icon" onClick={playNext} className="h-16 w-16" aria-label="Next track">
                         <SkipForward className="h-8 w-8" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => seekRelative(30)} className="h-16 w-16">
+                    <Button variant="ghost" size="icon" onClick={() => seekRelative(30)} className="h-16 w-16" aria-label="Fast-forward 30 seconds">
                         <FastForward className="h-8 w-8" />
                     </Button>
                 </div>
                 <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" onClick={() => setIsMuted(!isMuted)}>
+                    <Button variant="ghost" size="icon" onClick={() => setIsMuted(!isMuted)} aria-label={isMuted ? 'Unmute' : 'Mute'}>
                         {getVolumeIcon()}
                     </Button>
                     <Slider
@@ -159,6 +161,7 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                         onValueChange={handleVolumeChange}
                         max={1}
                         step={0.05}
+                        aria-label="Volume"
                     />
                 </div>
            </div>

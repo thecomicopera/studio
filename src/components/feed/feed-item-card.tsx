@@ -121,11 +121,11 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
           </a>
         </CardTitle>
         <div className="flex items-center flex-shrink-0">
-            <Button variant="ghost" size="icon-sm" onClick={handleToggleBookmark}>
+            <Button variant="ghost" size="icon-sm" onClick={handleToggleBookmark} aria-label={item.isBookmarked ? 'Remove bookmark' : 'Bookmark this item'}>
                 <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
             </Button>
             <Button variant="ghost" size="icon-sm" asChild>
-                <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab" onClick={handleExternalLinkClick}>
+                <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open original article in new tab" onClick={handleExternalLinkClick}>
                     <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
                 </a>
             </Button>
