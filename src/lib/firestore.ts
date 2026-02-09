@@ -62,7 +62,9 @@ async function getUserDoc(db: Firestore, userId: string) {
 
 
 export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[]> {
-  if (!db) return []; 
+  if (!db) {
+    throw new Error('Firestore is not initialized.');
+  }
   
   try {
     const userDoc = await getUserDoc(db, userId);
@@ -71,7 +73,7 @@ export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[
     return userData?.feeds || [];
   } catch (error) {
     console.error('Error fetching user feeds:', error);
-    return []; // Return empty array on error
+    throw error; // Re-throw the original error
   }
 }
 

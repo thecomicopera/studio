@@ -245,78 +245,90 @@ export function useFeeds() {
 
   useEffect(() => {
     async function loadFeeds() {
-      let initialFeeds: Feed[];
+      setIsLoading(true);
+      setError(null);
 
-      if (user && db) {
-        const docExists = await userDocExists(db, user.uid);
-        if (!docExists) {
+      try {
+        let initialFeeds: Feed[];
+
+        if (user && db) {
+          const docExists = await userDocExists(db, user.uid);
+          if (!docExists) {
+            // This is a new user, so we set up default feeds.
             await updateUserFeeds(db, user.uid, defaultFeeds);
             initialFeeds = defaultFeeds;
-        } else {
+          } else {
+            // Existing user, fetch their feeds. This can now throw an error.
             initialFeeds = await getUserFeeds(db, user.uid);
-            if (initialFeeds.length === 0) {
-                 // User exists but has no feeds, don't overwrite with defaults
-                 initialFeeds = [];
-            }
-        }
-      } else { 
-        const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
-        if (localFeedsJSON) {
-          try {
-            initialFeeds = JSON.parse(localFeedsJSON);
-          } catch(e) {
-            console.error("Failed to parse local feeds, using defaults.", e);
-            initialFeeds = defaultFeeds;
           }
         } else {
-          initialFeeds = defaultFeeds;
-          saveFeedsToLocal(defaultFeeds);
-        }
-      }
-      
-      // --- Caching Logic ---
-      const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
-      let loadedFromCache = false;
-      
-      if (cachedItemsJSON) {
-        try {
-          const cachedItems = JSON.parse(cachedItemsJSON);
-          setItems(cachedItems);
-          
-          const feedDataFromCache = new Map<string, {title: string; category: string}>();
-          cachedItems.forEach((item: FeedItem) => {
-            if(!feedDataFromCache.has(item.feedUrl)){
-              feedDataFromCache.set(item.feedUrl, {title: item.feedTitle, category: item.feedCategory});
+          // Logic for logged-out user (remains the same)
+          const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
+          if (localFeedsJSON) {
+            try {
+              initialFeeds = JSON.parse(localFeedsJSON);
+            } catch (e) {
+              console.error("Failed to parse local feeds, using defaults.", e);
+              initialFeeds = defaultFeeds;
             }
-          });
-
-          // Only update titles if they are not user-customized
-          const feedsWithCachedTitles = initialFeeds.map(f => {
-            const cachedData = feedDataFromCache.get(f.url);
-            const title = !f.name && cachedData?.title ? cachedData.title : (f.title || '');
-            return { ...f, title };
-          });
-
-          setFeeds(assignColorsToFeeds(feedsWithCachedTitles));
-          loadedFromCache = true;
-        } catch(e) {
-           console.error("Failed to parse cached items, will fetch from network.", e);
+          } else {
+            initialFeeds = defaultFeeds;
+            saveFeedsToLocal(defaultFeeds);
+          }
         }
-      }
 
-      setFeeds(assignColorsToFeeds(initialFeeds));
-      const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
-      const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
-      const isCacheStale = Date.now() - lastFetch > CACHE_TTL;
-      
-      if (isCacheStale || !loadedFromCache) {
+        // --- Caching and Refresh Logic ---
+        const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
+        let loadedFromCache = false;
+
+        if (cachedItemsJSON) {
+          try {
+            const cachedItems = JSON.parse(cachedItemsJSON);
+            setItems(cachedItems);
+
+            const feedDataFromCache = new Map<string, { title: string; category: string }>();
+            cachedItems.forEach((item: FeedItem) => {
+              if (!feedDataFromCache.has(item.feedUrl)) {
+                feedDataFromCache.set(item.feedUrl, { title: item.feedTitle, category: item.feedCategory });
+              }
+            });
+
+            const feedsWithCachedTitles = initialFeeds.map(f => {
+              const cachedData = feedDataFromCache.get(f.url);
+              const title = !f.name && cachedData?.title ? cachedData.title : (f.title || '');
+              return { ...f, title };
+            });
+            
+            setFeeds(assignColorsToFeeds(feedsWithCachedTitles));
+            loadedFromCache = true;
+          } catch (e) {
+            console.error("Failed to parse cached items, will fetch from network.", e);
+          }
+        }
+        
+        if (!loadedFromCache) {
+            setFeeds(assignColorsToFeeds(initialFeeds));
+        }
+
+        const lastFetchStr = getLocalStorageItem(LAST_FETCH_KEY);
+        const lastFetch = lastFetchStr ? parseInt(lastFetchStr, 10) : 0;
+        const isCacheStale = Date.now() - lastFetch > CACHE_TTL;
+
+        if (isCacheStale || !loadedFromCache) {
           await refreshFeeds(initialFeeds, true);
-      } else {
-          // If we loaded from cache and it's not stale, still do a silent background refresh
-          setIsLoading(false); // We have content, so stop initial loading state
+        } else {
+          setIsLoading(false);
           refreshFeeds(initialFeeds, false);
+        }
+      } catch (e) {
+        console.error("Failed to load initial feed data:", e);
+        setError("Could not load your feed configuration. Please try refreshing the page.");
+        setFeeds([]);
+        setItems([]);
+        setIsLoading(false);
       }
     }
+
     loadFeeds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, db]);
