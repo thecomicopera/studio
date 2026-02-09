@@ -14,6 +14,7 @@ import { useThrottle } from '@/hooks/use-throttle';
 import { useFirebase } from '@/firebase';
 import { useAuth } from '@/context/auth-context';
 import { setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
+import { useFeeds } from '@/context/feeds-context';
 
 interface AudioPlayerProps {
   item: FeedItem;
@@ -25,6 +26,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [duration, setDuration] = useState(0);
   const [isReady, setIsReady] = useState(false);
+  const { markItemAsSeen } = useFeeds();
   
   const { 
     activePlayer, 
@@ -132,6 +134,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     if (isCurrentPlayerActive) {
       setIsPlaying(!isPlaying);
     } else {
+      markItemAsSeen(item.guid);
       setActivePlayer({ id: item.guid, ref: audioRef });
       setIsPlaying(true);
     }

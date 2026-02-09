@@ -43,10 +43,6 @@ export default function Home() {
     
     setSelectedFeedUrl(url);
     setSelectedCategory(category);
-
-    if (url && url !== 'bookmarks') {
-      markFeedAsRead(url);
-    }
   }
 
   return (

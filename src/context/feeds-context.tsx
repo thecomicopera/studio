@@ -19,6 +19,7 @@ interface FeedsContextType {
   refreshFeeds: () => Promise<void>;
   refreshSingleFeed: (feedUrl: string) => Promise<void>;
   markFeedAsRead: (feedUrl: string | null) => void;
+  markItemAsSeen: (itemGuid: string) => void;
   toggleBookmark: (itemGuid: string) => Promise<void>;
 }
 

@@ -25,6 +25,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import DOMPurify from 'dompurify';
+import { useFeeds } from '@/context/feeds-context';
 
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
@@ -41,6 +42,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
+  const { markItemAsSeen } = useFeeds();
 
   const { handleShare } = useFeedItemActions({ item });
 
@@ -70,6 +72,11 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
     onRequestEdit(item.feedUrl);
   };
 
+  const handleExternalLinkClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    markItemAsSeen(item.guid);
+  };
+
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
   const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
@@ -92,7 +99,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                         href={item.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={handleExternalLinkClick}
                         className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
                     >
                         {item.title}

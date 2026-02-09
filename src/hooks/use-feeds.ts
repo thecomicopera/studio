@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
@@ -140,6 +141,35 @@ export function useFeeds() {
     });
   }, []);
 
+  const markItemAsSeen = useCallback((guid: string) => {
+    if (seenItemGuids.has(guid)) return; // Already seen
+
+    const newSeenGuids = new Set(seenItemGuids);
+    newSeenGuids.add(guid);
+    setSeenItemGuids(newSeenGuids);
+    setLocalStorageItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newSeenGuids)));
+
+    // Check if we need to update the feed's hasNewItems status
+    const item = items.find(i => i.guid === guid);
+    if (!item) return;
+
+    // Check if there are any other unread items in the same feed
+    const hasOtherUnread = items.some(i => 
+        i.feedUrl === item.feedUrl && // from the same feed
+        i.guid !== guid &&            // not the current item
+        !newSeenGuids.has(i.guid)     // and is not seen
+    );
+    
+    if (!hasOtherUnread) {
+        setFeeds(currentFeeds => currentFeeds.map(f => {
+            if (f.url === item.feedUrl) {
+                return { ...f, hasNewItems: false };
+            }
+            return f;
+        }));
+    }
+  }, [items, seenItemGuids]);
+
   const refreshFeeds = useCallback(async (currentFeedsToRefresh?: Feed[], force = false) => {
     const feedsToUse = currentFeedsToRefresh || feeds;
     if (feedsToUse.length === 0) {
@@ -206,7 +236,7 @@ export function useFeeds() {
     }
 
     setIsLoading(false);
-  }, [feeds, items, seenItemGuids, user, db]);
+  }, [feeds, items.length, seenItemGuids, user, db]);
 
   const refreshSingleFeed = useCallback(async (feedUrl: string) => {
     const feedToRefresh = feeds.find(f => f.url === feedUrl);
@@ -486,5 +516,5 @@ export function useFeeds() {
   });
 
 
-  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(undefined, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed };
+  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(undefined, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed, markItemAsSeen };
 }

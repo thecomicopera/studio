@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
 import DOMPurify from 'dompurify';
+import { useFeeds } from '@/context/feeds-context';
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 
@@ -37,6 +38,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue } = useQueue();
+  const { markItemAsSeen } = useFeeds();
 
   const { handleShare } = useFeedItemActions({ item });
 
@@ -80,6 +82,11 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
     onRequestEdit(item.feedUrl);
   };
 
+  const handleExternalLinkClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    markItemAsSeen(item.guid);
+  };
+
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
   const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
@@ -107,7 +114,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
             href={item.link}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
+            onClick={handleExternalLinkClick}
             className="hover:text-primary transition-colors"
           >
             {item.title}
@@ -118,7 +125,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                 <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
             </Button>
             <Button variant="ghost" size="icon-sm" asChild>
-                <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab" onClick={(e) => e.stopPropagation()}>
+                <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open link in new tab" onClick={handleExternalLinkClick}>
                     <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
                 </a>
             </Button>

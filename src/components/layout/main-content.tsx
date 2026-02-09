@@ -22,7 +22,7 @@ export default function MainContent({
   selectedFeedUrl,
   selectedCategory,
 }: MainContentProps) {
-  const { items, isLoading, error, refreshFeeds, feeds, toggleBookmark } = useFeeds();
+  const { items, isLoading, error, refreshFeeds, feeds, toggleBookmark, markItemAsSeen } = useFeeds();
   const [feedToEdit, setFeedToEdit] = useState<Feed | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
@@ -71,6 +71,7 @@ export default function MainContent({
   }, [readerItemGuid, articlesWithContent]);
 
   const handleOpenReader = (guid: string) => {
+    markItemAsSeen(guid);
     setReaderItemGuid(guid);
   };
   
@@ -85,7 +86,9 @@ export default function MainContent({
 
     const nextIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
     if (nextIndex >= 0 && nextIndex < articlesWithContent.length) {
-      setReaderItemGuid(articlesWithContent[nextIndex].guid);
+      const nextGuid = articlesWithContent[nextIndex].guid;
+      markItemAsSeen(nextGuid);
+      setReaderItemGuid(nextGuid);
     }
   };
 
