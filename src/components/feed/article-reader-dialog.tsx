@@ -86,7 +86,7 @@ export default function ArticleReaderDialog({
                 <ChevronLeft className="h-8 w-8" />
             </Button>
             <ScrollArea className="flex-1" ref={scrollAreaRef}>
-                <div className="prose dark:prose-invert max-w-none px-6 py-4" dangerouslySetInnerHTML={{ __html: sanitizedContent }} />
+                <div className="prose prose-lg dark:prose-invert max-w-none px-6 py-4" dangerouslySetInnerHTML={{ __html: sanitizedContent }} />
             </ScrollArea>
              <Button
                 variant="ghost"

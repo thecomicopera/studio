@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -35,7 +34,7 @@ interface FullScreenPlayerProps {
 }
 
 function formatTime(timeInSeconds: number) {
-  if (isNaN(timeInSeconds) || timeInSeconds <= 0) return '0:00';
+  if (isNaN(timeInSeconds) || timeInSeconds < 0) return '0:00';
   const minutes = Math.floor(timeInSeconds / 60);
   const seconds = Math.floor(timeInSeconds % 60);
   return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
@@ -125,7 +124,7 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                     />
                     <div className="flex justify-between text-xs text-muted-foreground font-mono">
                         <span>{formatTime(progress)}</span>
-                        <span>-{formatTime(duration - progress)}</span>
+                        <span>{formatTime(duration)}</span>
                     </div>
                 </div>
 
