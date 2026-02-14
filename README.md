@@ -1,12 +1,12 @@
-# FeedShelf
+# Pocket Shelf
 
-FeedShelf is a quiet shelf for your blogs and podcasts. It's a modern, web-based RSS, podcast, and video feed reader designed to put you back in control of your information diet. Browse your feeds like books on a shelf, with a clean interface and multiple customizable themes.
+Pocket Shelf is a quiet, desktop-first reading room for the blogs and podcasts you actually care about.
 
-The application is built with a modern tech stack, providing a fast, responsive, and feature-rich platform for curating and consuming content from your favorite creators, free from the noise of algorithm-driven platforms.
+Instead of an infinite feed, Pocket Shelf gives you a small, intentional **shelf** of sources. You scan posts like book spines, dip into what looks interesting, and keep track of what you’re in the middle of — all without turning your attention into confetti.
 
 ## The Vision: Your Quiet Shelf
 
-In a world where social media is fragmenting, FeedShelf serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a desktop-first reading experience where you can scan many "spines" at once.
+In a world where social media is fragmenting, Pocket Shelf serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a desktop-first reading experience where you can scan many "spines" at once.
 
 ## Features
 

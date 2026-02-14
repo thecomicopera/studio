@@ -76,7 +76,7 @@ function SettingsContent() {
             <Card>
                 <CardHeader>
                     <CardTitle>Support Development</CardTitle>
-                    <CardDescription>If you enjoy using FeedShelf, consider showing your support!</CardDescription>
+                    <CardDescription>If you enjoy using Pocket Shelf, consider showing your support!</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Button asChild>

@@ -67,7 +67,7 @@ export default function Home() {
           </main>
           <footer className="py-4">
             <p className="text-center text-xs text-muted-foreground">
-              FeedShelf - A quiet shelf for your blogs and podcasts.
+              Pocket Shelf - A quiet shelf for your blogs and podcasts.
             </p>
           </footer>
         </div>

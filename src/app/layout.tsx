@@ -13,7 +13,7 @@ const headlineFont = Rajdhani({
 });
 
 export const metadata: Metadata = {
-  title: 'FeedShelf',
+  title: 'Pocket Shelf',
   description: 'Browse your feeds like books on a shelf.',
   manifest: '/manifest.json',
 };
