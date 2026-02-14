@@ -15,7 +15,6 @@ const headlineFont = Rajdhani({
 export const metadata: Metadata = {
   title: 'Pocket Shelf',
   description: 'Browse your feeds like books on a shelf.',
-  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
