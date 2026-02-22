@@ -13,11 +13,13 @@ import {
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '../ui/button';
-import { ExternalLink, ChevronLeft, ChevronRight, Sparkles, Loader2 } from 'lucide-react';
+import { ExternalLink, ChevronLeft, ChevronRight, Sparkles, Loader2, Crown } from 'lucide-react';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { summarizeArticle, type SummarizeArticleOutput } from '@/ai/flows/summarize-article-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '../ui/separator';
+import { useAuth } from '@/context/auth-context';
+import Link from 'next/link';
 
 interface ArticleReaderDialogProps {
   isOpen: boolean;
@@ -42,9 +44,12 @@ export default function ArticleReaderDialog({
   hasNext,
   hasPrevious,
 }: ArticleReaderDialogProps) {
+  const { profile } = useAuth();
   const [summary, setSummary] = useState<SummarizeArticleOutput | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const { toast } = useToast();
+
+  const hasAiAccess = profile?.isPremium || profile?.isAdmin;
 
   const sanitizedContent = useMemo(() => {
     if (typeof window !== 'undefined') {
@@ -59,6 +64,14 @@ export default function ArticleReaderDialog({
   }, [content]);
 
   const handleSummarize = async () => {
+    if (!hasAiAccess) {
+      toast({
+        title: 'Premium Feature',
+        description: 'AI summaries are available to Premium users.',
+      });
+      return;
+    }
+
     setIsSummarizing(true);
     try {
       const result = await summarizeArticle({ title, content });
@@ -89,7 +102,6 @@ export default function ArticleReaderDialog({
     }
   }, [content, isOpen]);
 
-
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0 overflow-hidden">
@@ -103,7 +115,7 @@ export default function ArticleReaderDialog({
             </div>
             {!summary && (
               <Button 
-                variant="outline" 
+                variant={hasAiAccess ? "outline" : "ghost"} 
                 size="sm" 
                 onClick={handleSummarize} 
                 disabled={isSummarizing}
@@ -111,6 +123,7 @@ export default function ArticleReaderDialog({
               >
                 {isSummarizing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4 text-primary" />}
                 {isSummarizing ? 'Thinking...' : 'AI Summary'}
+                {!hasAiAccess && <Crown className="ml-1 h-3 w-3 text-amber-500" />}
               </Button>
             )}
           </div>
@@ -147,6 +160,15 @@ export default function ArticleReaderDialog({
                       </div>
                       <Button variant="ghost" size="sm" onClick={() => setSummary(null)} className="text-xs">
                         Hide AI Summary
+                      </Button>
+                    </div>
+                  )}
+
+                  {!hasAiAccess && !isSummarizing && (
+                    <div className="p-4 bg-muted/30 border rounded-xl flex items-center justify-between gap-4">
+                      <p className="text-xs text-muted-foreground">AI Summaries are a premium feature. Upgrade to focus on what matters.</p>
+                      <Button variant="link" size="sm" asChild className="text-xs h-auto p-0">
+                        <Link href="/settings">View Plans</Link>
                       </Button>
                     </div>
                   )}

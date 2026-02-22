@@ -19,6 +19,17 @@ const SummarizeArticleOutputSchema = z.object({
 });
 export type SummarizeArticleOutput = z.infer<typeof SummarizeArticleOutputSchema>;
 
+// Helper to strip HTML tags and reduce token count
+function cleanContent(html: string): string {
+  if (!html) return '';
+  // Simple regex to strip HTML tags
+  let text = html.replace(/<[^>]+>/g, ' ');
+  // Remove multiple spaces and newlines
+  text = text.replace(/\s+/g, ' ').trim();
+  // Truncate to a reasonable limit for Gemini Flash (approx 8k tokens safe limit for simple summary)
+  return text.substring(0, 30000); 
+}
+
 const summarizePrompt = ai.definePrompt({
   name: 'summarizeArticlePrompt',
   input: { schema: SummarizeArticleInputSchema },
@@ -34,7 +45,12 @@ Content: {{{content}}}`,
 });
 
 export async function summarizeArticle(input: SummarizeArticleInput): Promise<SummarizeArticleOutput> {
-  const result = await summarizeArticleFlow(input);
+  // Clean the content before sending it to the flow to save costs and tokens
+  const cleanedInput = {
+    ...input,
+    content: cleanContent(input.content)
+  };
+  const result = await summarizeArticleFlow(cleanedInput);
   return result;
 }
 

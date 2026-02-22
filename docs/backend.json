@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -18,6 +19,14 @@
           "type": "string",
           "description": "User's email address.",
           "format": "email"
+        },
+        "isPremium": {
+          "type": "boolean",
+          "description": "Indicates if the user has premium access to AI features."
+        },
+        "isAdmin": {
+          "type": "boolean",
+          "description": "Indicates if the user has administrative privileges."
         }
       },
       "required": [
@@ -146,7 +155,7 @@
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "google.com"
     ]
   },
   "firestore": {
@@ -158,84 +167,15 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profile information.  The 'userId' parameter corresponds to the Firebase Authentication UID.",
+          "description": "Stores user profile information. The 'userId' parameter corresponds to the Firebase Authentication UID.",
           "params": [
             {
               "name": "userId",
               "description": "The Firebase Authentication UID of the user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/feeds/{feedId}",
-        "definition": {
-          "entityName": "Feed",
-          "schema": {
-            "$ref": "#/backend/entities/Feed"
-          },
-          "description": "Stores RSS feed information for a given user. Uses path-based ownership. The 'userId' parameter corresponds to the Firebase Authentication UID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user."
-            },
-            {
-              "name": "feedId",
-              "description": "Unique identifier for the feed."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/feeds/{feedId}/articles/{articleId}",
-        "definition": {
-          "entityName": "Article",
-          "schema": {
-            "$ref": "#/backend/entities/Article"
-          },
-          "description": "Stores article information for a given feed and user.  Uses path-based ownership. The 'userId' parameter corresponds to the Firebase Authentication UID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user."
-            },
-            {
-              "name": "feedId",
-              "description": "Unique identifier for the feed."
-            },
-            {
-              "name": "articleId",
-              "description": "Unique identifier for the article."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/feeds/{feedId}/articles/{articleId}/summary",
-        "definition": {
-          "entityName": "Summary",
-          "schema": {
-            "$ref": "#/backend/entities/Summary"
-          },
-          "description": "Stores the summary for a given article.  Uses path-based ownership. The 'userId' parameter corresponds to the Firebase Authentication UID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user."
-            },
-            {
-              "name": "feedId",
-              "description": "Unique identifier for the feed."
-            },
-            {
-              "name": "articleId",
-              "description": "Unique identifier for the article."
             }
           ]
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, scalability, and ease of debugging, adhering to the core design principles.  Authorization Independence is achieved by using path-based ownership for `Feed`, `Article`, and `Summary` entities, effectively denormalizing the user's ownership. This avoids `get()` calls in security rules and enables atomic operations.\n\nStructural Segregation is implemented by storing user-specific data (feeds, articles, summaries) under the `/users/{userId}` path, ensuring homogeneous security postures for each collection.  Access Modeling follows a consistent pattern of path-based ownership, making security rules straightforward and efficient. QAPs (Rules are not Filters) are supported through this segregation; list operations are naturally scoped to a user's own data.\n\nThe design uses explicit path ownership to ensure that only the user that owns the parent `/users/{userId}` collection has the right to create, read, update, or delete the data stored in the collections and subcollections under this path."
+    ]
   }
 }
