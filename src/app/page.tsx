@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,14 +6,18 @@ import Header from '@/components/layout/header';
 import MainContent from '@/components/layout/main-content';
 import Sidebar from '@/components/layout/sidebar';
 import QueuePlayer from '@/components/queue/queue-player';
+import LandingPage from '@/components/landing/landing-page';
 import { useRouter } from 'next/navigation';
 import { useFeeds } from '@/context/feeds-context';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useQueue } from '@/context/queue-context';
 import { useAudioPlayer } from '@/context/audio-player-context';
+import { useUser } from '@/firebase';
+import { Loader2 } from 'lucide-react';
 
 export default function Home() {
   const router = useRouter();
+  const { user, isUserLoading } = useUser();
   const { markFeedAsRead } = useFeeds();
   const [selectedFeedUrl, setSelectedFeedUrl] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -21,12 +26,10 @@ export default function Home() {
   const { activePlayer, isPlaying, setIsPlaying } = useAudioPlayer();
 
   const handleGlobalPlayPause = () => {
-    // If the queue is active, control it.
     if (currentQueueItem) {
       toggleQueuePlayPause();
       return;
     }
-    // Otherwise, control the individual audio player if it's active.
     if (activePlayer) {
       setIsPlaying(!isPlaying);
     }
@@ -43,6 +46,19 @@ export default function Home() {
     
     setSelectedFeedUrl(url);
     setSelectedCategory(category);
+  }
+
+  if (isUserLoading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="mt-4 text-muted-foreground font-headline animate-pulse">Preparing your shelf...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LandingPage />;
   }
 
   return (
@@ -65,9 +81,9 @@ export default function Home() {
               selectedCategory={selectedCategory}
             />
           </main>
-          <footer className="py-4">
+          <footer className="py-8 border-t border-border/40">
             <p className="text-center text-xs text-muted-foreground">
-              Pocket Shelf - A quiet shelf for your blogs and podcasts.
+              Pocket Shelf &copy; {new Date().getFullYear()} &middot; A quiet place for your digital life.
             </p>
           </footer>
         </div>

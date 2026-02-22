@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useMemo, useEffect, useRef } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import {
   Dialog,
@@ -12,8 +13,11 @@ import {
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '../ui/button';
-import { ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ExternalLink, ChevronLeft, ChevronRight, Sparkles, Loader2 } from 'lucide-react';
 import { useHotkeys } from '@/hooks/use-hotkeys';
+import { summarizeArticle, type SummarizeArticleOutput } from '@/ai/flows/summarize-article-flow';
+import { useToast } from '@/hooks/use-toast';
+import { Separator } from '../ui/separator';
 
 interface ArticleReaderDialogProps {
   isOpen: boolean;
@@ -38,21 +42,43 @@ export default function ArticleReaderDialog({
   hasNext,
   hasPrevious,
 }: ArticleReaderDialogProps) {
+  const [summary, setSummary] = useState<SummarizeArticleOutput | null>(null);
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const { toast } = useToast();
+
   const sanitizedContent = useMemo(() => {
-    // Ensure this only runs on the client
     if (typeof window !== 'undefined') {
       return DOMPurify.sanitize(content);
     }
     return '';
   }, [content]);
 
-  // When dialog is open, add keybindings for navigation
+  // Reset summary when content changes
+  useEffect(() => {
+    setSummary(null);
+  }, [content]);
+
+  const handleSummarize = async () => {
+    setIsSummarizing(true);
+    try {
+      const result = await summarizeArticle({ title, content });
+      setSummary(result);
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Summary failed',
+        description: 'The AI could not process this article right now.',
+      });
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
   useHotkeys([
     { key: 'ArrowRight', callback: () => hasNext && onNext() },
     { key: 'ArrowLeft', callback: () => hasPrevious && onPrevious() },
   ], isOpen);
 
-  // Scroll to top when content changes
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (isOpen && scrollAreaRef.current) {
@@ -66,12 +92,28 @@ export default function ArticleReaderDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
+      <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0 overflow-hidden">
         <DialogHeader className="p-6 pb-2">
-          <DialogTitle className="pr-12">{title}</DialogTitle>
-          <DialogDescription>
-            Full article content. Use arrow keys to navigate.
-          </DialogDescription>
+          <div className="flex justify-between items-start gap-4">
+            <div className="flex-1">
+              <DialogTitle className="pr-12 text-2xl font-headline font-bold leading-tight">{title}</DialogTitle>
+              <DialogDescription className="mt-1">
+                Use arrow keys to navigate your shelf.
+              </DialogDescription>
+            </div>
+            {!summary && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleSummarize} 
+                disabled={isSummarizing}
+                className="flex-shrink-0 border-primary/20 hover:border-primary/50"
+              >
+                {isSummarizing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4 text-primary" />}
+                {isSummarizing ? 'Thinking...' : 'AI Summary'}
+              </Button>
+            )}
+          </div>
         </DialogHeader>
 
         <div className="relative flex-1 flex min-h-0">
@@ -80,33 +122,62 @@ export default function ArticleReaderDialog({
                 size="icon"
                 onClick={onPrevious}
                 disabled={!hasPrevious}
-                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full bg-background/50 hover:bg-background"
+                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full bg-background/50 hover:bg-background shadow-md"
                 aria-label="Previous Article"
             >
                 <ChevronLeft className="h-8 w-8" />
             </Button>
             <ScrollArea className="flex-1" ref={scrollAreaRef}>
-                <div className="prose prose-lg dark:prose-invert max-w-none px-6 py-4" dangerouslySetInnerHTML={{ __html: sanitizedContent }} />
+                <div className="max-w-3xl mx-auto px-6 py-8 space-y-8">
+                  {summary && (
+                    <div className="p-6 bg-primary/5 border border-primary/20 rounded-2xl space-y-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Sparkles className="h-5 w-5 text-primary" />
+                        <h4 className="font-headline font-bold text-lg">AI Summary</h4>
+                      </div>
+                      <p className="text-foreground/90 leading-relaxed italic">{summary.summary}</p>
+                      <Separator className="bg-primary/10" />
+                      <div className="space-y-2">
+                        <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Key Takeaways</p>
+                        <ul className="list-disc list-inside space-y-1 text-sm">
+                          {summary.keyTakeaways.map((point, i) => (
+                            <li key={i}>{point}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <Button variant="ghost" size="sm" onClick={() => setSummary(null)} className="text-xs">
+                        Hide AI Summary
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="prose prose-lg dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: sanitizedContent }} />
+                </div>
             </ScrollArea>
              <Button
                 variant="ghost"
                 size="icon"
                 onClick={onNext}
                 disabled={!hasNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full bg-background/50 hover:bg-background"
+                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full bg-background/50 hover:bg-background shadow-md"
                 aria-label="Next Article"
             >
                 <ChevronRight className="h-8 w-8" />
             </Button>
         </div>
         
-        <DialogFooter className='p-6 pt-2 border-t'>
-            <Button variant="ghost" asChild>
-                <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="mr-2 h-4 w-4"/>
-                    View Original
-                </a>
-            </Button>
+        <DialogFooter className='p-6 pt-2 border-t bg-muted/20'>
+            <div className="flex justify-between items-center w-full">
+                <Button variant="ghost" asChild>
+                    <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="mr-2 h-4 w-4"/>
+                        Original Source
+                    </a>
+                </Button>
+                <div className="text-xs text-muted-foreground font-headline">
+                    Pocket Shelf &middot; Built for the open web.
+                </div>
+            </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
