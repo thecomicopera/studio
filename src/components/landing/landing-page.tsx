@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -50,19 +49,6 @@ export default function LandingPage() {
                 <Button asChild variant="outline" size="lg" className="h-12 px-8 text-lg">
                   <Link href="#features">Learn More</Link>
                 </Button>
-              </div>
-              <div className="pt-8 flex items-center gap-4 text-sm text-muted-foreground">
-                <div className="flex -space-x-2">
-                  {[1, 2, 3, 4].map((i) => (
-                    <img
-                      key={i}
-                      className="inline-block h-8 w-8 rounded-full ring-2 ring-background"
-                      src={`https://picsum.photos/seed/${i}/100/100`}
-                      alt="User"
-                    />
-                  ))}
-                </div>
-                <span>Joined by 500+ readers this month</span>
               </div>
             </div>
           </div>
