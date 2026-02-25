@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -41,10 +40,10 @@ function SettingsContent() {
       await updateUserProfile(db, user.uid, { isPremium: !profile?.isPremium });
       await refreshProfile();
       toast({
-        title: profile?.isPremium ? 'Premium Disabled' : 'Premium Activated',
+        title: profile?.isPremium ? 'Interest Withdrawn' : 'Interest Registered',
         description: profile?.isPremium 
-          ? 'You have downgraded to the free tier.' 
-          : 'Thank you for supporting Pocket Shelf!',
+          ? 'You have been removed from the premium waitlist.' 
+          : 'Thank you for your interest! We will keep you updated on premium features.',
       });
     } catch (e: any) {
       toast({
@@ -92,7 +91,7 @@ function SettingsContent() {
                         <span className="font-bold font-headline uppercase tracking-wider text-sm">Account Status</span>
                     </div>
                     {profile?.isPremium ? (
-                        <Badge variant="default" className="bg-amber-500 hover:bg-amber-600">Premium</Badge>
+                        <Badge variant="default" className="bg-amber-500 hover:bg-amber-600">Waitlist Active</Badge>
                     ) : (
                         <Badge variant="outline">Free Tier</Badge>
                     )}
@@ -101,28 +100,28 @@ function SettingsContent() {
                     <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                         <div className="space-y-2">
                             <h3 className="text-xl font-bold">
-                                {profile?.isPremium ? 'You are a Pocket Shelf Supporter' : 'Upgrade to Premium'}
+                                {profile?.isPremium ? 'Early Access Registered' : 'Unlock Premium Features'}
                             </h3>
                             <p className="text-sm text-muted-foreground max-w-md">
                                 {profile?.isPremium 
-                                    ? 'Enjoy ad-free reading and early access to new features.'
-                                    : 'Support independent development and get early access to upcoming features.'}
+                                    ? "You're on the list! We'll reach out as soon as early access for premium features becomes available."
+                                    : "We're building a deeper reading experience. Register your interest to get early access to upcoming premium features."}
                             </p>
                         </div>
                         <Button 
                             onClick={togglePremium} 
                             disabled={isUpdating}
                             variant={profile?.isPremium ? "outline" : "default"}
-                            className="min-w-[140px]"
+                            className="min-w-[160px]"
                         >
                             {isUpdating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            {profile?.isPremium ? 'Cancel Premium' : 'Upgrade Now'}
+                            {profile?.isPremium ? 'Leave Waitlist' : 'Register Interest'}
                         </Button>
                     </div>
                 </CardContent>
             </Card>
 
-            {/* Admin Controls (Only visible to admins or during development for testing) */}
+            {/* Admin Controls */}
             {profile?.isAdmin && (
                 <Card className="border-destructive/30">
                     <CardHeader className="bg-destructive/5">
@@ -215,7 +214,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50 to-background">
+    <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50/10 to-background">
       <Header
         selectedFeedUrl={null} 
         selectedCategory={null}
