@@ -11,24 +11,47 @@ import {
 } from 'firebase/firestore';
 import type { Feed } from './types';
 
-// Helper to encode a string to a Firestore-safe base64url string
+/**
+ * Helper to encode a string to a Firestore-safe base64url string.
+ * Uses browser-safe methods (btoa) instead of Node.js Buffer.
+ */
 const encodeKey = (key: string): string => {
     if (!key) return '__empty__';
-    return Buffer.from(key, 'utf-8')
-        .toString('base64')
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=/g, '');
+    try {
+        // Standard browser-compatible way to handle UTF-8 strings with btoa
+        const utf8Bytes = encodeURIComponent(key).replace(/%([0-9A-F]{2})/g, (match, p1) => {
+            return String.fromCharCode(parseInt(p1, 16));
+        });
+        return btoa(utf8Bytes)
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=/g, '');
+    } catch (e) {
+        console.error('Failed to encode key:', key, e);
+        return '__error__';
+    }
 }
 
-// Helper to decode a Firestore-safe base64url string back to a string
+/**
+ * Helper to decode a Firestore-safe base64url string back to a string.
+ */
 const decodeKey = (key: string): string => {
-    if (key === '__empty__') return '';
-    let base64 = key.replace(/-/g, '+').replace(/_/g, '/');
-    while (base64.length % 4) {
-        base64 += '=';
+    if (key === '__empty__' || key === '__error__') return '';
+    try {
+        let base64 = key.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) {
+            base64 += '=';
+        }
+        const binary = atob(base64);
+        let utf8 = '';
+        for (let i = 0; i < binary.length; i++) {
+            utf8 += '%' + ('00' + binary.charCodeAt(i).toString(16)).slice(-2);
+        }
+        return decodeURIComponent(utf8);
+    } catch (e) {
+        console.error('Failed to decode key:', key, e);
+        return '';
     }
-    return Buffer.from(base64, 'base64').toString('utf-8');
 }
 
 // Checks if a user document exists.
@@ -77,7 +100,7 @@ export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[
 
 export async function addFeedForUser(db: Firestore, userId: string, newFeed: Feed): Promise<void> {
   if (!db) {
-    throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
+    throw new Error('Firestore is not initialized.');
   }
   const userDocRef = doc(collection(db, 'users'), userId);
   await getUserProfile(db, userId);
@@ -99,7 +122,7 @@ export async function addFeedForUser(db: Firestore, userId: string, newFeed: Fee
 
 export async function removeFeedForUser(db: Firestore, userId: string, feedUrl: string): Promise<void> {
   if (!db) {
-    throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
+    throw new Error('Firestore is not initialized.');
   }
   const userDocRef = doc(collection(db, 'users'), userId);
   const profile: any = await getUserProfile(db, userId);
@@ -115,7 +138,7 @@ export async function removeFeedForUser(db: Firestore, userId: string, feedUrl: 
 
 export async function updateUserFeeds(db: Firestore, userId: string, feeds: Feed[]): Promise<void> {
     if (!db) {
-      throw new Error('Firestore is not initialized. Please check your Firebase configuration.');
+      throw new Error('Firestore is not initialized.');
     }
     const userDocRef = doc(collection(db, 'users'), userId);
     await getUserProfile(db, userId);
@@ -177,11 +200,9 @@ export async function getPlaybackProgressForUser(db: Firestore, userId: string):
         const encodedProgress = profile?.progress || {};
         const decodedProgress: Record<string, number> = {};
         for (const encodedKey in encodedProgress) {
-            try {
-                const decodedKey = decodeKey(encodedKey);
+            const decodedKey = decodeKey(encodedKey);
+            if (decodedKey) {
                 decodedProgress[decodedKey] = encodedProgress[encodedKey];
-            } catch (e) {
-                console.error(`Failed to decode progress key: ${encodedKey}`, e);
             }
         }
         return decodedProgress;

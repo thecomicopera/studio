@@ -12,11 +12,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { themes } from '@/lib/themes';
-import { Coffee, Crown, ShieldCheck, Loader2, Sparkles, AlertCircle } from 'lucide-react';
+import { Coffee, Crown, ShieldCheck, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useFirebase } from '@/firebase';
 import { updateUserProfile } from '@/lib/firestore';
-import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 
@@ -106,8 +105,8 @@ function SettingsContent() {
                             </h3>
                             <p className="text-sm text-muted-foreground max-w-md">
                                 {profile?.isPremium 
-                                    ? 'Enjoy unlimited AI summaries, ad-free reading, and early access to new features.'
-                                    : 'Unlock powerful AI insights, unlimited bookmarks, and support independent development.'}
+                                    ? 'Enjoy ad-free reading and early access to new features.'
+                                    : 'Support independent development and get early access to upcoming features.'}
                             </p>
                         </div>
                         <Button 
@@ -134,13 +133,6 @@ function SettingsContent() {
                         <CardDescription>Administrative tools for managing feature flags.</CardDescription>
                     </CardHeader>
                     <CardContent className="pt-6 space-y-4">
-                        <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
-                            <div className="space-y-0.5">
-                                <Label>Enable AI Globally</Label>
-                                <p className="text-xs text-muted-foreground">Force-enable AI features for all users (Admin override).</p>
-                            </div>
-                            <Switch disabled />
-                        </div>
                         <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
                             <div className="space-y-0.5">
                                 <Label>Self Admin Mode</Label>

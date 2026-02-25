@@ -1,3 +1,4 @@
+
 # Pocket Shelf
 
 Pocket Shelf is a quiet, desktop-first reading room for the blogs and podcasts you actually care about.
@@ -11,7 +12,6 @@ In a world where social media is fragmenting, Pocket Shelf serves as your person
 ## Features
 
 - **Universal Subscriptions**: Add feeds by URL for articles, podcasts (with audio enclosures), and videos.
-
 - **Firebase User Accounts**: Secure sign-up and sign-in with Firebase Authentication. Your personalized feed list and bookmarks are securely stored and synced across devices.
 - **Personalized Feed Management**:
   - Add and remove feed subscriptions.
@@ -32,7 +32,6 @@ In a world where social media is fragmenting, Pocket Shelf serves as your person
 - **UI Components**: [ShadCN UI](https://ui.shadcn.com/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
 - **Backend & Database**: [Firebase](https://firebase.google.com/) (Authentication & Firestore)
-- **Generative AI**: [Genkit](https://firebase.google.com/docs/genkit) (for future AI-powered features)
 - **Icons**: [Lucide React](https://lucide.dev/)
 
 ## Getting Started
