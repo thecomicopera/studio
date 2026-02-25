@@ -52,16 +52,60 @@ const defaultTheme = {
     },
 };
 
-const lightTheme: Theme = {
-    name: 'light',
-    label: 'Light',
-    light: defaultTheme.light,
-    dark: defaultTheme.light,
-};
-
 export const themes: Theme[] = [
     defaultTheme,
-    lightTheme,
+    {
+        name: 'light',
+        label: 'Light',
+        light: defaultTheme.light,
+        dark: defaultTheme.light,
+    },
+    {
+        name: 'future-forest',
+        label: 'Future Forest',
+        light: {
+            background: '216 54% 98%',
+            foreground: '220 15% 15%',
+            card: '215 29% 95%',
+            'card-foreground': '220 15% 15%',
+            popover: '215 29% 95%',
+            'popover-foreground': '220 15% 15%',
+            primary: '247 26% 35%',
+            'primary-foreground': '247 100% 95%',
+            secondary: '175 41% 45%',
+            'secondary-foreground': '220 15% 15%',
+            muted: '215 20% 90%',
+            'muted-foreground': '220 15% 40%',
+            accent: '44 78% 60%',
+            'accent-foreground': '44 100% 10%',
+            destructive: '0 84% 60%',
+            'destructive-foreground': '0 0% 98%',
+            border: '215 20% 88%',
+            input: '215 20% 92%',
+            ring: '247 26% 45%',
+        },
+        dark: {
+            background: '216 54% 3%', // #05070B
+            foreground: '210 40% 90%',
+            card: '215 29% 8%', // #0E1219
+            'card-foreground': '210 40% 98%',
+            popover: '220 25% 11%', // #151924
+            'popover-foreground': '210 40% 98%',
+            primary: '247 26% 21%', // #2A2742 - Ink Violet
+            'primary-foreground': '247 40% 90%',
+            secondary: '175 41% 52%', // #55B5AE - Muted Teal
+            'secondary-foreground': '175 100% 5%',
+            muted: '215 20% 15%',
+            'muted-foreground': '210 20% 60%',
+            accent: '44 78% 74%', // #F0D68A - Buttery Gold
+            'accent-foreground': '44 100% 10%',
+            destructive: '0 62.8% 30.6%',
+            'destructive-foreground': '0 0% 98%',
+            border: '215 20% 12%',
+            input: '215 20% 10%',
+            ring: '44 78% 80%',
+        }
+    },
     {
         name: 'ocean',
         label: 'Ocean',

@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -33,6 +32,7 @@ body {
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
+    --radius: 0.75rem;
   }
 
   .dark {
@@ -55,11 +55,6 @@ body {
     --border: 220 15% 22%;
     --input: 220 15% 18%;
     --ring: 35 100% 70%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
   }
 }
 
@@ -71,33 +66,42 @@ body {
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-  
-  /* Specific enhancements for the Vintage Book theme */
-  html.vintage-book {
-    /* Subtle parchment paper texture for the background */
-    background-image:
-      linear-gradient(90deg, hsla(40, 25%, 85%, 0.4) 1px, transparent 1px),
-      linear-gradient(0deg, hsla(40, 25%, 85%, 0.4) 1px, transparent 1px);
-    background-size: 30px 30px;
-    background-color: hsl(var(--background));
+    line-height: 1.6;
   }
 }
 
-@layer components {
-   /* Make cards look more like pages with a stronger border */
-  .vintage-book .card {
-    border: 1px solid hsl(35 20% 75%);
-    box-shadow: 1px 1px 3px hsla(30, 40%, 20%, 0.05);
-  }
+/* Future Forest Specific Styling */
+.future-forest {
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "URW Palladio L", P052, Palatino, "Book Antiqua", Georgia, serif;
+}
 
-  /* Emphasize the burgundy primary color on primary buttons with an inset shadow */
-  .vintage-book .bg-primary {
-     box-shadow: inset 0 -2px 2px hsla(0, 0%, 0%, 0.1);
-  }
-  
-  /* Make sidebar and header borders match the theme */
-  .vintage-book aside, .vintage-book header {
-    border-color: hsl(30 20% 80%);
-  }
+.future-forest h1, 
+.future-forest h2, 
+.future-forest h3, 
+.future-forest .font-headline {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+.future-forest .card, 
+.future-forest .bg-card {
+  @apply shadow-2xl transition-shadow duration-500;
+  box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+}
+
+.future-forest .text-accent {
+  color: hsl(var(--accent) / 0.8);
+}
+
+.future-forest .badge {
+  @apply rounded-full px-3;
+}
+
+/* Vintage Book theme enhancements */
+html.vintage-book {
+  background-image:
+    linear-gradient(90deg, hsla(40, 25%, 85%, 0.4) 1px, transparent 1px),
+    linear-gradient(0deg, hsla(40, 25%, 85%, 0.4) 1px, transparent 1px);
+  background-size: 30px 30px;
+  background-color: hsl(var(--background));
 }

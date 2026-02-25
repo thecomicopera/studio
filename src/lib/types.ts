@@ -1,4 +1,3 @@
-
 export interface Feed {
   url: string;
   name?: string; // User-defined name
