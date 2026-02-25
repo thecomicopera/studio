@@ -1,9 +1,8 @@
-
 'use client';
 
 /**
  * @fileOverview Barrel file for Firebase functionality.
- * Exports the initialization logic, providers, and hooks for app-wide use.
+ * Standardized for clean exports and consistent client-side usage.
  */
 
 export { initializeFirebase, type FirebaseServices } from './init';
@@ -17,6 +16,9 @@ export {
   useUser,
   type FirebaseContextState
 } from './provider';
+
+export { FirebaseClientProvider } from './client-provider';
+
 export * from './firestore/use-collection';
 export * from './firestore/use-doc';
 export * from './non-blocking-updates';

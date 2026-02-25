@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -15,6 +14,11 @@ import { useAudioPlayer } from '@/context/audio-player-context';
 import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 
+/**
+ * The root page of the Pocket Shelf application.
+ * Manages high-level navigation and displays either the landing page
+ * or the authenticated shelf experience.
+ */
 export default function Home() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
@@ -40,7 +44,7 @@ export default function Home() {
   ]);
 
   const handleSelect = (url: string | null, category: string | null = null) => {
-    if (url !== 'bookmarks' && url !== null && window.innerWidth <= 768) {
+    if (url !== 'bookmarks' && url !== 'queue' && url !== 'highlights' && url !== null && typeof window !== 'undefined' && window.innerWidth <= 768) {
        router.push('/');
     }
     

@@ -5,7 +5,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the ReadingRoom application.",
+      "description": "Represents a user of the Pocket Shelf application.",
       "properties": {
         "id": {
           "type": "string",
@@ -22,7 +22,7 @@
         },
         "isPremium": {
           "type": "boolean",
-          "description": "Indicates if the user has premium access to AI features."
+          "description": "Indicates if the user has premium access to early features."
         },
         "isAdmin": {
           "type": "boolean",
@@ -118,37 +118,6 @@
         "publicationDate",
         "description",
         "isPodcast"
-      ]
-    },
-    "Summary": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Summary",
-      "type": "object",
-      "description": "Represents a AI-generated summary of an article or podcast.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Summary entity."
-        },
-        "articleId": {
-          "type": "string",
-          "description": "Reference to Article. (Relationship: Article 1:1 Summary)"
-        },
-        "content": {
-          "type": "string",
-          "description": "The AI-generated summary text."
-        },
-        "generationDate": {
-          "type": "string",
-          "description": "Date and time the summary was generated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "articleId",
-        "content",
-        "generationDate"
       ]
     }
   },

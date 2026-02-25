@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -65,13 +66,13 @@ export default function LandingPage() {
               />
               <FeatureCard 
                 icon={<Zap className="h-8 w-8 text-primary" />}
-                title="AI Powered Insights"
-                description="Generate instant summaries for long articles to decide if they deserve your time."
+                title="Intentional Curation"
+                description="No algorithms, no infinite scrolls. Just the content you chose, presented beautifully and simply."
               />
               <FeatureCard 
                 icon={<Smartphone className="h-8 w-8 text-primary" />}
                 title="Desktop-First, Quiet Design"
-                description="Designed for focus. Scan 'spines' like a library and dive deep when you're ready."
+                description="Designed for focus. Scan 'spines' like a library and dive deep when you're ready to engage."
               />
             </div>
           </div>
