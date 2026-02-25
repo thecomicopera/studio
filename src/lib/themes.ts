@@ -1,4 +1,3 @@
-
 export type Theme = {
     name: string;
     label: string;
@@ -57,9 +56,8 @@ const lightTheme: Theme = {
     name: 'light',
     label: 'Light',
     light: defaultTheme.light,
-    dark: defaultTheme.light, // Forcing light mode even if system is dark
+    dark: defaultTheme.light,
 };
-
 
 export const themes: Theme[] = [
     defaultTheme,
@@ -120,25 +118,6 @@ export const themes: Theme[] = [
         },
     },
     {
-        name: 'matrix',
-        label: 'Matrix',
-        light: {
-            ...defaultTheme.light,
-            background: '140 100% 95%',
-            foreground: '140 100% 10%',
-            primary: '130 100% 40%',
-        },
-        dark: {
-            ...defaultTheme.dark,
-            background: '150 100% 2%',
-            foreground: '140 100% 70%',
-            card: '150 80% 5%',
-            primary: '130 100% 50%',
-            secondary: '150 70% 10%',
-            border: '150 100% 15%',
-        },
-    },
-    {
         name: 'cyber',
         label: 'Cyber',
         light: {
@@ -180,19 +159,19 @@ export const themes: Theme[] = [
         name: 'vintage-book',
         label: 'Vintage Book',
         light: {
-            background: '45 30% 92%', /* Aged paper */
-            foreground: '30 40% 20%', /* Dark sepia text */
-            card: '45 30% 95%', /* Lighter paper for cards */
+            background: '45 30% 92%',
+            foreground: '30 40% 20%',
+            card: '45 30% 95%',
             'card-foreground': '30 40% 20%',
             popover: '45 30% 90%',
             'popover-foreground': '30 40% 20%',
-            primary: '10 60% 40%', /* Burgundy / leather */
+            primary: '10 60% 40%',
             'primary-foreground': '45 30% 95%',
-            secondary: '40 25% 85%', /* Lighter sepia */
+            secondary: '40 25% 85%',
             'secondary-foreground': '30 40% 20%',
             muted: '40 25% 85%',
             'muted-foreground': '30 40% 35%',
-            accent: '40 60% 55%', /* Muted gold */
+            accent: '40 60% 55%',
             'accent-foreground': '40 100% 10%',
             destructive: '0 70% 50%',
             'destructive-foreground': '0 0% 98%',

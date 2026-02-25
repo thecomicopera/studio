@@ -2,9 +2,11 @@
 
 /**
  * @fileOverview Inert stub for the article summarization flow.
- * All external AI dependencies have been removed.
+ * All external AI dependencies have been removed to resolve build errors.
  */
 
 export async function summarizeArticle() {
-  throw new Error('AI summarization is currently disabled.');
+  return {
+    summary: "Summarization is currently disabled.",
+  };
 }
