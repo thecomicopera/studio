@@ -1,4 +1,3 @@
-
 'use client';
 
 /**
@@ -18,11 +17,8 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
   // Initialize Firebase once on the client.
   const services = useMemo(() => initializeFirebase(), []);
 
-  // If initialization failed (e.g., SSR), we still render children 
-  if (!services.firebaseApp) {
-    return <>{children}</>;
-  }
-
+  // Always wrap children in FirebaseProvider, even during SSR/Prerendering,
+  // to avoid build errors. The provider handles null services gracefully.
   return (
     <FirebaseProvider
       firebaseApp={services.firebaseApp}
