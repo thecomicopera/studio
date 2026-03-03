@@ -19,7 +19,7 @@ interface ThemeProviderState {
 }
 
 const initialState: ThemeProviderState = {
-  theme: 'dark',
+  theme: 'future-forest',
   setTheme: () => null,
 };
 
@@ -27,7 +27,7 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 export function ThemeProvider({
   children,
-  defaultTheme = 'dark',
+  defaultTheme = 'future-forest',
   storageKey = 'vite-ui-theme',
   ...props
 }: ThemeProviderProps) {
