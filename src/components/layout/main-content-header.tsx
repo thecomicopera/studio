@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Feed, ViewMode } from '@/lib/types';
@@ -59,7 +58,7 @@ export function MainContentHeader({
 
   const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue';
   const isEditableFeed = currentFeed && !isSpecialView && selectedFeedUrl !== 'highlights';
-
+  const showHideRead = selectedFeedUrl === 'highlights' || !selectedFeedUrl;
 
   return (
     <div className="space-y-4">
@@ -93,7 +92,7 @@ export function MainContentHeader({
         </div>
         <div className="flex items-center gap-2">
             <TooltipProvider>
-            {selectedFeedUrl === 'highlights' && (
+            {showHideRead && (
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button 
