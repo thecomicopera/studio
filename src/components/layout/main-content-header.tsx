@@ -1,8 +1,9 @@
+
 'use client';
 
 import type { Feed, ViewMode } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star, EyeOff, Eye } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Tooltip,
@@ -28,6 +29,8 @@ interface MainContentHeaderProps {
   showCollapseAll?: boolean;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  hideRead: boolean;
+  onHideReadToggle: () => void;
 }
 
 export function MainContentHeader({
@@ -44,6 +47,8 @@ export function MainContentHeader({
   showCollapseAll,
   searchQuery,
   onSearchChange,
+  hideRead,
+  onHideReadToggle,
 }: MainContentHeaderProps) {
   const handleViewModeChange = (mode: ViewMode | null) => {
     if (mode) {
@@ -88,6 +93,24 @@ export function MainContentHeader({
         </div>
         <div className="flex items-center gap-2">
             <TooltipProvider>
+            {selectedFeedUrl === 'highlights' && (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button 
+                            onClick={onHideReadToggle} 
+                            variant={hideRead ? "default" : "outline"} 
+                            size="sm"
+                            className={cn(hideRead && "bg-primary/20 text-primary hover:bg-primary/30 border-primary/20")}
+                        >
+                            {hideRead ? <Eye className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+                            {hideRead ? 'Show Read' : 'Hide Read'}
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>{hideRead ? 'Show articles you have already read' : 'Hide articles you have already read'}</p>
+                    </TooltipContent>
+                </Tooltip>
+            )}
             {showCollapseAll && onCollapseAll && (
                 <Tooltip>
                     <TooltipTrigger asChild>

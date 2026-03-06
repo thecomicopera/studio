@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -10,7 +11,7 @@ import PullToRefresh from '../ui/pull-to-refresh';
 import { MainContentHeader } from './main-content-header';
 import { useFeedDisplay } from '@/hooks/use-feed-display';
 import { FeedContent } from './feed-content';
-import { getLocalStorageItem } from '@/lib/safe-local-storage';
+import { getLocalStorageItem, setLocalStorageItem } from '@/lib/safe-local-storage';
 
 interface MainContentProps {
   selectedFeedUrl: string | null;
@@ -27,13 +28,25 @@ export default function MainContent({
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [readerItemGuid, setReaderItemGuid] = useState<string | null>(null);
+  const [hideRead, setHideRead] = useState(false);
 
   useEffect(() => {
     const savedViewMode = getLocalStorageItem('userViewMode');
     if (savedViewMode) {
       setViewMode(savedViewMode as ViewMode);
     }
+    
+    const savedHideRead = getLocalStorageItem('hideReadPreference');
+    if (savedHideRead) {
+      setHideRead(JSON.parse(savedHideRead));
+    }
   }, []);
+
+  const handleHideReadToggle = () => {
+    const newValue = !hideRead;
+    setHideRead(newValue);
+    setLocalStorageItem('hideReadPreference', JSON.stringify(newValue));
+  };
 
   const {
     currentFeed,
@@ -53,6 +66,7 @@ export default function MainContent({
     selectedCategory,
     viewMode,
     searchQuery,
+    hideRead,
   });
 
   const articlesWithContent = useMemo(() => {
@@ -145,6 +159,8 @@ export default function MainContent({
             showCollapseAll={showCollapseAll}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
+            hideRead={hideRead}
+            onHideReadToggle={handleHideReadToggle}
           />
           <FeedContent
             error={error}

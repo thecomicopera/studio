@@ -18,6 +18,7 @@ interface UseFeedDisplayProps {
   selectedCategory: string | null;
   viewMode: ViewMode;
   searchQuery: string;
+  hideRead?: boolean;
 }
 
 const HIGHLIGHTS_ITEM_LIMIT = 5;
@@ -29,6 +30,7 @@ export function useFeedDisplay({
   selectedCategory,
   viewMode,
   searchQuery,
+  hideRead = false,
 }: UseFeedDisplayProps) {
   const { queue } = useQueue();
   const [sortOption, setSortOption] = useState<SortOption>('newest');
@@ -53,24 +55,27 @@ export function useFeedDisplay({
   }, [items, selectedFeedUrl, selectedCategory]);
 
   const filteredItems = useMemo(() => {
+    let baseItems = items;
+    
     if (selectedFeedUrl === 'bookmarks') {
-      return items.filter((item) => item.isBookmarked);
-    }
-    if (selectedFeedUrl === 'highlights') {
+      baseItems = items.filter((item) => item.isBookmarked);
+    } else if (selectedFeedUrl === 'highlights') {
       const highlightedFeeds = feeds.filter(f => f.isHighlighted).map(f => f.url);
-      return items.filter((item) => highlightedFeeds.includes(item.feedUrl));
+      baseItems = items.filter((item) => highlightedFeeds.includes(item.feedUrl));
+    } else if (selectedFeedUrl === 'queue') {
+      baseItems = queue;
+    } else if (selectedFeedUrl) {
+      baseItems = items.filter((item) => item.feedUrl === selectedFeedUrl);
+    } else if (selectedCategory) {
+      baseItems = items.filter((item) => item.feedCategory === selectedCategory);
     }
-    if (selectedFeedUrl === 'queue') {
-      return queue;
+
+    if (hideRead && (selectedFeedUrl === 'highlights' || !selectedFeedUrl)) {
+      return baseItems.filter(item => !item.isSeen);
     }
-    if (selectedFeedUrl) {
-      return items.filter((item) => item.feedUrl === selectedFeedUrl);
-    }
-    if (selectedCategory) {
-      return items.filter((item) => item.feedCategory === selectedCategory);
-    }
-    return items;
-  }, [items, feeds, selectedFeedUrl, selectedCategory, queue]);
+    
+    return baseItems;
+  }, [items, feeds, selectedFeedUrl, selectedCategory, queue, hideRead]);
 
   const searchedItems = useMemo(() => {
     if (!searchQuery) {
