@@ -2,7 +2,7 @@
 
 import type { Feed, ViewMode } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Tooltip,
@@ -12,12 +12,14 @@ import {
 } from '@/components/ui/tooltip';
 import { setLocalStorageItem } from '@/lib/safe-local-storage';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface MainContentHeaderProps {
   currentFeedTitle: string;
   currentFeed: Feed | null;
   selectedFeedUrl: string | null;
   onEdit: () => void;
+  onToggleHighlight?: () => void;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
   onRefresh: () => void;
@@ -33,6 +35,7 @@ export function MainContentHeader({
   currentFeed,
   selectedFeedUrl,
   onEdit,
+  onToggleHighlight,
   viewMode,
   onViewModeChange,
   onRefresh,
@@ -59,9 +62,28 @@ export function MainContentHeader({
         <div className="flex-1 flex items-center gap-2">
             <h2 className="text-2xl font-semibold tracking-tight font-headline">{currentFeedTitle}</h2>
             {isEditableFeed && (
-            <Button variant="ghost" size="icon-sm" onClick={onEdit}>
-                <Pencil className="h-4 w-4" />
-            </Button>
+              <div className="flex items-center gap-1">
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        size="icon-sm" 
+                        onClick={onToggleHighlight}
+                        className={cn(currentFeed?.isHighlighted && "text-accent hover:text-accent/80")}
+                      >
+                        <Star className={cn("h-4 w-4", currentFeed?.isHighlighted && "fill-current")} />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{currentFeed?.isHighlighted ? 'Remove from Highlights' : 'Add to Highlights'}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                <Button variant="ghost" size="icon-sm" onClick={onEdit}>
+                    <Pencil className="h-4 w-4" />
+                </Button>
+              </div>
             )}
         </div>
         <div className="flex items-center gap-2">

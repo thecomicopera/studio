@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -22,7 +21,7 @@ export default function MainContent({
   selectedFeedUrl,
   selectedCategory,
 }: MainContentProps) {
-  const { items, isLoading, error, refreshFeeds, feeds, toggleBookmark, markItemAsSeen } = useFeeds();
+  const { items, isLoading, error, refreshFeeds, feeds, toggleBookmark, markItemAsSeen, updateFeed } = useFeeds();
   const [feedToEdit, setFeedToEdit] = useState<Feed | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
@@ -104,6 +103,21 @@ export default function MainContent({
     }
   };
 
+  const handleToggleHighlight = async () => {
+    if (!currentFeed) return;
+    try {
+      await updateFeed(
+        currentFeed.url,
+        currentFeed.name || '',
+        currentFeed.url,
+        currentFeed.category,
+        !currentFeed.isHighlighted
+      );
+    } catch (e: any) {
+      // Error handling is managed by the context/toast
+    }
+  };
+
   const handleDialogChange = (isOpen: boolean) => {
     setIsEditDialogOpen(isOpen);
     if (!isOpen) {
@@ -122,6 +136,7 @@ export default function MainContent({
             currentFeed={currentFeed}
             selectedFeedUrl={selectedFeedUrl}
             onEdit={() => currentFeed && handleRequestEdit(currentFeed.url)}
+            onToggleHighlight={handleToggleHighlight}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
             onRefresh={refreshFeeds}
