@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -69,7 +70,7 @@ export default function Header({
                 className="w-[300px] sm:w-[350px] p-0 flex flex-col"
               >
                 <SheetHeader className="p-4 border-b">
-                  <SheetTitle>Pocket Shelf</SheetTitle>
+                  <SheetTitle>PocketFeed</SheetTitle>
                 </SheetHeader>
                 <FeedList
                   selectedFeedUrl={selectedFeedUrl}
@@ -87,7 +88,7 @@ export default function Header({
                 <Rss className="w-5 h-5 text-primary-foreground" />
               </div>
               <h1 className="text-2xl font-bold text-foreground tracking-tight font-headline">
-                Pocket Shelf
+                PocketFeed
               </h1>
             </Link>
           </div>

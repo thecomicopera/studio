@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import { Inter, Crimson_Pro } from 'next/font/google';
 import './globals.css';
@@ -8,7 +9,7 @@ const bodyFont = Inter({ subsets: ['latin'], variable: '--font-body' });
 const headlineFont = Crimson_Pro({ subsets: ['latin'], variable: '--font-headline' });
 
 export const metadata: Metadata = {
-  title: 'Pocket Shelf',
+  title: 'PocketFeed',
   description: 'A calm, intentional space for your digital reading.',
 };
 

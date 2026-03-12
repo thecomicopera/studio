@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -193,11 +194,11 @@ function SettingsContent() {
             <Card>
                 <CardHeader>
                     <CardTitle>Support Development</CardTitle>
-                    <CardDescription>If you enjoy using Still Spine, consider showing your support!</CardDescription>
+                    <CardDescription>If you enjoy using PocketFeed, consider showing your support!</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Button asChild>
-                        <a href="https://www.buymeacoffee.com/stillspine" target="_blank" rel="noopener noreferrer">
+                        <a href="https://www.buymeacoffee.com/pocketfeed" target="_blank" rel="noopener noreferrer">
                             <Coffee className="mr-2 h-4 w-4" /> Buy Me a Coffee
                         </a>
                     </Button>
