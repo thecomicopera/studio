@@ -1,12 +1,12 @@
-# Still Spine
+# AeroReader
 
-Still Spine is a quiet, desktop-first reading room for the blogs and podcasts you actually care about.
+AeroReader is a calm, airy, desktop-first reading glade for the blogs and podcasts you actually care about.
 
-Instead of an infinite feed, Still Spine gives you a small, intentional **shelf** of sources. You scan posts like book spines, dip into what looks interesting, and keep track of what you’re in the middle of — all without turning your attention into confetti.
+Instead of an infinite feed, AeroReader gives you an intentional space to scan content, dive deep into what interests you, and keep track of your progress—all without the noise of typical social aggregators.
 
-## The Vision: Your Quiet Shelf
+## The Vision: Your Digital Glade
 
-In a world where social media is fragmenting, Still Spine serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a desktop-first reading experience where you can scan many "spines" at once.
+In a world of high-friction attention-grabbing, AeroReader serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a clean, "Frutiger Aero" aesthetic.
 
 ## Features
 
@@ -14,15 +14,15 @@ In a world where social media is fragmenting, Still Spine serves as your persona
 - **Firebase User Accounts**: Secure sign-up and sign-in with Firebase Authentication. Your personalized feed list and bookmarks are securely stored and synced across devices.
 - **Personalized Feed Management**:
   - Add and remove feed subscriptions.
-  - Reorder your feed list to create a layout that's perfect for you.
+  - Highlight specific feeds for quick access on your dashboard.
 - **Integrated Media Players**:
   - **Audio Player**: An embedded player for podcast episodes.
   - **Video Player**: An embedded player for video feed items.
 - **Global Audio Queue**: Add podcast episodes to a persistent playback queue. A global player allows you to control playback while browsing.
 - **Bookmarking**: Save your favorite articles and episodes to a dedicated "Bookmarked" section.
 - **Reading Time Estimates**: See automatically calculated reading times for articles.
-- **Customizable Layout**: Switch between a spacious **Grid View** and a compact **List View**.
-- **Customizable Themes**: Choose from a variety of color schemes, including light and dark modes, to personalize your reading environment.
+- **Customizable Themes**: Choose from a variety of color schemes, including our flagship "Future Forest" theme.
+- **Icons**: Glossy, glassy icons befitting the Aero aesthetic.
 
 ## Tech Stack
 
@@ -35,13 +35,10 @@ In a world where social media is fragmenting, Still Spine serves as your persona
 
 ## Getting Started
 
-This project is set up to run within Firebase Studio.
-
-1.  **Firebase Configuration**: The application is pre-configured to connect to a Firebase project. User authentication and Firestore are used out-of-the-box.
-2.  **Run the Development Server**:
+1.  **Run the Development Server**:
     ```bash
     npm run dev
     ```
-3.  **Open the App**: Open your browser to the local development URL provided.
+2.  **Open the App**: Open your browser to the local development URL provided.
 
-You can start by adding a new feed URL using the "Add Feed" button. To see user-specific features like saving feeds and bookmarks, create an account or sign in.
+Build your glade today.

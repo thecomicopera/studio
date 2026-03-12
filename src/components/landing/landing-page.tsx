@@ -14,7 +14,7 @@ export default function LandingPage() {
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
             <Rss className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="font-headline font-bold text-xl tracking-tight">Still Spine</span>
+          <span className="font-headline font-bold text-xl tracking-tight">AeroReader</span>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6 items-center">
           <Link className="text-sm font-medium hover:underline underline-offset-4" href="#features">
@@ -36,15 +36,15 @@ export default function LandingPage() {
             <div className="flex flex-col items-center space-y-4 text-center">
               <div className="space-y-2">
                 <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl font-headline">
-                  Your Digital Reading Room.
+                  Your Digital Glade.
                 </h1>
                 <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed lg:text-2xl/relaxed">
-                  Still Spine is a quiet, intentional space for the blogs and podcasts you actually care about. No algorithms, no confetti, just your shelf.
+                  AeroReader is a calm, intentional space for the blogs and podcasts you actually care about. Optimized for clarity, built for you.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Button asChild size="lg" className="h-12 px-8 text-lg">
-                  <Link href="/auth?tab=signup">Start Your Shelf — It's Free</Link>
+                  <Link href="/auth?tab=signup">Build Your Glade — It's Free</Link>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="h-12 px-8 text-lg">
                   <Link href="#features">Learn More</Link>
@@ -61,17 +61,17 @@ export default function LandingPage() {
               <FeatureCard 
                 icon={<BookOpen className="h-8 w-8 text-primary" />}
                 title="Universal Subscriptions"
-                description="Follow articles, podcasts, and videos from any RSS feed. The open web, unified on one shelf."
+                description="Follow articles, podcasts, and videos from any RSS feed. The open web, unified on your terms."
               />
               <FeatureCard 
                 icon={<Zap className="h-8 w-8 text-primary" />}
-                title="Intentional Curation"
-                description="No algorithms, no infinite scrolls. Just the content you chose, presented beautifully and simply."
+                title="Aero Aesthetic"
+                description="A glassy, optimistic interface inspired by the best of modern design. Quiet, airy, and focused."
               />
               <FeatureCard 
                 icon={<Smartphone className="h-8 w-8 text-primary" />}
-                title="Desktop-First, Quiet Design"
-                description="Designed for focus. Scan 'spines' like a library and dive deep when you're ready to engage."
+                title="Desktop-First Design"
+                description="Designed for focus. Scan content like a library and dive deep when you're ready to engage."
               />
             </div>
           </div>
@@ -84,7 +84,7 @@ export default function LandingPage() {
               <div className="space-y-2">
                 <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl font-headline">Intentional over Infinite.</h2>
                 <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed">
-                  Social feeds are designed to keep you scrolling. Still Spine is designed to help you finish what you started.
+                  Social feeds are designed to keep you scrolling. AeroReader is designed to help you finish what you started.
                 </p>
               </div>
             </div>
@@ -92,7 +92,7 @@ export default function LandingPage() {
               <img
                 alt="Product Screenshot"
                 className="mx-auto aspect-video overflow-hidden rounded-xl object-cover object-center sm:w-full shadow-2xl"
-                src="https://picsum.photos/seed/stillspine/1200/800"
+                src="https://picsum.photos/seed/aeroreader/1200/800"
                 data-ai-hint="dashboard preview"
               />
               <div className="flex flex-col justify-center space-y-4">
@@ -128,7 +128,7 @@ export default function LandingPage() {
               <div className="space-y-2">
                 <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Ready to reclaim your focus?</h2>
                 <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl">
-                  Build your shelf today. No credit card required.
+                  Build your glade today. No credit card required.
                 </p>
               </div>
               <Button asChild size="lg" className="h-14 px-12 text-xl">
@@ -142,7 +142,7 @@ export default function LandingPage() {
       <footer className="w-full py-6 bg-background border-t">
         <div className="container px-4 md:px-6 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} Still Spine. Built for the open web.
+            &copy; {new Date().getFullYear()} AeroReader. Built for the open web.
           </p>
           <nav className="flex gap-4 sm:gap-6">
             <Link className="text-xs hover:underline underline-offset-4" href="#">Terms of Service</Link>

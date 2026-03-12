@@ -8,8 +8,8 @@ const bodyFont = Inter({ subsets: ['latin'], variable: '--font-body' });
 const headlineFont = Crimson_Pro({ subsets: ['latin'], variable: '--font-headline' });
 
 export const metadata: Metadata = {
-  title: 'Still Spine',
-  description: 'Browse your feeds like book spines in a quiet forest.',
+  title: 'AeroReader',
+  description: 'A calm, intentional space for your digital reading.',
 };
 
 export default function RootLayout({

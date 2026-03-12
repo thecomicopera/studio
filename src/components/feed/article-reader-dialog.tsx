@@ -68,7 +68,7 @@ export default function ArticleReaderDialog({
             <div className="flex-1">
               <DialogTitle className="pr-12 text-2xl font-headline font-bold leading-tight">{title}</DialogTitle>
               <DialogDescription className="mt-1">
-                Use arrow keys to navigate your shelf.
+                Navigate your reading glade.
               </DialogDescription>
             </div>
           </div>
@@ -111,7 +111,7 @@ export default function ArticleReaderDialog({
                     </a>
                 </Button>
                 <div className="text-xs text-muted-foreground font-headline">
-                    Still Spine &middot; Built for the open web.
+                    AeroReader &middot; Built for the open web.
                 </div>
             </div>
         </DialogFooter>

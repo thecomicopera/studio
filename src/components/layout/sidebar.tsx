@@ -23,7 +23,7 @@ export default function Sidebar({
                 <Rss className="w-5 h-5 text-primary-foreground" />
               </div>
               <h1 className="text-2xl font-bold text-foreground tracking-tight font-headline">
-                Still Spine
+                AeroReader
               </h1>
             </Link>
         </div>
