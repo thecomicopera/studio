@@ -53,13 +53,6 @@ const defaultTheme = {
 };
 
 export const themes: Theme[] = [
-    defaultTheme,
-    {
-        name: 'light',
-        label: 'Light',
-        light: defaultTheme.light,
-        dark: defaultTheme.light,
-    },
     {
         name: 'future-forest',
         label: 'Future Forest',
@@ -106,6 +99,13 @@ export const themes: Theme[] = [
             ring: '44 78% 80%',
         }
     },
+    defaultTheme,
+    {
+        name: 'light',
+        label: 'Light',
+        light: defaultTheme.light,
+        dark: defaultTheme.light,
+    },
     {
         name: 'ocean',
         label: 'Ocean',
@@ -141,62 +141,6 @@ export const themes: Theme[] = [
             primary: '90 75% 60%',
             secondary: '110 50% 20%',
             accent: '40 80% 60%',
-        },
-    },
-    {
-        name: 'sunset',
-        label: 'Sunset',
-        light: {
-            ...defaultTheme.light,
-            background: '30 100% 92%',
-            primary: '35 100% 60%',
-            accent: '50 100% 70%',
-        },
-        dark: {
-            ...defaultTheme.dark,
-            background: '25 100% 15%',
-            card: '25 95% 18%',
-            primary: '35 100% 70%',
-            secondary: '15 80% 30%',
-            accent: '50 100% 75%',
-        },
-    },
-    {
-        name: 'cyber',
-        label: 'Cyber',
-        light: {
-            ...defaultTheme.light,
-            background: '260 50% 95%',
-            primary: '320 100% 60%',
-            secondary: '180 90% 80%',
-        },
-        dark: {
-            ...defaultTheme.dark,
-            background: '260 50% 10%',
-            card: '260 50% 14%',
-            primary: '320 100% 70%',
-            secondary: '180 90% 40%',
-            'secondary-foreground': '180 100% 95%',
-            accent: '50 100% 60%',
-        },
-    },
-    {
-        name: 'hot-lava',
-        label: 'Hot Lava',
-        light: {
-            ...defaultTheme.light,
-            background: '20 20% 95%',
-            primary: '15 100% 55%',
-            accent: '40 100% 55%',
-        },
-        dark: {
-            ...defaultTheme.dark,
-            background: '20 20% 5%',
-            foreground: '30 100% 85%',
-            card: '20 20% 8%',
-            primary: '15 100% 60%',
-            secondary: '10 90% 30%',
-            accent: '40 100% 60%',
         },
     },
     {

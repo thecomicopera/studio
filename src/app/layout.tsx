@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Crimson_Pro } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import Providers from '@/components/providers';
 
 const bodyFont = Inter({ subsets: ['latin'], variable: '--font-body' });
+const headlineFont = Crimson_Pro({ subsets: ['latin'], variable: '--font-headline' });
 
 export const metadata: Metadata = {
   title: 'Pocket Shelf',
@@ -19,7 +20,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${bodyFont.variable} font-body antialiased`}
+        className={`${bodyFont.variable} ${headlineFont.variable} font-body antialiased`}
       >
         <Providers>
           {children}

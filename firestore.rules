@@ -1,125 +1,29 @@
-
 /**
- * This ruleset enforces a strict user-ownership model for an RSS reader application.
- *
- * Core Philosophy:
- * The security model ensures that all user-generated content (feeds, articles, summaries)
- * is private and can only be accessed by the user who created it. There is no
- * public or shared data. All authorization decisions are based on the authenticated
- * user's UID.
- *
- * Data Structure:
- * All user-specific data is hierarchically nested under the `/users/{userId}` path.
- * This structure creates a secure data silo for each user, simplifying the rules
- * required to protect their data. The structure is:
- * /users/{userId} (User profile)
- *   -> /feeds/{feedId} (User's subscribed feeds)
- *     -> /articles/{articleId} (Articles from a feed)
- *       -> /summary (A single summary document for an article)
- *
- * Key Security Decisions:
- * - Strict Ownership: A user can only read or write data within their own
- *   `/users/{userId}` path. Cross-user access is strictly forbidden.
- * - No Public Listing: Users cannot list the top-level `/users` collection to
- *   discover other users.
- * - Profile Deletion Disabled: To prevent accidental data loss, users are not
- *   permitted to delete their own root user document via the client.
- *
- * Denormalization for Authorization:
- * The rules leverage the path structure for authorization, avoiding costly `get()` calls.
- * For example, access to an article at `/users/USER_A/feeds/FEED_1/articles/ARTICLE_1`
- * is granted simply by checking if the authenticated user's UID is `USER_A`.
- * Furthermore, relational integrity fields (e.g., `userId` on a Feed document) are
- * validated on creation and made immutable on update to ensure consistency between
- * the document's data and its path.
- *
- * Structural Segregation:
- * All user data is segregated into a private `/users/{userId}` tree. This clean
- * separation ensures that queries and security rules are simple, efficient, and
- * secure by default, as all list operations are naturally scoped to a single user.
+ * Pocket Shelf Security Rules
+ * 
+ * Enforces strict user ownership of profile data, feeds, and bookmarks.
+ * All user data is stored directly within the /users/{userId} document.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions to improve readability and maintainability.
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Checks if the requesting user is the owner of the document based on the userId path parameter.
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Checks for ownership on existing documents, preventing modification of non-existent data.
-    // Critical for all update and delete operations.
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Controls access to a user's own profile document.
-     * @path /users/{userId}
-     * @allow (create) An authenticated user creating their own profile document with a matching ID. `auth.uid: "user_abc"`, `path: /users/user_abc`
-     * @deny (create) A user trying to create a profile for another user. `auth.uid: "user_abc"`, `path: /users/user_xyz`
-     * @principle Enforces self-creation and ownership of user identity documents.
-     */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false; // Disallow listing of users for privacy.
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && (
-        // This rule ensures that if the `id` field exists, it cannot be changed.
-        // It's written to not fail for older documents that may be missing the `id` field.
-        !('id' in resource.data) || request.resource.data.id == resource.data.id
+      allow list: if false; 
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) && (
+        !('id' in request.resource.data) || request.resource.data.id == userId
       );
-      allow delete: if false; // Prevent users from deleting their own account from the client.
-    }
-
-    /**
-     * @description Controls access to the feeds a user has subscribed to.
-     * @path /users/{userId}/feeds/{feedId}
-     * @allow (create) An authenticated user creating a feed in their own data tree. `auth.uid: "user_abc"`, `path: /users/user_abc/feeds/feed_1`
-     * @deny (get) A user trying to read another user's feeds. `auth.uid: "user_xyz"`, `path: /users/user_abc/feeds/feed_1`
-     * @principle Restricts access to a user's own data tree using path-based ownership.
-     */
-    match /users/{userId}/feeds/{feedId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Controls access to articles belonging to a user's subscribed feed.
-     * @path /users/{userId}/feeds/{feedId}/articles/{articleId}
-     * @allow (list) An authenticated user listing articles from one of their own feeds. `auth.uid: "user_abc"`, `path: /users/user_abc/feeds/feed_1/articles`
-     * @deny (update) A user trying to modify an article in another user's feed. `auth.uid: "user_xyz"`, `path: /users/user_abc/feeds/feed_1/articles/article_1`
-     * @principle Enforces hierarchical data ownership. Access is granted based on the top-level user ID.
-     */
-    match /users/{userId}/feeds/{feedId}/articles/{articleId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.feedId == feedId;
-      allow update: if isExistingOwner(userId) && request.resource.data.feedId == resource.data.feedId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Controls access to the AI-generated summary of a specific article. This is a singleton document.
-     * @path /users/{userId}/feeds/{feedId}/articles/{articleId}/summary
-     * @allow (get) The owner of the article reading its summary. `auth.uid: "user_abc"`, `path: /users/user_abc/feeds/feed_1/articles/article_1/summary`
-     * @deny (create) A user trying to create a summary for another user's article. `auth.uid: "user_xyz"`, `path: /users/user_abc/feeds/feed_1/articles/article_1/summary`
-     * @principle Secures a singleton document within a user's private data tree.
-     */
-    match /users/{userId}/feeds/{feedId}/articles/{articleId}/summary {
-      allow get: if isOwner(userId);
-      allow list: if false; // Not a collection, cannot be listed.
-      allow create: if isOwner(userId) && request.resource.data.articleId == articleId;
-      allow update: if isExistingOwner(userId) && request.resource.data.articleId == resource.data.articleId;
-      allow delete: if isExistingOwner(userId);
+      allow delete: if false; 
     }
   }
 }
