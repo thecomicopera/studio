@@ -1,13 +1,12 @@
+# Still Spine
 
-# Pocket Shelf
+Still Spine is a quiet, desktop-first reading room for the blogs and podcasts you actually care about.
 
-Pocket Shelf is a quiet, desktop-first reading room for the blogs and podcasts you actually care about.
-
-Instead of an infinite feed, Pocket Shelf gives you a small, intentional **shelf** of sources. You scan posts like book spines, dip into what looks interesting, and keep track of what you’re in the middle of — all without turning your attention into confetti.
+Instead of an infinite feed, Still Spine gives you a small, intentional **shelf** of sources. You scan posts like book spines, dip into what looks interesting, and keep track of what you’re in the middle of — all without turning your attention into confetti.
 
 ## The Vision: Your Quiet Shelf
 
-In a world where social media is fragmenting, Pocket Shelf serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a desktop-first reading experience where you can scan many "spines" at once.
+In a world where social media is fragmenting, Still Spine serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a desktop-first reading experience where you can scan many "spines" at once.
 
 ## Features
 

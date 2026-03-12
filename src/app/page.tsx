@@ -15,9 +15,7 @@ import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 
 /**
- * The root page of the Pocket Shelf application.
- * Manages high-level navigation and displays either the landing page
- * or the authenticated shelf experience.
+ * The root page of the Still Spine application.
  */
 export default function Home() {
   const router = useRouter();
@@ -56,7 +54,7 @@ export default function Home() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="mt-4 text-muted-foreground font-headline animate-pulse">Preparing your shelf...</p>
+        <p className="mt-4 text-muted-foreground font-headline animate-pulse">Entering the glade...</p>
       </div>
     );
   }
@@ -87,7 +85,7 @@ export default function Home() {
           </main>
           <footer className="py-8 border-t border-border/40">
             <p className="text-center text-xs text-muted-foreground">
-              Pocket Shelf &copy; {new Date().getFullYear()} &middot; A quiet place for your digital life.
+              Still Spine &copy; {new Date().getFullYear()} &middot; A quiet place for your digital life.
             </p>
           </footer>
         </div>

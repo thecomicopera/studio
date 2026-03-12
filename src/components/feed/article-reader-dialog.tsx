@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useEffect, useRef } from 'react';
@@ -112,7 +111,7 @@ export default function ArticleReaderDialog({
                     </a>
                 </Button>
                 <div className="text-xs text-muted-foreground font-headline">
-                    Pocket Shelf &middot; Built for the open web.
+                    Still Spine &middot; Built for the open web.
                 </div>
             </div>
         </DialogFooter>

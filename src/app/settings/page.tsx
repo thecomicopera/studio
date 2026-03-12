@@ -137,6 +137,9 @@ function SettingsContent() {
                                 <Label>Self Admin Mode</Label>
                                 <p className="text-xs text-muted-foreground">Keep this enabled to access administrative tools.</p>
                             </div>
+                            <span className="bg-background px-2 text-muted-foreground">
+                            Or continue with
+                            </span>
                             <Switch 
                                 checked={profile?.isAdmin} 
                                 onCheckedChange={(val) => !val && toggleAdminMode(false)}
@@ -190,11 +193,11 @@ function SettingsContent() {
             <Card>
                 <CardHeader>
                     <CardTitle>Support Development</CardTitle>
-                    <CardDescription>If you enjoy using Pocket Shelf, consider showing your support!</CardDescription>
+                    <CardDescription>If you enjoy using Still Spine, consider showing your support!</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Button asChild>
-                        <a href="https://www.buymeacoffee.com/pocketshelf" target="_blank" rel="noopener noreferrer">
+                        <a href="https://www.buymeacoffee.com/stillspine" target="_blank" rel="noopener noreferrer">
                             <Coffee className="mr-2 h-4 w-4" /> Buy Me a Coffee
                         </a>
                     </Button>
