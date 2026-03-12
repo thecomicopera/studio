@@ -1,12 +1,12 @@
-# AeroReader
+# Pocket Shelf
 
-AeroReader is a calm, airy, desktop-first reading glade for the blogs and podcasts you actually care about.
+Pocket Shelf is a calm, airy, desktop-first reading glade for the blogs and podcasts you actually care about.
 
-Instead of an infinite feed, AeroReader gives you an intentional space to scan content, dive deep into what interests you, and keep track of your progress—all without the noise of typical social aggregators.
+Instead of an infinite feed, Pocket Shelf gives you an intentional space to scan content, dive deep into what interests you, and keep track of your progress—all without the noise of typical social aggregators.
 
 ## The Vision: Your Digital Glade
 
-In a world of high-friction attention-grabbing, AeroReader serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a clean, "Frutiger Aero" aesthetic.
+In a world of high-friction attention-grabbing, Pocket Shelf serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a clean, optimistic aesthetic.
 
 ## Features
 
@@ -22,7 +22,7 @@ In a world of high-friction attention-grabbing, AeroReader serves as your person
 - **Bookmarking**: Save your favorite articles and episodes to a dedicated "Bookmarked" section.
 - **Reading Time Estimates**: See automatically calculated reading times for articles.
 - **Customizable Themes**: Choose from a variety of color schemes, including our flagship "Future Forest" theme.
-- **Icons**: Glossy, glassy icons befitting the Aero aesthetic.
+- **Icons**: Glossy, glassy icons befitting the aesthetic.
 
 ## Tech Stack
 

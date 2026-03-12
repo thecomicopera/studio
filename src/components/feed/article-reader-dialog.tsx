@@ -111,7 +111,7 @@ export default function ArticleReaderDialog({
                     </a>
                 </Button>
                 <div className="text-xs text-muted-foreground font-headline">
-                    AeroReader &middot; Built for the open web.
+                    Pocket Shelf &middot; Built for the open web.
                 </div>
             </div>
         </DialogFooter>

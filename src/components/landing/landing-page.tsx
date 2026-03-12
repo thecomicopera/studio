@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Rss, BookOpen, Podcast, Video, Zap, Shield, MousePointer2, Smartphone } from 'lucide-react';
+import { Rss, BookOpen, Smartphone, Shield, MousePointer2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -14,7 +14,7 @@ export default function LandingPage() {
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
             <Rss className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="font-headline font-bold text-xl tracking-tight">AeroReader</span>
+          <span className="font-headline font-bold text-xl tracking-tight">Pocket Shelf</span>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6 items-center">
           <Link className="text-sm font-medium hover:underline underline-offset-4" href="#features">
@@ -39,7 +39,7 @@ export default function LandingPage() {
                   Your Digital Glade.
                 </h1>
                 <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed lg:text-2xl/relaxed">
-                  AeroReader is a calm, intentional space for the blogs and podcasts you actually care about. Optimized for clarity, built for you.
+                  Pocket Shelf is a calm, intentional space for the blogs and podcasts you actually care about. Optimized for clarity, built for you.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4">
@@ -65,8 +65,8 @@ export default function LandingPage() {
               />
               <FeatureCard 
                 icon={<Zap className="h-8 w-8 text-primary" />}
-                title="Aero Aesthetic"
-                description="A glassy, optimistic interface inspired by the best of modern design. Quiet, airy, and focused."
+                title="Clean Aesthetic"
+                description="A glassy, optimistic interface inspired by nature and clarity. Quiet, airy, and focused."
               />
               <FeatureCard 
                 icon={<Smartphone className="h-8 w-8 text-primary" />}
@@ -84,7 +84,7 @@ export default function LandingPage() {
               <div className="space-y-2">
                 <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl font-headline">Intentional over Infinite.</h2>
                 <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed">
-                  Social feeds are designed to keep you scrolling. AeroReader is designed to help you finish what you started.
+                  Social feeds are designed to keep you scrolling. Pocket Shelf is designed to help you finish what you started.
                 </p>
               </div>
             </div>
@@ -92,7 +92,7 @@ export default function LandingPage() {
               <img
                 alt="Product Screenshot"
                 className="mx-auto aspect-video overflow-hidden rounded-xl object-cover object-center sm:w-full shadow-2xl"
-                src="https://picsum.photos/seed/aeroreader/1200/800"
+                src="https://picsum.photos/seed/pocketshelf/1200/800"
                 data-ai-hint="dashboard preview"
               />
               <div className="flex flex-col justify-center space-y-4">
@@ -142,7 +142,7 @@ export default function LandingPage() {
       <footer className="w-full py-6 bg-background border-t">
         <div className="container px-4 md:px-6 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} AeroReader. Built for the open web.
+            &copy; {new Date().getFullYear()} Pocket Shelf. Built for the open web.
           </p>
           <nav className="flex gap-4 sm:gap-6">
             <Link className="text-xs hover:underline underline-offset-4" href="#">Terms of Service</Link>

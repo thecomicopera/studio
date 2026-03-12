@@ -15,7 +15,7 @@ import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 
 /**
- * The root page of the AeroReader application.
+ * The root page of the Pocket Shelf application.
  */
 export default function Home() {
   const router = useRouter();
@@ -85,7 +85,7 @@ export default function Home() {
           </main>
           <footer className="py-8 border-t border-border/40">
             <p className="text-center text-xs text-muted-foreground">
-              AeroReader &copy; {new Date().getFullYear()} &middot; A quiet place for your digital life.
+              Pocket Shelf &copy; {new Date().getFullYear()} &middot; A quiet place for your digital life.
             </p>
           </footer>
         </div>

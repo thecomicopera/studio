@@ -8,7 +8,7 @@ const bodyFont = Inter({ subsets: ['latin'], variable: '--font-body' });
 const headlineFont = Crimson_Pro({ subsets: ['latin'], variable: '--font-headline' });
 
 export const metadata: Metadata = {
-  title: 'AeroReader',
+  title: 'Pocket Shelf',
   description: 'A calm, intentional space for your digital reading.',
 };
 
