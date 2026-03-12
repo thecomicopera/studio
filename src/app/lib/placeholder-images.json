@@ -1,0 +1,10 @@
+
+{
+  "landingHero": {
+    "src": "https://picsum.photos/seed/forest-glade/1200/800",
+    "width": 1200,
+    "height": 800,
+    "alt": "A peaceful forest glade representing a calm reading environment",
+    "hint": "forest glade"
+  }
+}

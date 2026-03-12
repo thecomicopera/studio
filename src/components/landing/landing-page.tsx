@@ -2,9 +2,11 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Rss, BookOpen, Smartphone, Shield, MousePointer2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import images from '@/app/lib/placeholder-images.json';
 
 export default function LandingPage() {
   return (
@@ -90,11 +92,13 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="mx-auto grid max-w-5xl items-center gap-6 py-12 lg:grid-cols-2 lg:gap-12">
-              <img
-                alt="Product Screenshot"
+              <Image
+                src={images.landingHero.src}
+                alt={images.landingHero.alt}
+                width={images.landingHero.width}
+                height={images.landingHero.height}
                 className="mx-auto aspect-video overflow-hidden rounded-xl object-cover object-center sm:w-full shadow-2xl"
-                src="https://picsum.photos/seed/pocketfeed/1200/800"
-                data-ai-hint="dashboard preview"
+                data-ai-hint={images.landingHero.hint}
               />
               <div className="flex flex-col justify-center space-y-4">
                 <ul className="grid gap-6">
