@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Rss, User, LogOut, Loader2, Settings, Menu } from 'lucide-react';
+import { Rss, User, LogOut, Loader2, Settings, Menu, ListMusic } from 'lucide-react';
 import AddFeedDialog from '@/components/feed/add-feed-dialog';
 import {
   Sheet,
@@ -13,6 +12,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import FeedList from '@/components/feed/feed-list';
+import QueueList from '@/components/queue/queue-list';
 import { useAuth } from '@/context/auth-context';
 import { signOut } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
@@ -27,6 +27,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
+import { useQueue } from '@/context/queue-context';
+import { Badge } from '@/components/ui/badge';
 
 interface HeaderProps {
   selectedFeedUrl: string | null;
@@ -42,6 +44,7 @@ export default function Header({
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { user, isLoading } = useAuth();
   const { auth } = useFirebase();
+  const { queue } = useQueue();
 
   const handleSignOut = async () => {
     if (auth) {
@@ -96,6 +99,25 @@ export default function Header({
 
         <div className="flex-1 flex items-center justify-end">
           <div className="flex items-center gap-4">
+            {queue.length > 0 && (
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" className="relative h-10 w-10">
+                    <ListMusic className="h-5 w-5" />
+                    <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-[10px] bg-primary text-primary-foreground rounded-full border-2 border-background">
+                      {queue.length}
+                    </Badge>
+                    <span className="sr-only">Open Playback Queue</span>
+                  </Button>
+                </SheetTrigger>
+                <SheetContent className="w-[300px] sm:w-[400px]">
+                  <SheetHeader className="mb-6">
+                    <SheetTitle className="text-xl font-headline">Playback Queue</SheetTitle>
+                  </SheetHeader>
+                  <QueueList />
+                </SheetContent>
+              </Sheet>
+            )}
             <AddFeedDialog />
             <Separator orientation="vertical" className="h-6" />
             {isLoading ? (
