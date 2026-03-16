@@ -1,104 +1,149 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQueue, PlayerStatus } from '@/context/queue-context';
+import { useAudioPlayer } from '@/context/audio-player-context';
 import {
   Play,
   Pause,
-  SkipForward,
-  SkipBack,
   Loader2,
-  ListMusic,
   X,
+  Volume2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import QueueList from './queue-list';
-import { useAudioPlayer } from '@/context/audio-player-context';
 import { Progress } from '../ui/progress';
 import FullScreenPlayer from './full-screen-player';
+import { cn } from '@/lib/utils';
 
 export default function QueuePlayer() {
   const {
-    currentItem,
-    status,
-    audioSrc,
-    togglePlayPause,
-    playNext,
-    playPrevious,
+    currentItem: queueItem,
+    status: queueStatus,
+    togglePlayPause: toggleQueuePlayPause,
     clearQueue,
-    progress,
-    duration,
-    seek,
+    progress: queueProgress,
+    duration: queueDuration,
   } = useQueue();
   
-  const { volume, setVolume, isMuted, setIsMuted } = useAudioPlayer();
+  const { 
+    activeMedia, 
+    setActiveMedia, 
+    isPlaying: inlineIsPlaying, 
+    setIsPlaying: setInlineIsPlaying,
+    currentTime: inlineProgress,
+  } = useAudioPlayer();
+
   const [isFullScreen, setIsFullScreen] = useState(false);
 
+  // Determine what is currently active
+  const isQueueActive = !!queueItem;
+  const isInlineActive = !!activeMedia && activeMedia.type !== 'queue';
+  const currentItem = isQueueActive ? queueItem : (isInlineActive ? activeMedia?.item : null);
+  
   if (!currentItem) {
     return null;
   }
 
+  const handleTogglePlayPause = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isQueueActive) {
+      toggleQueuePlayPause();
+    } else if (isInlineActive && activeMedia?.ref?.current) {
+      if (inlineIsPlaying) {
+        activeMedia.ref.current.pause();
+      } else {
+        activeMedia.ref.current.play();
+      }
+      setInlineIsPlaying(!inlineIsPlaying);
+    }
+  };
+
   const handleClosePlayer = (e: React.MouseEvent) => {
       e.stopPropagation();
-      clearQueue();
-  }
+      if (isQueueActive) {
+        clearQueue();
+      } else {
+        if (activeMedia?.ref?.current) activeMedia.ref.current.pause();
+        setActiveMedia(null);
+      }
+  };
 
   const handleOpenFullScreen = () => {
     setIsFullScreen(true);
+  };
+
+  // Get unified status and progress
+  const isPlaying = isQueueActive ? (queueStatus === PlayerStatus.PLAYING) : inlineIsPlaying;
+  const isLoading = isQueueActive && queueStatus === PlayerStatus.LOADING;
+  
+  // Progress calculation for the mini bar
+  let progressPercent = 0;
+  if (isQueueActive && queueDuration > 0) {
+    progressPercent = (queueProgress / queueDuration) * 100;
+  } else if (isInlineActive && activeMedia?.ref?.current?.duration) {
+    progressPercent = (inlineProgress / activeMedia.ref.current.duration) * 100;
   }
 
   return (
     <>
     <div 
-        className="fixed bottom-0 left-0 right-0 z-50 cursor-pointer"
+        className="fixed bottom-0 left-0 right-0 z-50 cursor-pointer animate-in slide-in-from-bottom duration-300"
         onClick={handleOpenFullScreen}
     >
-      <div className="bg-card/80 backdrop-blur-lg border-t border-border shadow-[0_-4px_15px_rgba(0,0,0,0.1)]">
-        <div className="container mx-auto flex items-center gap-2 p-2">
-          <div className="relative h-12 w-12 flex-shrink-0">
+      <div className="bg-card/90 backdrop-blur-xl border-t border-border/50 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+        <div className="container mx-auto flex items-center gap-3 p-2">
+          <div className="relative h-12 w-12 flex-shrink-0 group">
             {currentItem.thumbnailUrl ? (
               <img
                 src={currentItem.thumbnailUrl}
                 alt={currentItem.title}
-                className="w-full h-full rounded-md object-cover"
+                className="w-full h-full rounded-lg object-cover shadow-sm transition-transform group-hover:scale-105"
               />
             ) : (
-              <div className="h-full w-full bg-secondary rounded-md" />
+              <div className="h-full w-full bg-secondary rounded-lg flex items-center justify-center">
+                <Volume2 className="h-5 w-5 text-muted-foreground" />
+              </div>
+            )}
+            {isPlaying && (
+               <div className="absolute -bottom-1 -right-1 h-3 w-3 bg-primary rounded-full border-2 border-background animate-pulse" />
             )}
           </div>
 
           <div className="flex-grow overflow-hidden px-2">
-            <p className="font-semibold text-sm truncate text-foreground">
+            <p className="font-bold text-sm truncate text-foreground leading-tight">
               {currentItem.title}
             </p>
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="text-xs text-muted-foreground truncate mt-0.5">
               {currentItem.feedName || currentItem.feedTitle}
             </p>
           </div>
           
-          <div className="flex items-center">
-            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); togglePlayPause(); }} className="h-12 w-12">
-            {status === PlayerStatus.LOADING ? (
-                <Loader2 className="h-6 w-6 animate-spin" />
-            ) : status === PlayerStatus.PLAYING ? (
-                <Pause className="h-6 w-6" />
+          <div className="flex items-center gap-1">
+            <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={handleTogglePlayPause} 
+                className="h-12 w-12 hover:bg-primary/10 hover:text-primary transition-colors"
+            >
+            {isLoading ? (
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            ) : isPlaying ? (
+                <Pause className="h-6 w-6 fill-current" />
             ) : (
-                <Play className="h-6 w-6" />
+                <Play className="h-6 w-6 fill-current" />
             )}
             </Button>
-            <Button variant="ghost" size="icon" onClick={handleClosePlayer} className="h-12 w-12">
+            <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={handleClosePlayer} 
+                className="h-12 w-12 hover:bg-destructive/10 hover:text-destructive transition-colors"
+            >
                 <X className="h-5 w-5" />
             </Button>
           </div>
         </div>
-         <Progress value={(progress / duration) * 100} className="h-1 w-full rounded-none" />
+         <Progress value={progressPercent} className="h-1 w-full rounded-none bg-muted/30" />
       </div>
     </div>
     <FullScreenPlayer

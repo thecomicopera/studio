@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
@@ -48,14 +47,12 @@ const initialState: QueueState = {
     duration: 0,
 };
 
-
 export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
   const [state, setState] = useState<QueueState>(initialState);
   const { toast } = useToast();
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const { volume, isMuted } = useAudioPlayer();
+  const { volume, isMuted, setActiveMedia } = useAudioPlayer();
   
-  // This effect is responsible for initiating the audio load when the state demands it.
   useEffect(() => {
     if (state.status === PlayerStatus.LOADING && state.currentItem) {
       const audio = audioRef.current;
@@ -65,15 +62,20 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
       if (isPodcast) {
         audio.src = state.currentItem.enclosure!.url;
         audio.load();
+        // Sync with global active media
+        setActiveMedia({ 
+          id: state.currentItem.guid, 
+          item: state.currentItem, 
+          type: 'queue', 
+          ref: audioRef 
+        });
       } else {
         console.error("Attempted to play a non-podcast item:", state.currentItem);
         setState(prevState => ({ ...prevState, status: PlayerStatus.ERROR }));
       }
     }
-  }, [state.status, state.currentItem]);
+  }, [state.status, state.currentItem, setActiveMedia]);
 
-
-  // This effect sets up and tears down the audio element event listeners.
   useEffect(() => {
     if (!audioRef.current) {
         audioRef.current = new Audio();
@@ -85,13 +87,11 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
     const handleEnded = () => playNext();
     
     const handleCanPlay = () => {
-      // Once ready, play if we are in a playing or loading state.
       if (state.status === PlayerStatus.PLAYING || state.status === PlayerStatus.LOADING) {
         audio.play().catch(e => {
             console.error('Audio play failed:', e);
             setState(prevState => ({ ...prevState, status: PlayerStatus.ERROR }));
         });
-        // Ensure state is correctly set to PLAYING.
         if (state.status !== PlayerStatus.PLAYING) {
             setState(prevState => ({ ...prevState, status: PlayerStatus.PLAYING }));
         }
@@ -117,10 +117,8 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.status]); // Rerunning on status change is important for play/pause logic.
+  }, [state.status, toast]);
 
-  // Effect to sync audio element properties with context state.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -128,7 +126,6 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
     audio.muted = isMuted;
   }, [volume, isMuted]);
 
-  // Effect to imperatively play or pause the audio element.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -141,7 +138,6 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
   }, [state.status]);
 
   const loadItem = useCallback((item: FeedItem) => {
-    // This function now only sets the state to trigger the loading effect.
     setState(prevState => ({
         ...prevState,
         currentItem: item,
@@ -170,12 +166,11 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
 
     setState(prevState => {
         if (prevState.queue.some(i => i.guid === item.guid)) {
-             // If item is already in queue and not playing, just switch to it.
              if (prevState.currentItem?.guid !== item.guid) {
                  const index = prevState.queue.findIndex(i => i.guid === item.guid);
                  return { ...prevState, currentItem: item, currentItemIndex: index, status: PlayerStatus.LOADING, progress: 0, duration: 0 };
              }
-            return prevState; // Already in queue and playing, do nothing.
+            return prevState;
         }
 
         const newQueue = [...prevState.queue, item];
@@ -191,22 +186,20 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
         const newQueue = prevState.queue.filter(item => item.guid !== guid);
         let newIndex = prevState.currentItemIndex;
 
-        if (prevState.currentItem?.guid === guid) { // If removing the current item
+        if (prevState.currentItem?.guid === guid) {
             if (newIndex !== null && newIndex < newQueue.length) {
-                // Play next item in line
                 const nextItem = newQueue[newIndex];
                 return { ...prevState, queue: newQueue, currentItem: nextItem, currentItemIndex: newIndex, status: PlayerStatus.LOADING, progress: 0, duration: 0 };
             } else if (newQueue.length > 0) {
-                // Play the new last item
                 const lastItem = newQueue[newQueue.length - 1];
                 return { ...prevState, queue: newQueue, currentItem: lastItem, currentItemIndex: newQueue.length - 1, status: PlayerStatus.LOADING, progress: 0, duration: 0 };
             } else {
-                return initialState; // Queue is now empty
+                return initialState;
             }
-        } else if (newIndex !== null) { // If removing an item that is not playing
+        } else if (newIndex !== null) {
             const removedItemIndex = prevState.queue.findIndex(i => i.guid === guid);
             if (removedItemIndex !== -1 && removedItemIndex < newIndex) {
-                newIndex--; // Adjust index if removed item was before current one
+                newIndex--;
             }
         }
         return { ...prevState, queue: newQueue, currentItemIndex: newIndex };
@@ -246,6 +239,7 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
           audioRef.current.pause();
           audioRef.current.src = '';
       }
+      setActiveMedia(null);
       setState(initialState);
   }
 

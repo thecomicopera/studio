@@ -1,17 +1,21 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { getLocalStorageItem, setLocalStorageItem } from '@/lib/safe-local-storage';
+import type { FeedItem } from '@/lib/types';
 
-interface ActivePlayer {
+export interface ActiveMedia {
   id: string;
-  ref: React.RefObject<HTMLAudioElement>;
+  item: FeedItem;
+  type: 'audio' | 'video' | 'queue';
+  ref?: React.RefObject<HTMLAudioElement | HTMLVideoElement>;
 }
 
 interface AudioPlayerContextType {
-  activePlayer: ActivePlayer | null;
-  setActivePlayer: (player: ActivePlayer | null) => void;
+  activePlayer: { id: string; ref: React.RefObject<HTMLAudioElement | HTMLVideoElement> } | null;
+  setActivePlayer: (player: { id: string; ref: React.RefObject<HTMLAudioElement | HTMLVideoElement> } | null) => void;
+  activeMedia: ActiveMedia | null;
+  setActiveMedia: (media: ActiveMedia | null) => void;
   isPlaying: boolean;
   setIsPlaying: (playing: boolean) => void;
   currentTime: number;
@@ -25,7 +29,8 @@ interface AudioPlayerContextType {
 const AudioPlayerContext = createContext<AudioPlayerContextType | undefined>(undefined);
 
 export const AudioPlayerProvider = ({ children }: { children: React.ReactNode }) => {
-  const [activePlayer, setActivePlayerState] = useState<ActivePlayer | null>(null);
+  const [activePlayer, setActivePlayerState] = useState<{ id: string; ref: React.RefObject<HTMLAudioElement | HTMLVideoElement> } | null>(null);
+  const [activeMedia, setActiveMedia] = useState<ActiveMedia | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolumeState] = useState(1);
@@ -52,12 +57,11 @@ export const AudioPlayerProvider = ({ children }: { children: React.ReactNode })
       setLocalStorageItem('playerMuted', JSON.stringify(muted));
   }
 
-  const setActivePlayer = (player: ActivePlayer | null) => {
+  const setActivePlayer = (player: { id: string; ref: React.RefObject<HTMLAudioElement | HTMLVideoElement> } | null) => {
     if (activePlayer && activePlayer.id !== player?.id) {
-        // Pause the old player when a new one becomes active
-        const oldAudio = activePlayer.ref.current;
-        if(oldAudio){
-            oldAudio.pause();
+        const oldMedia = activePlayer.ref.current;
+        if(oldMedia){
+            oldMedia.pause();
         }
     }
     setActivePlayerState(player);
@@ -66,7 +70,9 @@ export const AudioPlayerProvider = ({ children }: { children: React.ReactNode })
   return (
     <AudioPlayerContext.Provider value={{ 
         activePlayer, 
-        setActivePlayer, 
+        setActivePlayer,
+        activeMedia,
+        setActiveMedia,
         isPlaying, 
         setIsPlaying, 
         currentTime, 

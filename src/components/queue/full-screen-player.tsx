@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   Play,
   Pause,
@@ -42,18 +43,30 @@ function formatTime(timeInSeconds: number) {
 
 export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerProps) {
   const {
-    currentItem,
-    status,
-    togglePlayPause,
+    currentItem: queueItem,
+    status: queueStatus,
+    togglePlayPause: toggleQueuePlayPause,
     playNext,
     playPrevious,
-    progress,
-    duration,
-    seek,
-    seekRelative,
+    progress: queueProgress,
+    duration: queueDuration,
+    seek: queueSeek,
+    seekRelative: queueSeekRelative,
   } = useQueue();
 
-  const { volume, setVolume, isMuted, setIsMuted } = useAudioPlayer();
+  const { 
+    activeMedia, 
+    volume, 
+    setVolume, 
+    isMuted, 
+    setIsMuted, 
+    isPlaying: inlineIsPlaying, 
+    currentTime: inlineProgress 
+  } = useAudioPlayer();
+
+  const isQueueActive = !!queueItem;
+  const isInlineActive = !!activeMedia && activeMedia.type !== 'queue';
+  const currentItem = isQueueActive ? queueItem : (isInlineActive ? activeMedia?.item : null);
 
   const handleVolumeChange = (value: number[]) => {
     const newVolume = value[0];
@@ -73,16 +86,50 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
     return null;
   }
 
+  const isPlaying = isQueueActive ? (queueStatus === PlayerStatus.PLAYING) : inlineIsPlaying;
+  const isLoading = isQueueActive && queueStatus === PlayerStatus.LOADING;
+  
+  const currentProgress = isQueueActive ? queueProgress : inlineProgress;
+  const currentDuration = isQueueActive ? queueDuration : (activeMedia?.ref?.current?.duration || 0);
+
+  const handleTogglePlayPause = () => {
+    if (isQueueActive) {
+      toggleQueuePlayPause();
+    } else if (isInlineActive && activeMedia?.ref?.current) {
+      if (inlineIsPlaying) {
+        activeMedia.ref.current.pause();
+      } else {
+        activeMedia.ref.current.play();
+      }
+    }
+  };
+
+  const handleSeek = (time: number) => {
+    if (isQueueActive) {
+      queueSeek(time);
+    } else if (isInlineActive && activeMedia?.ref?.current) {
+      activeMedia.ref.current.currentTime = time;
+    }
+  };
+
+  const handleSeekRelative = (offset: number) => {
+    if (isQueueActive) {
+      queueSeekRelative(offset);
+    } else if (isInlineActive && activeMedia?.ref?.current) {
+      activeMedia.ref.current.currentTime = Math.max(0, Math.min(activeMedia.ref.current.currentTime + offset, currentDuration));
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-full h-full max-h-full flex flex-col p-0 sm:rounded-none border-0 bg-background/95 backdrop-blur-lg">
+        <DialogContent className="max-w-full h-full max-h-full flex flex-col p-0 sm:rounded-none border-0 bg-background/95 backdrop-blur-xl">
            <div className="p-4 flex items-center justify-between">
                 <Button variant="ghost" size="icon" onClick={onClose} className="h-10 w-10" aria-label="Close player">
                     <ChevronDown className="h-6 w-6" />
                 </Button>
-                <div className="text-center">
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Now Playing</p>
-                    <p className="font-bold text-foreground truncate">{currentItem.feedName || currentItem.feedTitle}</p>
+                <div className="text-center overflow-hidden px-4">
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">Now Playing</p>
+                    <p className="font-bold text-foreground truncate max-w-[200px]">{currentItem.feedName || currentItem.feedTitle}</p>
                 </div>
                  <Sheet>
                     <SheetTrigger asChild>
@@ -90,69 +137,78 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                         <ListMusic className="h-5 w-5" />
                         </Button>
                     </SheetTrigger>
-                    <SheetContent>
-                        <SheetHeader>
-                            <SheetTitle>Playback Queue</SheetTitle>
+                    <SheetContent className="bg-card/95 backdrop-blur-md">
+                        <SheetHeader className="mb-6">
+                            <SheetTitle className="font-headline text-2xl">Playback Queue</SheetTitle>
                         </SheetHeader>
                         <QueueList />
                     </SheetContent>
                 </Sheet>
            </div>
            
-           <div className="flex-grow flex flex-col items-center justify-center p-8 gap-8">
-                <div className="relative w-full max-w-xs aspect-square shadow-2xl rounded-lg">
+           <div className="flex-grow flex flex-col items-center justify-center p-8 gap-10">
+                <div className="relative w-full max-w-sm aspect-square shadow-2xl rounded-3xl overflow-hidden group">
                     {currentItem.thumbnailUrl ? (
-                        <img src={currentItem.thumbnailUrl} alt={currentItem.title} className="w-full h-full object-cover rounded-lg" />
+                        <img src={currentItem.thumbnailUrl} alt={currentItem.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                     ) : (
-                        <div className="w-full h-full bg-secondary rounded-lg" />
+                        <div className="w-full h-full bg-gradient-to-br from-secondary to-muted flex items-center justify-center">
+                            <Volume2 className="h-20 w-20 text-muted-foreground/30" />
+                        </div>
                     )}
+                    <div className="absolute inset-0 bg-black/5" />
                 </div>
-                <div className="w-full text-center">
-                    <h2 className="text-2xl font-bold tracking-tight">{currentItem.title}</h2>
-                    <p className="text-muted-foreground mt-1">{currentItem.feedName || currentItem.feedTitle}</p>
+                <div className="w-full text-center space-y-2">
+                    <h2 className="text-3xl font-bold tracking-tight px-4 leading-tight">{currentItem.title}</h2>
+                    <p className="text-lg text-primary font-medium">{currentItem.feedName || currentItem.feedTitle}</p>
                 </div>
            </div>
 
-           <div className="p-6 space-y-6">
-                <div className="space-y-2">
+           <div className="p-8 pb-12 space-y-8 bg-card/30 rounded-t-[3rem] border-t border-white/10 shadow-inner">
+                <div className="space-y-4">
                     <Slider
-                        value={[progress]}
-                        max={duration || 1}
+                        value={[currentProgress]}
+                        max={currentDuration || 1}
                         step={1}
-                        onValueChange={(value) => seek(value[0])}
-                        aria-label="Seek audio"
+                        onValueChange={(value) => handleSeek(value[0])}
+                        aria-label="Seek media"
+                        className="cursor-pointer"
                     />
-                    <div className="flex justify-between text-xs text-muted-foreground font-mono">
-                        <span>{formatTime(progress)}</span>
-                        <span>{formatTime(duration)}</span>
+                    <div className="flex justify-between text-xs text-muted-foreground font-mono font-medium">
+                        <span>{formatTime(currentProgress)}</span>
+                        <span>{formatTime(currentDuration)}</span>
                     </div>
                 </div>
 
-                <div className="flex items-center justify-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => seekRelative(-15)} className="h-16 w-16" aria-label="Rewind 15 seconds">
-                        <Rewind className="h-8 w-8" />
+                <div className="flex items-center justify-center gap-4">
+                    <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(-15)} className="h-14 w-14 rounded-full" aria-label="Rewind 15 seconds">
+                        <Rewind className="h-7 w-7" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={playPrevious} className="h-16 w-16" aria-label="Previous track">
-                        <SkipBack className="h-8 w-8" />
+                    <Button variant="ghost" size="icon" onClick={isQueueActive ? playPrevious : undefined} disabled={!isQueueActive} className="h-14 w-14 rounded-full" aria-label="Previous track">
+                        <SkipBack className="h-7 w-7" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={togglePlayPause} className="h-20 w-20" aria-label={status === PlayerStatus.PLAYING ? 'Pause' : 'Play'}>
-                    {status === PlayerStatus.LOADING ? (
-                        <Loader2 className="h-10 w-10 animate-spin" />
-                    ) : status === PlayerStatus.PLAYING ? (
-                        <Pause className="h-10 w-10" />
+                    <Button 
+                        onClick={handleTogglePlayPause} 
+                        className="h-24 w-24 rounded-full bg-primary text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-all duration-200" 
+                        aria-label={isPlaying ? 'Pause' : 'Play'}
+                    >
+                    {isLoading ? (
+                        <Loader2 className="h-12 w-12 animate-spin" />
+                    ) : isPlaying ? (
+                        <Pause className="h-12 w-12 fill-current" />
                     ) : (
-                        <Play className="h-10 w-10" />
+                        <Play className="h-12 w-12 fill-current ml-1" />
                     )}
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={playNext} className="h-16 w-16" aria-label="Next track">
-                        <SkipForward className="h-8 w-8" />
+                    <Button variant="ghost" size="icon" onClick={isQueueActive ? playNext : undefined} disabled={!isQueueActive} className="h-14 w-14 rounded-full" aria-label="Next track">
+                        <SkipForward className="h-7 w-7" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => seekRelative(30)} className="h-16 w-16" aria-label="Fast-forward 30 seconds">
-                        <FastForward className="h-8 w-8" />
+                    <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(30)} className="h-14 w-14 rounded-full" aria-label="Fast-forward 30 seconds">
+                        <FastForward className="h-7 w-7" />
                     </Button>
                 </div>
-                <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" onClick={() => setIsMuted(!isMuted)} aria-label={isMuted ? 'Unmute' : 'Mute'}>
+                
+                <div className="flex items-center gap-6 px-4">
+                    <Button variant="ghost" size="icon" onClick={() => setIsMuted(!isMuted)} className="hover:bg-primary/10" aria-label={isMuted ? 'Unmute' : 'Mute'}>
                         {getVolumeIcon()}
                     </Button>
                     <Slider
@@ -161,6 +217,7 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                         max={1}
                         step={0.05}
                         aria-label="Volume"
+                        className="cursor-pointer"
                     />
                 </div>
            </div>

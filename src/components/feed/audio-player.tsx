@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useRef, useEffect } from 'react';
 import type { FeedItem } from '@/lib/types';
@@ -30,7 +29,8 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
   
   const { 
     activePlayer, 
-    setActivePlayer, 
+    setActivePlayer,
+    setActiveMedia,
     isPlaying, 
     setIsPlaying, 
     currentTime, 
@@ -47,9 +47,8 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     if (user && db) {
       savePlaybackProgressForUser(db, user.uid, guid, time);
     }
-  }, 10000); // Throttle to every 10 seconds
+  }, 10000);
 
-  // Effect for handling volume and mute state
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -58,7 +57,6 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     audio.volume = volume;
   }, [volume, isMuted]);
   
-  // Effect for setting up the audio element and loading metadata
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -68,7 +66,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     const handleLoadedMetadata = () => {
       setDuration(audio.duration);
       setIsReady(true);
-      if (savedTime && audio.currentTime === 0) { // Only set if not already playing
+      if (savedTime && audio.currentTime === 0) {
         audio.currentTime = savedTime;
       }
       if (isCurrentPlayerActive) {
@@ -78,7 +76,6 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
 
-    // If metadata is already loaded (e.g., from preload="auto"), fire manually
     if (audio.readyState >= 1) {
         handleLoadedMetadata();
     }
@@ -86,10 +83,8 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     return () => {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
     };
-
   }, [item.guid, item.playbackProgress, isCurrentPlayerActive, setCurrentTime]);
 
-  // Effect for managing playback state and time updates
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !isCurrentPlayerActive) return;
@@ -97,9 +92,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     const handleTimeUpdate = () => {
       const now = audio.currentTime;
       setCurrentTime(now);
-      // Always save to localStorage for instant persistence on the current device
       setLocalStorageItem(`progress-${item.guid}`, String(now));
-      // Save to Firestore, throttled
       if (user) {
         saveProgressToFirestore(item.guid, now);
       }
@@ -110,7 +103,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       setCurrentTime(0);
       removeLocalStorageItem(`progress-${item.guid}`);
       if (user && db) {
-        savePlaybackProgressForUser(db, user.uid, item.guid, 0); // Reset progress on completion
+        savePlaybackProgressForUser(db, user.uid, item.guid, 0);
       }
     };
 
@@ -129,22 +122,22 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     };
   }, [isPlaying, isCurrentPlayerActive, item.guid, setCurrentTime, setIsPlaying, saveProgressToFirestore, user, db]);
 
-
   const togglePlayPause = () => {
     if (isCurrentPlayerActive) {
       setIsPlaying(!isPlaying);
     } else {
       markItemAsSeen(item.guid);
       setActivePlayer({ id: item.guid, ref: audioRef });
+      setActiveMedia({ id: item.guid, item, type: 'audio', ref: audioRef });
       setIsPlaying(true);
     }
   };
-
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (audioRef.current) {
       if (!isCurrentPlayerActive) {
          setActivePlayer({ id: item.guid, ref: audioRef });
+         setActiveMedia({ id: item.guid, item, type: 'audio', ref: audioRef });
          setIsPlaying(true);
       }
       const seekTime = Number(e.target.value);
@@ -156,13 +149,12 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
   const handleSeekRelative = (offset: number) => {
     if (audioRef.current) {
       if (!isCurrentPlayerActive) {
-        // If seeking on an inactive player, activate it first
         setActivePlayer({ id: item.guid, ref: audioRef });
+        setActiveMedia({ id: item.guid, item, type: 'audio', ref: audioRef });
         setIsPlaying(true);
       }
       const newTime = audioRef.current.currentTime + offset;
       audioRef.current.currentTime = Math.max(0, Math.min(newTime, duration));
-      // The time update event will handle setting the current time state
     }
   };
   
@@ -170,6 +162,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     if (audioRef.current) {
       if (!isCurrentPlayerActive) {
         setActivePlayer({ id: item.guid, ref: audioRef });
+        setActiveMedia({ id: item.guid, item, type: 'audio', ref: audioRef });
         setIsPlaying(true);
       }
       audioRef.current.currentTime = time;
