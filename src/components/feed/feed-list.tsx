@@ -119,8 +119,8 @@ export default function FeedList({
   }, [feeds]);
 
   return (
-    <div className="flex flex-col h-full pt-4">
-      <div className="px-4 space-y-1">
+    <div className="flex flex-col h-full overflow-hidden pt-4">
+      <div className="px-4 space-y-1 flex-shrink-0">
         <Button
           variant={selectedFeedUrl === null && selectedCategory === null ? 'secondary' : 'ghost'}
           className="w-full justify-start text-base px-2 py-3"
@@ -158,11 +158,11 @@ export default function FeedList({
           </Button>
         )}
       </div>
-      <Separator className="my-4" />
-      <h3 className="px-4 text-sm font-semibold text-muted-foreground tracking-wider uppercase mb-2">Feeds</h3>
-      <ScrollArea className="flex-1">
+      <Separator className="my-4 flex-shrink-0" />
+      <h3 className="px-4 text-sm font-semibold text-muted-foreground tracking-wider uppercase mb-2 flex-shrink-0">Feeds</h3>
+      <ScrollArea className="flex-1 min-h-0">
         <TooltipProvider>
-        <Accordion type="multiple" className="w-full px-4" defaultValue={Object.keys(feedsByCategory)}>
+        <Accordion type="multiple" className="w-full px-4 pb-4" defaultValue={Object.keys(feedsByCategory)}>
           {Object.entries(feedsByCategory).map(([category, categoryFeeds]) => (
             <AccordionItem value={category} key={category} className="border-b-0">
                <div onDragOver={handleDragOver} onDrop={(e) => handleDropOnCategory(e, category)}>
@@ -227,14 +227,14 @@ export default function FeedList({
             </p>
         )}
       </ScrollArea>
-       <Separator />
+       <Separator className="flex-shrink-0" />
         <div 
           onDrop={handleTrashDrop}
           onDragOver={handleDragOver}
           onDragEnter={handleTrashDragEnter}
           onDragLeave={handleTrashDragLeave}
           className={cn(
-            "flex items-center justify-center p-4 text-muted-foreground transition-colors duration-300",
+            "flex items-center justify-center p-4 text-muted-foreground transition-colors duration-300 flex-shrink-0",
             isOverTrash ? "bg-destructive/20 text-destructive" : ""
           )}
         >
