@@ -5,8 +5,18 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import Providers from '@/components/providers';
 
-const bodyFont = Inter({ subsets: ['latin'], variable: '--font-body' });
-const headlineFont = Crimson_Pro({ subsets: ['latin'], variable: '--font-headline' });
+const bodyFont = Inter({ 
+  subsets: ['latin'], 
+  variable: '--font-body',
+  display: 'swap',
+});
+
+const headlineFont = Crimson_Pro({ 
+  subsets: ['latin'], 
+  variable: '--font-headline',
+  display: 'swap',
+  weight: ['400', '700'],
+});
 
 export const metadata: Metadata = {
   title: 'PocketFeed',
