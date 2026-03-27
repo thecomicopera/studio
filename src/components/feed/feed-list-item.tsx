@@ -3,7 +3,7 @@
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { Play, Share2, Bookmark, BookOpen, ChevronDown } from 'lucide-react';
+import { Play, Share2, Bookmark, BookOpen, ChevronDown, Plus } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/accordion"
 import DOMPurify from 'dompurify';
 import { useFeeds } from '@/context/feeds-context';
+import { useAudioPlayer } from '@/context/audio-player-context';
 
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
@@ -40,8 +41,9 @@ interface FeedListItemProps {
 function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onRequestOpenReader }: FeedListItemProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
-  const { addToQueue } = useQueue();
+  const { addToQueue, queue } = useQueue();
   const { markItemAsSeen } = useFeeds();
+  const { activeMedia } = useAudioPlayer();
 
   const { handleShare } = useFeedItemActions({ item });
 
@@ -81,6 +83,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
   const isArticle = !isPodcast && !isVideo && !isModel;
   
+  const isPlayerActive = queue.length > 0 || !!activeMedia;
   const itemStyle = item.color ? { borderLeftColor: item.color, borderLeftWidth: '4px' } : {};
 
   return (
@@ -138,10 +141,10 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button variant="ghost" size="icon-sm" onClick={handleAddToQueue}>
-                        <Play className="h-4 w-4 fill-current" />
+                        {isPlayerActive ? <Plus className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent><p>Listen</p></TooltipContent>
+                    <TooltipContent><p>{isPlayerActive ? 'Add to Queue' : 'Listen'}</p></TooltipContent>
                   </Tooltip>
                 )}
                 {isArticle && item.fullContent && (
@@ -190,7 +193,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                 {isPodcast && (
                   <div className="mt-4 flex justify-end">
                     <Button variant="outline" size="sm" onClick={handleAddToQueue}>
-                      <Play className="mr-2 h-4 w-4 fill-current" />
+                      {isPlayerActive ? <Plus className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4 fill-current" />}
                       Listen
                     </Button>
                   </div>

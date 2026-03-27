@@ -3,7 +3,7 @@
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ExternalLink, Play, Share2, Bookmark, BookOpen } from 'lucide-react';
+import { ExternalLink, Play, Share2, Bookmark, BookOpen, Plus } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import {
   Card,
@@ -22,6 +22,7 @@ import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
 import VideoPlayer from './video-player';
 import DOMPurify from 'dompurify';
 import { useFeeds } from '@/context/feeds-context';
+import { useAudioPlayer } from '@/context/audio-player-context';
 
 const ModelViewer = dynamic(() => import('./model-viewer'), { ssr: false });
 
@@ -36,8 +37,9 @@ interface FeedItemCardProps {
 function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onRequestOpenReader }: FeedItemCardProps) {
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
-  const { addToQueue } = useQueue();
+  const { addToQueue, queue } = useQueue();
   const { markItemAsSeen } = useFeeds();
+  const { activeMedia } = useAudioPlayer();
 
   const { handleShare } = useFeedItemActions({ item });
 
@@ -91,6 +93,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
   const isArticle = !isPodcast && !isVideo && !isModel;
   
+  const isPlayerActive = queue.length > 0 || !!activeMedia;
   const cardStyle = item.color ? { borderLeftColor: item.color, borderLeftWidth: '4px' } : {};
 
   return (
@@ -185,7 +188,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
         <div className="flex flex-wrap items-center gap-2">
              {isPodcast && (
                 <Button variant="default" size="sm" onClick={handleAddToQueue} className="shadow-md">
-                    <Play className="mr-2 h-4 w-4 fill-current" />
+                    {isPlayerActive ? <Plus className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4 fill-current" />}
                     Listen
                 </Button>
             )}
