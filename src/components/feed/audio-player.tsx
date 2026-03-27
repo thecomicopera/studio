@@ -21,7 +21,7 @@ interface AudioPlayerProps {
 
 export default function AudioPlayer({ item }: AudioPlayerProps) {
   const { user } = useAuth();
-  const { db } = useFirebase();
+  const { firestore: db } = useFirebase();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [duration, setDuration] = useState(0);
   const [isReady, setIsReady] = useState(false);
@@ -232,7 +232,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
                 <span>{formatTime(duration)}</span>
             </div>
         </div>
-        <div className="flex items-center gap-1 w-28">
+        <div className="flex items-center gap-1 w-28 flex-shrink-0">
             <Button variant="ghost" size="icon-sm" onClick={() => setIsMuted(!isMuted)} className="w-7 h-7 sm:w-8 sm:h-8" aria-label={isMuted ? 'Unmute' : 'Mute'}>
                 {getVolumeIcon()}
             </Button>

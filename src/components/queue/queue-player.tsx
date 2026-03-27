@@ -139,7 +139,7 @@ export default function QueuePlayer() {
             </p>
           </div>
           
-          <div className="hidden sm:flex items-center gap-2 w-32 px-2" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center gap-2 w-28 sm:w-32 px-2" onClick={(e) => e.stopPropagation()}>
             <Button 
                 variant="ghost" 
                 size="icon-sm" 
