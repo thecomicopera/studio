@@ -7,7 +7,6 @@ import { ListPlus, Share2, Bookmark, BookOpen, ChevronDown } from 'lucide-react'
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import AudioPlayer from './audio-player';
 import {
   Tooltip,
   TooltipContent,
@@ -85,7 +84,6 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const itemStyle = item.color ? { borderLeftColor: item.color, borderLeftWidth: '4px' } : {};
 
   return (
-    <>
     <Accordion type="single" collapsible className="w-full">
       <AccordionItem value="item-1" style={itemStyle} className={cn(
         "border-b-0", 
@@ -187,14 +185,20 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                         dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
                     />
                 </div>
-                {isPodcast && <AudioPlayer item={item} />}
                 {isVideo && <div className="mt-2"><VideoPlayer item={item} /></div>}
                 {isModel && item.enclosure?.url && <div className="mt-2 w-full h-64"><ModelViewer url={item.enclosure.url} /></div>}
+                {isPodcast && (
+                  <div className="mt-4 flex justify-end">
+                    <Button variant="outline" size="sm" onClick={handleAddToQueue}>
+                      <ListPlus className="mr-2 h-4 w-4" />
+                      Add to Queue
+                    </Button>
+                  </div>
+                )}
             </div>
         </AccordionContent>
       </AccordionItem>
     </Accordion>
-    </>
   );
 }
 export default memo(FeedListItem);

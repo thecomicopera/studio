@@ -16,7 +16,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import AudioPlayer from './audio-player';
 import { useQueue } from '@/context/queue-context';
 import { cn } from '@/lib/utils';
 import { useFeedItemActions } from '@/hooks/use-feed-item-actions';
@@ -95,7 +94,6 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const cardStyle = item.color ? { borderLeftColor: item.color, borderLeftWidth: '4px' } : {};
 
   return (
-    <>
     <Card 
       onClick={handleCardClick}
       style={cardStyle}
@@ -176,7 +174,6 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
             />
           </div>
         </div>
-        {isPodcast && <AudioPlayer item={item} />}
       </CardContent>
       <CardFooter className="flex-col items-start gap-3">
         <div className="flex flex-wrap gap-2">
@@ -187,7 +184,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
         </div>
         <div className="flex flex-wrap items-center gap-2">
              {isPodcast && (
-                <Button variant="outline" size="sm" onClick={handleAddToQueue}>
+                <Button variant="default" size="sm" onClick={handleAddToQueue} className="shadow-md">
                     <ListPlus className="mr-2 h-4 w-4" />
                     Add to Queue
                 </Button>
@@ -205,7 +202,6 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
         </div>
       </CardFooter>
     </Card>
-    </>
   );
 }
 
