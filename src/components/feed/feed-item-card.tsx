@@ -3,7 +3,7 @@
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ExternalLink, ListPlus, Share2, Bookmark, BookOpen } from 'lucide-react';
+import { ExternalLink, Play, Share2, Bookmark, BookOpen } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import {
   Card,
@@ -54,7 +54,7 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
     addToQueue(item);
     toast({
       title: 'Added to Queue',
-      description: `"${item.title}" has been added to the playback queue.`,
+      description: `"${item.title}" has been added to your listening glade.`,
     });
   };
   
@@ -185,8 +185,8 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
         <div className="flex flex-wrap items-center gap-2">
              {isPodcast && (
                 <Button variant="default" size="sm" onClick={handleAddToQueue} className="shadow-md">
-                    <ListPlus className="mr-2 h-4 w-4" />
-                    Add to Queue
+                    <Play className="mr-2 h-4 w-4 fill-current" />
+                    Listen
                 </Button>
             )}
              {isArticle && item.fullContent && (

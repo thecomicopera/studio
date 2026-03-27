@@ -3,7 +3,7 @@
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ListPlus, Share2, Bookmark, BookOpen, ChevronDown } from 'lucide-react';
+import { Play, Share2, Bookmark, BookOpen, ChevronDown } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -56,7 +56,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
     addToQueue(item);
     toast({
       title: 'Added to Queue',
-      description: `"${item.title}" has been added to the playback queue.`,
+      description: `"${item.title}" has been added to your listening glade.`,
     });
   };
 
@@ -138,10 +138,10 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button variant="ghost" size="icon-sm" onClick={handleAddToQueue}>
-                        <ListPlus className="h-4 w-4" />
+                        <Play className="h-4 w-4 fill-current" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent><p>Add to Queue</p></TooltipContent>
+                    <TooltipContent><p>Listen</p></TooltipContent>
                   </Tooltip>
                 )}
                 {isArticle && item.fullContent && (
@@ -190,8 +190,8 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                 {isPodcast && (
                   <div className="mt-4 flex justify-end">
                     <Button variant="outline" size="sm" onClick={handleAddToQueue}>
-                      <ListPlus className="mr-2 h-4 w-4" />
-                      Add to Queue
+                      <Play className="mr-2 h-4 w-4 fill-current" />
+                      Listen
                     </Button>
                   </div>
                 )}
