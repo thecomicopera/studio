@@ -9,9 +9,12 @@ import {
   Loader2,
   X,
   Volume2,
+  Volume1,
+  VolumeX,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '../ui/progress';
+import { Slider } from '@/components/ui/slider';
 import FullScreenPlayer from './full-screen-player';
 import { cn } from '@/lib/utils';
 
@@ -31,6 +34,10 @@ export default function QueuePlayer() {
     isPlaying: inlineIsPlaying, 
     setIsPlaying: setInlineIsPlaying,
     currentTime: inlineProgress,
+    volume,
+    setVolume,
+    isMuted,
+    setIsMuted
   } = useAudioPlayer();
 
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -70,6 +77,20 @@ export default function QueuePlayer() {
 
   const handleOpenFullScreen = () => {
     setIsFullScreen(true);
+  };
+
+  const handleVolumeChange = (value: number[]) => {
+    const newVolume = value[0];
+    setVolume(newVolume);
+    if (isMuted && newVolume > 0) {
+      setIsMuted(false);
+    }
+  };
+
+  const getVolumeIcon = () => {
+    if (isMuted || volume === 0) return <VolumeX className="w-4 h-4" />;
+    if (volume < 0.5) return <Volume1 className="w-4 h-4" />;
+    return <Volume2 className="w-4 h-4" />;
   };
 
   // Get unified status and progress
@@ -118,6 +139,25 @@ export default function QueuePlayer() {
             </p>
           </div>
           
+          <div className="hidden sm:flex items-center gap-2 w-32 px-2" onClick={(e) => e.stopPropagation()}>
+            <Button 
+                variant="ghost" 
+                size="icon-sm" 
+                onClick={() => setIsMuted(!isMuted)} 
+                className="h-8 w-8 text-muted-foreground hover:text-primary"
+            >
+                {getVolumeIcon()}
+            </Button>
+            <Slider
+                value={[isMuted ? 0 : volume]}
+                onValueChange={handleVolumeChange}
+                max={1}
+                step={0.05}
+                className="flex-1"
+                aria-label="Volume"
+            />
+          </div>
+
           <div className="flex items-center gap-1">
             <Button 
                 variant="ghost" 

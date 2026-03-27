@@ -49,10 +49,10 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     }
   }, 10000);
 
+  // Sync audio element volume with global state
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-
     audio.muted = isMuted;
     audio.volume = volume;
   }, [volume, isMuted]);
