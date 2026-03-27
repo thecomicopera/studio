@@ -11,6 +11,7 @@ import { useFirebase } from '@/firebase';
 import { useAuth } from '@/context/auth-context';
 import { setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { useFeeds } from '@/context/feeds-context';
+import { Loader2 } from 'lucide-react';
 
 interface AudioPlayerProps {
   item: FeedItem;
@@ -30,6 +31,8 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     setActiveMedia,
     isPlaying, 
     setIsPlaying, 
+    isLoading,
+    setIsLoading,
     currentTime, 
     setCurrentTime,
     volume,
@@ -68,8 +71,18 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
         setCurrentTime(audio.currentTime);
       }
     };
+
+    const handleWaiting = () => {
+      if (isCurrentPlayerActive) setIsLoading(true);
+    };
+
+    const handleCanPlay = () => {
+      if (isCurrentPlayerActive) setIsLoading(false);
+    };
     
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+    audio.addEventListener('waiting', handleWaiting);
+    audio.addEventListener('canplay', handleCanPlay);
 
     if (audio.readyState >= 1) {
         handleLoadedMetadata();
@@ -77,8 +90,10 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
 
     return () => {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+      audio.removeEventListener('waiting', handleWaiting);
+      audio.removeEventListener('canplay', handleCanPlay);
     };
-  }, [item.guid, item.playbackProgress, isCurrentPlayerActive, setCurrentTime]);
+  }, [item.guid, item.playbackProgress, isCurrentPlayerActive, setCurrentTime, setIsLoading]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -125,6 +140,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       setActivePlayer({ id: item.guid, ref: audioRef });
       setActiveMedia({ id: item.guid, item, type: 'audio', ref: audioRef });
       setIsPlaying(true);
+      setIsLoading(true); // Optimistic loading state
     }
   };
 
@@ -171,11 +187,19 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
       <div className="flex items-center gap-4">
         <button
           onClick={togglePlayPause}
-          className="flex-shrink-0 transition-transform active:scale-95"
+          className="flex-shrink-0 transition-transform active:scale-95 relative"
           aria-label={isCurrentPlayerActive && isPlaying ? 'Pause' : 'Play'}
           disabled={!isReady && !isCurrentPlayerActive}
         >
-          {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
+          {isCurrentPlayerActive && isLoading ? (
+            <div className="h-10 w-10 flex items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          ) : isCurrentPlayerActive && isPlaying ? (
+            <PauseIcon />
+          ) : (
+            <PlayIcon />
+          )}
         </button>
         
         <div className="flex-1 space-y-1">

@@ -33,6 +33,7 @@ export default function QueuePlayer() {
     setActiveMedia, 
     isPlaying: inlineIsPlaying, 
     setIsPlaying: setInlineIsPlaying,
+    isLoading: inlineIsLoading,
     currentTime: inlineProgress,
     volume,
     setVolume,
@@ -70,8 +71,12 @@ export default function QueuePlayer() {
       if (isQueueActive) {
         clearQueue();
       } else {
-        if (activeMedia?.ref?.current) activeMedia.ref.current.pause();
+        if (activeMedia?.ref?.current) {
+          activeMedia.ref.current.pause();
+          activeMedia.ref.current.currentTime = 0;
+        }
         setActiveMedia(null);
+        setInlineIsPlaying(false);
       }
   };
 
@@ -95,7 +100,7 @@ export default function QueuePlayer() {
 
   // Get unified status and progress
   const isPlaying = isQueueActive ? (queueStatus === PlayerStatus.PLAYING) : inlineIsPlaying;
-  const isLoading = isQueueActive && queueStatus === PlayerStatus.LOADING;
+  const isLoading = (isQueueActive && queueStatus === PlayerStatus.LOADING) || (isInlineActive && inlineIsLoading);
   
   // Progress calculation for the mini bar
   let progressPercent = 0;
@@ -125,7 +130,7 @@ export default function QueuePlayer() {
                 <Volume2 className="h-5 w-5 text-muted-foreground" />
               </div>
             )}
-            {isPlaying && (
+            {isPlaying && !isLoading && (
                <div className="absolute -bottom-1 -right-1 h-3 w-3 bg-primary rounded-full border-2 border-background animate-pulse" />
             )}
           </div>

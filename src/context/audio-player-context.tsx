@@ -18,6 +18,8 @@ interface AudioPlayerContextType {
   setActiveMedia: (media: ActiveMedia | null) => void;
   isPlaying: boolean;
   setIsPlaying: (playing: boolean) => void;
+  isLoading: boolean;
+  setIsLoading: (loading: boolean) => void;
   currentTime: number;
   setCurrentTime: (time: number) => void;
   volume: number;
@@ -32,6 +34,7 @@ export const AudioPlayerProvider = ({ children }: { children: React.ReactNode })
   const [activePlayer, setActivePlayerState] = useState<{ id: string; ref: React.RefObject<HTMLAudioElement | HTMLVideoElement> } | null>(null);
   const [activeMedia, setActiveMedia] = useState<ActiveMedia | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolumeState] = useState(1);
   const [isMuted, setIsMutedState] = useState(false);
@@ -75,6 +78,8 @@ export const AudioPlayerProvider = ({ children }: { children: React.ReactNode })
         setActiveMedia,
         isPlaying, 
         setIsPlaying, 
+        isLoading,
+        setIsLoading,
         currentTime, 
         setCurrentTime,
         volume,
