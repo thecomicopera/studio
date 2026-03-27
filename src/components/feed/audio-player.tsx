@@ -3,10 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { FeedItem } from '@/lib/types';
 import { PlayIcon } from '@/components/icons/play-icon';
 import { PauseIcon } from '@/components/icons/pause-icon';
-import { Rewind, FastForward, Volume2, Volume1, VolumeX } from 'lucide-react';
 import { useAudioPlayer } from '@/context/audio-player-context';
-import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
 import ChapterList from './chapter-list';
 import { savePlaybackProgressForUser } from '@/lib/firestore';
 import { useThrottle } from '@/hooks/use-throttle';
@@ -36,9 +33,7 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     currentTime, 
     setCurrentTime,
     volume,
-    setVolume,
     isMuted,
-    setIsMuted
   } = useAudioPlayer();
 
   const isCurrentPlayerActive = activePlayer?.id === item.guid;
@@ -146,18 +141,6 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     }
   };
 
-  const handleSeekRelative = (offset: number) => {
-    if (audioRef.current) {
-      if (!isCurrentPlayerActive) {
-        setActivePlayer({ id: item.guid, ref: audioRef });
-        setActiveMedia({ id: item.guid, item, type: 'audio', ref: audioRef });
-        setIsPlaying(true);
-      }
-      const newTime = audioRef.current.currentTime + offset;
-      audioRef.current.currentTime = Math.max(0, Math.min(newTime, duration));
-    }
-  };
-  
   const handleChapterSelect = (time: number) => {
     if (audioRef.current) {
       if (!isCurrentPlayerActive) {
@@ -176,82 +159,51 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
   };
 
-  const handleVolumeChange = (value: number[]) => {
-    const newVolume = value[0];
-    setVolume(newVolume);
-    if (isMuted && newVolume > 0) {
-      setIsMuted(false);
-    }
-  };
-
-  const getVolumeIcon = () => {
-    if (isMuted || volume === 0) return <VolumeX className="w-3 h-3 sm:w-4 sm:h-4" />;
-    if (volume < 0.5) return <Volume1 className="w-3 h-3 sm:w-4 sm:h-4" />;
-    return <Volume2 className="w-3 h-3 sm:w-4 sm:h-4" />;
-  };
-
   const displayTime = isCurrentPlayerActive ? currentTime : (item.playbackProgress || 0);
   
   return (
-    <div className="mt-4 p-3 bg-secondary/50 backdrop-blur-md rounded-xl space-y-2 border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.3)]">
+    <div className="mt-4 p-4 bg-secondary/10 backdrop-blur-sm rounded-2xl border border-white/5 shadow-sm">
        <audio
           ref={audioRef}
           src={item.enclosure?.url}
           preload="metadata"
         />
-      <div className="flex items-center gap-2 sm:gap-3">
-        <div className="flex items-center gap-0 sm:gap-1">
-            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(-10)} className="w-7 h-7 sm:w-8 sm:h-8" aria-label="Rewind 10 seconds">
-                <Rewind className="w-3 h-3 sm:w-4 sm-h-4" />
-            </Button>
-            <button
-            onClick={togglePlayPause}
-            className="flex-shrink-0"
-            aria-label={isCurrentPlayerActive && isPlaying ? 'Pause' : 'Play'}
-            disabled={!isReady && !isCurrentPlayerActive}
-            >
-            {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
-            </button>
-            <Button variant="ghost" size="icon-sm" onClick={() => handleSeekRelative(30)} className="w-7 h-7 sm:w-8 sm:h-8" aria-label="Fast-forward 30 seconds">
-                <FastForward className="w-3 h-3 sm:w-4 sm-h-4" />
-            </Button>
-        </div>
-        <div className="w-full flex flex-col justify-center">
+      <div className="flex items-center gap-4">
+        <button
+          onClick={togglePlayPause}
+          className="flex-shrink-0 transition-transform active:scale-95"
+          aria-label={isCurrentPlayerActive && isPlaying ? 'Pause' : 'Play'}
+          disabled={!isReady && !isCurrentPlayerActive}
+        >
+          {isCurrentPlayerActive && isPlaying ? <PauseIcon /> : <PlayIcon />}
+        </button>
+        
+        <div className="flex-1 space-y-1">
+            <div className="flex justify-between items-center text-[10px] uppercase tracking-widest text-muted-foreground/60 font-bold">
+                <span>{formatTime(displayTime)}</span>
+                <span>{formatTime(duration)}</span>
+            </div>
             <input
               type="range"
               min="0"
               max={duration || 0}
               value={displayTime}
               onChange={handleSeek}
-              className="w-full h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary"
+              className="w-full h-1.5 bg-muted/40 rounded-full appearance-none cursor-pointer accent-primary hover:accent-primary/80 transition-all"
               style={{ backgroundSize: `${(displayTime / duration) * 100}% 100%` }}
               aria-label="Seek audio"
             />
-            <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                <span>{formatTime(displayTime)}</span>
-                <span>{formatTime(duration)}</span>
-            </div>
-        </div>
-        <div className="flex items-center gap-1 w-28 flex-shrink-0">
-            <Button variant="ghost" size="icon-sm" onClick={() => setIsMuted(!isMuted)} className="w-7 h-7 sm:w-8 sm:h-8" aria-label={isMuted ? 'Unmute' : 'Mute'}>
-                {getVolumeIcon()}
-            </Button>
-            <Slider
-                value={[isMuted ? 0 : volume]}
-                onValueChange={handleVolumeChange}
-                max={1}
-                step={0.05}
-                className="w-full"
-                aria-label="Volume"
-            />
         </div>
       </div>
+
        {item.chapters && item.chapters.length > 0 && (
-          <ChapterList 
-            chapters={item.chapters}
-            onChapterSelect={handleChapterSelect}
-            currentTime={displayTime}
-          />
+          <div className="mt-2 border-t border-white/5 pt-2">
+            <ChapterList 
+              chapters={item.chapters}
+              onChapterSelect={handleChapterSelect}
+              currentTime={displayTime}
+            />
+          </div>
         )}
     </div>
   );
