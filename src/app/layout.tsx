@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Crimson_Pro } from 'next/font/google';
 import './globals.css';
-import { Toaster } from '@/components/ui/toaster';
 import Providers from '@/components/providers';
 
 const bodyFont = Inter({ 
@@ -32,11 +31,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${bodyFont.variable} ${headlineFont.variable} font-body antialiased selection:bg-primary/20`}
+        className={`${bodyFont.variable} ${headlineFont.variable} font-body antialiased selection:bg-primary/20 overflow-x-hidden`}
       >
         <Providers>
           {children}
-          <Toaster />
         </Providers>
       </body>
     </html>

@@ -6,6 +6,7 @@ import { AudioPlayerProvider } from '@/context/audio-player-context';
 import { QueueProvider } from '@/context/queue-context';
 import { FeedsProvider } from '@/context/feeds-context';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { Toaster } from '@/components/ui/toaster';
 import { Suspense } from 'react';
 
 /**
@@ -24,6 +25,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
               <AudioPlayerProvider>
                 <QueueProvider>
                   {children}
+                  <Toaster />
                 </QueueProvider>
               </AudioPlayerProvider>
             </ThemeProvider>
