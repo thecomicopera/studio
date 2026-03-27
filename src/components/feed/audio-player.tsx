@@ -12,6 +12,7 @@ import { useAuth } from '@/context/auth-context';
 import { setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { useFeeds } from '@/context/feeds-context';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface AudioPlayerProps {
   item: FeedItem;
@@ -178,7 +179,10 @@ export default function AudioPlayer({ item }: AudioPlayerProps) {
   const displayTime = isCurrentPlayerActive ? currentTime : (item.playbackProgress || 0);
   
   return (
-    <div className="mt-4 p-4 bg-secondary/10 backdrop-blur-sm rounded-2xl border border-white/5 shadow-sm">
+    <div className={cn(
+        "mt-4 p-4 transition-all duration-300 rounded-2xl border",
+        isCurrentPlayerActive ? "bg-primary/5 border-primary/20 active-glow" : "bg-secondary/10 border-white/5"
+      )}>
        <audio
           ref={audioRef}
           src={item.enclosure?.url}

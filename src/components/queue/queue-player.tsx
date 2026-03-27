@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQueue, PlayerStatus } from '@/context/queue-context';
 import { useAudioPlayer } from '@/context/audio-player-context';
 import {
@@ -113,7 +113,8 @@ export default function QueuePlayer() {
   return (
     <>
     <div 
-        className="fixed bottom-0 left-0 right-0 z-50 cursor-pointer animate-in slide-in-from-bottom duration-300"
+        key={currentItem.guid}
+        className="fixed bottom-0 left-0 right-0 z-50 cursor-pointer animate-transfer"
         onClick={handleOpenFullScreen}
     >
       <div className="bg-card/90 backdrop-blur-xl border-t border-border/50 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
