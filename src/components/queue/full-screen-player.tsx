@@ -122,8 +122,8 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-full h-full max-h-full flex flex-col p-0 sm:rounded-none border-0 bg-background/95 backdrop-blur-xl">
-           <div className="p-4 flex items-center justify-between">
+        <DialogContent className="max-w-full h-[100dvh] flex flex-col p-0 sm:rounded-none border-0 bg-background/95 backdrop-blur-xl overflow-hidden">
+           <div className="p-4 flex items-center justify-between flex-shrink-0">
                 <Button variant="ghost" size="icon" onClick={onClose} className="h-10 w-10" aria-label="Close player">
                     <ChevronDown className="h-6 w-6" />
                 </Button>
@@ -146,8 +146,8 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                 </Sheet>
            </div>
            
-           <div className="flex-grow flex flex-col items-center justify-center p-8 gap-10">
-                <div className="relative w-full max-w-sm aspect-square shadow-2xl rounded-3xl overflow-hidden group">
+           <div className="flex-grow flex flex-col items-center justify-center p-8 gap-8 overflow-y-auto min-h-0">
+                <div className="relative w-full max-w-sm aspect-square shadow-2xl rounded-3xl overflow-hidden group flex-shrink-0">
                     {currentItem.thumbnailUrl ? (
                         <img src={currentItem.thumbnailUrl} alt={currentItem.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                     ) : (
@@ -157,13 +157,13 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                     )}
                     <div className="absolute inset-0 bg-black/5" />
                 </div>
-                <div className="w-full text-center space-y-2">
-                    <h2 className="text-3xl font-bold tracking-tight px-4 leading-tight">{currentItem.title}</h2>
+                <div className="w-full text-center space-y-2 flex-shrink-0 pb-4">
+                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight px-4 leading-tight">{currentItem.title}</h2>
                     <p className="text-lg text-primary font-medium">{currentItem.feedName || currentItem.feedTitle}</p>
                 </div>
            </div>
 
-           <div className="p-8 pb-12 space-y-8 bg-card/30 rounded-t-[3rem] border-t border-white/10 shadow-inner">
+           <div className="p-6 md:p-8 pb-10 md:pb-12 space-y-6 md:space-y-8 bg-card/30 rounded-t-[2rem] md:rounded-t-[3rem] border-t border-white/10 shadow-inner flex-shrink-0">
                 <div className="space-y-4">
                     <Slider
                         value={[currentProgress]}
@@ -179,36 +179,36 @@ export default function FullScreenPlayer({ isOpen, onClose }: FullScreenPlayerPr
                     </div>
                 </div>
 
-                <div className="flex items-center justify-center gap-4">
-                    <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(-15)} className="h-14 w-14 rounded-full" aria-label="Rewind 15 seconds">
-                        <Rewind className="h-7 w-7" />
+                <div className="flex items-center justify-center gap-2 md:gap-4">
+                    <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(-15)} className="h-10 w-10 md:h-14 md:w-14 rounded-full" aria-label="Rewind 15 seconds">
+                        <Rewind className="h-6 w-6 md:h-7 md:w-7" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={isQueueActive ? playPrevious : undefined} disabled={!isQueueActive} className="h-14 w-14 rounded-full" aria-label="Previous track">
-                        <SkipBack className="h-7 w-7" />
+                    <Button variant="ghost" size="icon" onClick={isQueueActive ? playPrevious : undefined} disabled={!isQueueActive} className="h-10 w-10 md:h-14 md:w-14 rounded-full" aria-label="Previous track">
+                        <SkipBack className="h-6 w-6 md:h-7 md:w-7" />
                     </Button>
                     <Button 
                         onClick={handleTogglePlayPause} 
-                        className="h-24 w-24 rounded-full bg-primary text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-all duration-200" 
+                        className="h-20 w-20 md:h-24 md:w-24 rounded-full bg-primary text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-all duration-200" 
                         aria-label={isPlaying ? 'Pause' : 'Play'}
                     >
                     {isLoading ? (
-                        <Loader2 className="h-12 w-12 animate-spin" />
+                        <Loader2 className="h-10 w-10 md:h-12 md:w-12 animate-spin" />
                     ) : isPlaying ? (
-                        <Pause className="h-12 w-12 fill-current" />
+                        <Pause className="h-10 w-10 md:h-12 md:w-12 fill-current" />
                     ) : (
-                        <Play className="h-12 w-12 fill-current ml-1" />
+                        <Play className="h-10 w-10 md:h-12 md:w-12 fill-current ml-1" />
                     )}
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={isQueueActive ? playNext : undefined} disabled={!isQueueActive} className="h-14 w-14 rounded-full" aria-label="Next track">
-                        <SkipForward className="h-7 w-7" />
+                    <Button variant="ghost" size="icon" onClick={isQueueActive ? playNext : undefined} disabled={!isQueueActive} className="h-10 w-10 md:h-14 md:w-14 rounded-full" aria-label="Next track">
+                        <SkipForward className="h-6 w-6 md:h-7 md:w-7" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(30)} className="h-14 w-14 rounded-full" aria-label="Fast-forward 30 seconds">
-                        <FastForward className="h-7 w-7" />
+                    <Button variant="ghost" size="icon" onClick={() => handleSeekRelative(30)} className="h-10 w-10 md:h-14 md:w-14 rounded-full" aria-label="Fast-forward 30 seconds">
+                        <FastForward className="h-6 w-6 md:h-7 md:w-7" />
                     </Button>
                 </div>
                 
                 <div className="flex items-center gap-6 px-4">
-                    <Button variant="ghost" size="icon" onClick={() => setIsMuted(!isMuted)} className="hover:bg-primary/10" aria-label={isMuted ? 'Unmute' : 'Mute'}>
+                    <Button variant="ghost" size="icon" onClick={() => setIsMuted(!isMuted)} className="hover:bg-primary/10 flex-shrink-0" aria-label={isMuted ? 'Unmute' : 'Mute'}>
                         {getVolumeIcon()}
                     </Button>
                     <Slider
