@@ -11,6 +11,8 @@ import {
   Volume2,
   Volume1,
   VolumeX,
+  Rewind,
+  FastForward,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '../ui/progress';
@@ -26,6 +28,7 @@ export default function QueuePlayer() {
     clearQueue,
     progress: queueProgress,
     duration: queueDuration,
+    seekRelative: queueSeekRelative,
   } = useQueue();
   
   const { 
@@ -63,6 +66,16 @@ export default function QueuePlayer() {
         activeMedia.ref.current.play();
       }
       setInlineIsPlaying(!inlineIsPlaying);
+    }
+  };
+
+  const handleSeekRelative = (offset: number) => {
+    if (isQueueActive) {
+      queueSeekRelative(offset);
+    } else if (isInlineActive && activeMedia?.ref?.current) {
+      const audio = activeMedia.ref.current;
+      const newTime = Math.max(0, Math.min(audio.currentTime + offset, audio.duration || 0));
+      audio.currentTime = newTime;
     }
   };
 
@@ -167,6 +180,16 @@ export default function QueuePlayer() {
           <div className="flex items-center gap-1">
             <Button 
                 variant="ghost" 
+                size="icon-sm" 
+                onClick={(e) => { e.stopPropagation(); handleSeekRelative(-15); }} 
+                className="h-10 w-10 hover:bg-primary/10 transition-colors hidden sm:flex"
+                aria-label="Rewind 15 seconds"
+            >
+                <Rewind className="h-4 w-4" />
+            </Button>
+            
+            <Button 
+                variant="ghost" 
                 size="icon" 
                 onClick={handleTogglePlayPause} 
                 className="h-12 w-12 hover:bg-primary/10 hover:text-primary transition-colors"
@@ -179,6 +202,17 @@ export default function QueuePlayer() {
                 <Play className="h-6 w-6 fill-current" />
             )}
             </Button>
+
+            <Button 
+                variant="ghost" 
+                size="icon-sm" 
+                onClick={(e) => { e.stopPropagation(); handleSeekRelative(30); }} 
+                className="h-10 w-10 hover:bg-primary/10 transition-colors hidden sm:flex"
+                aria-label="Fast-forward 30 seconds"
+            >
+                <FastForward className="h-4 w-4" />
+            </Button>
+
             <Button 
                 variant="ghost" 
                 size="icon" 
