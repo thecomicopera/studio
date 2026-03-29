@@ -1,8 +1,8 @@
 /**
- * Pocket Shelf Security Rules
+ * Pocket Feed Security Rules
  * 
- * Enforces strict user ownership of profile data, feeds, and bookmarks.
- * All user data is stored directly within the /users/{userId} document.
+ * Enforces strict user ownership and validates data structure to prevent
+ * injection attacks or excessive document bloat (The 1MB Limit Guard).
  */
 rules_version = '2';
 service cloud.firestore {
@@ -16,13 +16,41 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    /**
+     * Validates the integrity of the user document.
+     * Prevents "Data Injection" by limiting array sizes and verifying types.
+     */
+    function isValidUser(data) {
+      return 
+        // Ensure bookmarks is a list and hasn't exceeded a reasonable cap (e.g., 500 items)
+        data.get('bookmarks', []) is list && 
+        data.get('bookmarks', []).size() <= 500 &&
+        
+        // Ensure feeds is a list and limited to 100 subscriptions
+        data.get('feeds', []) is list &&
+        data.get('feeds', []).size() <= 100 &&
+        
+        // Ensure progress is a map and limited to 1000 items (encoded GUIDs)
+        data.get('progress', {}) is map &&
+        data.get('progress', {}).size() <= 1000 &&
+        
+        // Basic type checks for other profile fields
+        (!('isPremium' in data) || data.isPremium is bool) &&
+        (!('isAdmin' in data) || data.isAdmin is bool);
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false; 
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && (
-        !('id' in request.resource.data) || request.resource.data.id == userId
-      );
+      
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      
+      allow update: if isOwner(userId) && 
+        // Prevent changing the internal ID field
+        (!('id' in request.resource.data) || request.resource.data.id == userId) &&
+        // Validate the incoming structure
+        isValidUser(request.resource.data);
+        
       allow delete: if false; 
     }
   }
