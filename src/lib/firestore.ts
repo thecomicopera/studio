@@ -9,16 +9,14 @@ import {
   arrayRemove,
   type Firestore,
 } from 'firebase/firestore';
-import type { Feed } from './types';
+import type { Feed, FeedItem } from './types';
 
 /**
  * Helper to encode a string to a Firestore-safe base64url string.
- * Uses browser-safe methods (btoa) instead of Node.js Buffer.
  */
 const encodeKey = (key: string): string => {
     if (!key) return '__empty__';
     try {
-        // Standard browser-compatible way to handle UTF-8 strings with btoa
         const utf8Bytes = encodeURIComponent(key).replace(/%([0-9A-F]{2})/g, (match, p1) => {
             return String.fromCharCode(parseInt(p1, 16));
         });
@@ -54,7 +52,6 @@ const decodeKey = (key: string): string => {
     }
 }
 
-// Checks if a user document exists.
 export async function userDocExists(db: Firestore, userId: string): Promise<boolean> {
   if (!db) return false;
   const userDocRef = doc(collection(db, 'users'), userId);
@@ -62,7 +59,6 @@ export async function userDocExists(db: Firestore, userId: string): Promise<bool
   return userDocSnap.exists();
 }
 
-// Gets the document for a user, creating it if it doesn't exist.
 export async function getUserProfile(db: Firestore, userId: string) {
   if (!db) {
     throw new Error('Firestore is not initialized.');
@@ -165,7 +161,11 @@ export async function updateUserProfile(db: Firestore, userId: string, updates: 
   await updateDoc(userDocRef, updates);
 }
 
-export async function getUserBookmarks(db: Firestore, userId: string): Promise<string[]> {
+/**
+ * Gets full bookmarked items for a user.
+ * Using the Array Method ensures we only perform 1 read for the entire list.
+ */
+export async function getUserBookmarks(db: Firestore, userId: string): Promise<FeedItem[]> {
     if (!db) return [];
     try {
         const profile: any = await getUserProfile(db, userId);
@@ -176,21 +176,51 @@ export async function getUserBookmarks(db: Firestore, userId: string): Promise<s
     }
 }
 
-export async function addBookmarkForUser(db: Firestore, userId: string, itemGuid: string): Promise<void> {
+/**
+ * Adds a full article object to the user's bookmarks array.
+ */
+export async function addBookmarkForUser(db: Firestore, userId: string, item: FeedItem): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
     await getUserProfile(db, userId);
+    
+    // Clean up the item object to ensure it only contains Firestore-compatible data
+    const itemToStore = {
+        guid: item.guid,
+        feedUrl: item.feedUrl,
+        feedTitle: item.feedTitle,
+        feedCategory: item.feedCategory,
+        title: item.title,
+        link: item.link,
+        description: item.description || '',
+        pubDate: item.pubDate,
+        thumbnailUrl: item.thumbnailUrl || null,
+        enclosure: item.enclosure || null,
+        readingTime: item.readingTime || null,
+        fullContent: item.fullContent || null,
+    };
+
     await updateDoc(userDocRef, {
-        bookmarks: arrayUnion(itemGuid),
+        bookmarks: arrayUnion(itemToStore),
     });
 }
 
+/**
+ * Removes an article object from the bookmarks array.
+ */
 export async function removeBookmarkForUser(db: Firestore, userId: string, itemGuid: string): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
-    await updateDoc(userDocRef, {
-        bookmarks: arrayRemove(itemGuid),
-    });
+    const profile: any = await getUserProfile(db, userId);
+    
+    if (profile && profile.bookmarks) {
+        const itemToRemove = profile.bookmarks.find((item: any) => item.guid === itemGuid);
+        if (itemToRemove) {
+            await updateDoc(userDocRef, {
+                bookmarks: arrayRemove(itemToRemove),
+            });
+        }
+    }
 }
 
 export async function getPlaybackProgressForUser(db: Firestore, userId: string): Promise<Record<string, number>> {

@@ -3,7 +3,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
-import { getUserFeeds, addFeedForUser, removeFeedForUser, updateUserFeeds, getUserBookmarks, addBookmarkForUser, removeBookmarkForUser, userDocExists, getPlaybackProgressForUser } from '@/lib/firestore';
+import { 
+  getUserFeeds, 
+  addFeedForUser, 
+  removeFeedForUser, 
+  updateUserFeeds, 
+  getUserBookmarks, 
+  addBookmarkForUser, 
+  removeBookmarkForUser, 
+  userDocExists, 
+  getPlaybackProgressForUser 
+} from '@/lib/firestore';
 import { useFirebase } from '@/firebase';
 import { getLocalStorageItem, setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { fetchAndParseFeed } from '@/app/actions';
@@ -21,7 +31,6 @@ const defaultFeeds: Feed[] = [
     { url: 'https://archive.org/services/collection-rss.php?collection=no-agenda-show', title: 'No Agenda', category: 'Podcast' },
 ];
 
-// Helper to process tasks with a concurrency limit
 async function processInConcurrentBatches<T, R>(
   items: T[],
   task: (item: T) => Promise<R>,
@@ -49,7 +58,6 @@ async function processInConcurrentBatches<T, R>(
   return results;
 }
 
-
 export function useFeeds() {
   const { user } = useAuth();
   const { firestore: db } = useFirebase();
@@ -58,7 +66,7 @@ export function useFeeds() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
-  const [bookmarkedGuids, setBookmarkedGuids] = useState<Set<string>>(new Set());
+  const [bookmarkedItems, setBookmarkedItems] = useState<FeedItem[]>([]);
   const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
   const [singleFeedLoading, setSingleFeedLoading] = useState<string | null>(null);
 
@@ -69,12 +77,10 @@ export function useFeeds() {
     }));
   };
 
-  // Function to save feeds to localStorage for logged-out users
   const saveFeedsToLocal = (feedsToSave: Feed[]) => {
     setLocalStorageItem(LOCAL_FEEDS_KEY, JSON.stringify(feedsToSave));
   };
   
-  // Load seen items from local storage on mount
   useEffect(() => {
     const storedGuids = getLocalStorageItem(SEEN_ITEMS_KEY);
     if (storedGuids) {
@@ -86,27 +92,23 @@ export function useFeeds() {
     }
   }, []);
   
-  // Load user-specific data (bookmarks, progress) when user changes
   useEffect(() => {
-    // When user logs out, clear the user-specific data
     if (!user) {
-        setBookmarkedGuids(new Set());
+        setBookmarkedItems([]);
         removeLocalStorageItem(CACHED_ITEMS_KEY);
         removeLocalStorageItem(LAST_FETCH_KEY);
     }
     
     if (user && db) {
         getUserBookmarks(db, user.uid).then(bookmarks => {
-            setBookmarkedGuids(new Set(bookmarks));
+            setBookmarkedItems(bookmarks);
         });
         getPlaybackProgressForUser(db, user.uid).then(progress => {
             setPlaybackProgress(progress);
         });
     } else {
-        setBookmarkedGuids(new Set());
-        // For logged-out users, load progress from localStorage
+        setBookmarkedItems([]);
         const localProgress: Record<string, number> = {};
-        
         const progressKeys: string[] = [];
         if (typeof window !== 'undefined') {
             try {
@@ -120,7 +122,6 @@ export function useFeeds() {
                 console.error(`Error getting keys with prefix "progress-" from localStorage:`, error);
             }
         }
-        
         progressKeys.forEach(key => {
             const guid = key.substring('progress-'.length);
             const progressValue = getLocalStorageItem(key);
@@ -142,22 +143,20 @@ export function useFeeds() {
   }, []);
 
   const markItemAsSeen = useCallback((guid: string) => {
-    if (seenItemGuids.has(guid)) return; // Already seen
+    if (seenItemGuids.has(guid)) return;
 
     const newSeenGuids = new Set(seenItemGuids);
     newSeenGuids.add(guid);
     setSeenItemGuids(newSeenGuids);
     setLocalStorageItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newSeenGuids)));
 
-    // Check if we need to update the feed's hasNewItems status
     const item = items.find(i => i.guid === guid);
     if (!item) return;
 
-    // Check if there are any other unread items in the same feed
     const hasOtherUnread = items.some(i => 
-        i.feedUrl === item.feedUrl && // from the same feed
-        i.guid !== guid &&            // not the current item
-        !newSeenGuids.has(i.guid)     // and is not seen
+        i.feedUrl === item.feedUrl && 
+        i.guid !== guid &&            
+        !newSeenGuids.has(i.guid)     
     );
     
     if (!hasOtherUnread) {
@@ -178,7 +177,6 @@ export function useFeeds() {
       return;
     }
     
-    // Only set loading to true if we are forcing a refresh or have no items.
     if (force || items.length === 0) {
       setIsLoading(true);
     }
@@ -188,7 +186,7 @@ export function useFeeds() {
     const results = await processInConcurrentBatches(
         feedsToUse,
         (feed) => fetchAndParseFeed({ url: feed.url, category: feed.category || 'Uncategorized' }).then(res => ({...res, feedUrl: feed.url})),
-        3 // Concurrency limit
+        3
     );
     
     let allNewItems: FeedItem[] = [];
@@ -209,7 +207,7 @@ export function useFeeds() {
             
             const feedIndex = updatedFeeds.findIndex(f => f.url === feedUrl);
             if (feedIndex !== -1) {
-                updatedFeeds[feedIndex].error = undefined; // Clear previous error
+                updatedFeeds[feedIndex].error = undefined;
                 const hasNew = newItems.some(item => !seenItemGuids.has(item.guid));
                 updatedFeeds[feedIndex].hasNewItems = hasNew;
 
@@ -247,7 +245,6 @@ export function useFeeds() {
   
     try {
       const { items: newItems } = await fetchAndParseFeed({ url: feedUrl, category: feedToRefresh.category });
-      
       const otherItems = items.filter(item => item.feedUrl !== feedUrl);
       const updatedAllItems = [...newItems, ...otherItems];
   
@@ -284,21 +281,17 @@ export function useFeeds() {
         if (user && db) {
           const docExists = await userDocExists(db, user.uid);
           if (!docExists) {
-            // This is a new user, so we set up default feeds.
             await updateUserFeeds(db, user.uid, defaultFeeds);
             initialFeeds = defaultFeeds;
           } else {
-            // Existing user, fetch their feeds. This can now throw an error.
             initialFeeds = await getUserFeeds(db, user.uid);
           }
         } else {
-          // Logic for logged-out user (remains the same)
           const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
           if (localFeedsJSON) {
             try {
               initialFeeds = JSON.parse(localFeedsJSON);
             } catch (e) {
-              console.error("Failed to parse local feeds, using defaults.", e);
               initialFeeds = defaultFeeds;
             }
           } else {
@@ -307,7 +300,6 @@ export function useFeeds() {
           }
         }
 
-        // --- Caching and Refresh Logic ---
         const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
         let loadedFromCache = false;
 
@@ -331,9 +323,7 @@ export function useFeeds() {
             
             setFeeds(assignColorsToFeeds(feedsWithCachedTitles));
             loadedFromCache = true;
-          } catch (e) {
-            console.error("Failed to parse cached items, will fetch from network.", e);
-          }
+          } catch (e) {}
         }
         
         if (!loadedFromCache) {
@@ -351,7 +341,6 @@ export function useFeeds() {
           refreshFeeds(initialFeeds, false);
         }
       } catch (e) {
-        console.error("Failed to load initial feed data:", e);
         setError("Could not load your feed configuration. Please try refreshing the page.");
         setFeeds([]);
         setItems([]);
@@ -360,9 +349,7 @@ export function useFeeds() {
     }
 
     loadFeeds();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, db]);
-
 
   const addFeed = async (newFeedData: { url: string; name?: string; category?: string }): Promise<string> => {
     if (feeds.some((f) => f.url === newFeedData.url)) {
@@ -386,23 +373,19 @@ export function useFeeds() {
     }
     
     setFeeds(assignColorsToFeeds(newFeedList));
-    await refreshFeeds(newFeedList, true); // Force refresh on add
+    await refreshFeeds(newFeedList, true);
     return newFeed.url;
   };
 
   const removeFeed = async (url: string) => {
     const newFeeds = feeds.filter(f => f.url !== url);
-    
     if (user && db) {
         await removeFeedForUser(db, user.uid, url);
     } else {
         saveFeedsToLocal(newFeeds);
     }
-
     setFeeds(newFeeds);
-    setItems((currentItems) =>
-      currentItems.filter((item) => item.feedUrl !== url)
-    );
+    setItems((currentItems) => currentItems.filter((item) => item.feedUrl !== url));
   };
   
   const markFeedAsRead = useCallback((feedUrl: string | null) => {
@@ -429,19 +412,19 @@ export function useFeeds() {
         return;
     };
     
-    setBookmarkedGuids(prev => {
-        const newSet = new Set(prev);
-        if (newSet.has(itemGuid)) {
-            newSet.delete(itemGuid);
-            removeBookmarkForUser(db, user.uid, itemGuid);
-        } else {
-            newSet.add(itemGuid);
-            addBookmarkForUser(db, user.uid, itemGuid);
-        }
-        return newSet;
-    });
+    const isCurrentlyBookmarked = bookmarkedItems.some(i => i.guid === itemGuid);
 
-  }, [user, db]);
+    if (isCurrentlyBookmarked) {
+        setBookmarkedItems(prev => prev.filter(i => i.guid !== itemGuid));
+        await removeBookmarkForUser(db, user.uid, itemGuid);
+    } else {
+        const itemToBookmark = items.find(i => i.guid === itemGuid);
+        if (itemToBookmark) {
+            setBookmarkedItems(prev => [...prev, itemToBookmark]);
+            await addBookmarkForUser(db, user.uid, itemToBookmark);
+        }
+    }
+  }, [user, db, bookmarkedItems, items]);
   
   const reorderFeeds = (newFeeds: Feed[]) => {
     setFeeds(assignColorsToFeeds(newFeeds));
@@ -457,32 +440,23 @@ export function useFeeds() {
     if (!feed) return;
   
     let title = feed.title;
-  
     if (originalUrl !== newUrl) {
-      try {
-        const { title: newTitle } = await fetchAndParseFeed({ url: newUrl, category: newCategory });
-        title = newTitle;
-      } catch (error) {
-        throw error;
-      }
+      const { title: newTitle } = await fetchAndParseFeed({ url: newUrl, category: newCategory });
+      title = newTitle;
     }
   
     const newFeeds = feeds.map(f => {
         if (f.url === originalUrl) {
-          // Create a new object for the updated feed
           const updatedFeed: Feed = {
             ...f,
             url: newUrl,
-            title: title, // Use the potentially updated title
+            title: title,
             category: newCategory,
             isHighlighted: isHighlighted,
           };
-          
-          // Set or remove the custom name
           if (newName && newName.trim()) {
             updatedFeed.name = newName;
           } else {
-            // Explicitly remove the name property if the new name is empty
             delete (updatedFeed as Partial<Feed>).name;
           }
           return updatedFeed;
@@ -491,23 +465,31 @@ export function useFeeds() {
       });
     
     setFeeds(assignColorsToFeeds(newFeeds));
-  
     if (user && db) {
       await updateUserFeeds(db, user.uid, newFeeds);
     } else {
       saveFeedsToLocal(newFeeds);
     }
-  
     await refreshFeeds(newFeeds, true);
   };
 
-  const itemsWithEnrichments = items.map(item => {
+  const bookmarkedGuids = new Set(bookmarkedItems.map(i => i.guid));
+
+  // Merge regular feed items with bookmarks (if from a feed that was removed)
+  const allItems = [...items];
+  bookmarkedItems.forEach(bm => {
+    if (!allItems.some(i => i.guid === bm.guid)) {
+      allItems.push(bm);
+    }
+  });
+
+  const itemsWithEnrichments = allItems.map(item => {
     const parentFeed = feeds.find(f => f.url === item.feedUrl);
     const progress = playbackProgress[item.guid] || 0;
     
     return {
         ...item,
-        feedName: parentFeed?.name || parentFeed?.title,
+        feedName: parentFeed?.name || parentFeed?.title || item.feedTitle,
         isSeen: seenItemGuids.has(item.guid),
         isBookmarked: bookmarkedGuids.has(item.guid),
         playbackProgress: progress,
@@ -515,6 +497,20 @@ export function useFeeds() {
     }
   });
 
-
-  return { feeds, items: itemsWithEnrichments, isLoading, error, addFeed, removeFeed, reorderFeeds, updateFeed, refreshFeeds: () => refreshFeeds(undefined, true), markFeedAsRead, toggleBookmark, singleFeedLoading, refreshSingleFeed, markItemAsSeen };
+  return { 
+    feeds, 
+    items: itemsWithEnrichments, 
+    isLoading, 
+    error, 
+    addFeed, 
+    removeFeed, 
+    reorderFeeds, 
+    updateFeed, 
+    refreshFeeds: () => refreshFeeds(undefined, true), 
+    markFeedAsRead, 
+    toggleBookmark, 
+    singleFeedLoading, 
+    refreshSingleFeed, 
+    markItemAsSeen 
+  };
 }

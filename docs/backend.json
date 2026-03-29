@@ -27,11 +27,28 @@
         "isAdmin": {
           "type": "boolean",
           "description": "Indicates if the user has administrative privileges."
+        },
+        "bookmarks": {
+          "type": "array",
+          "description": "A collection of full article objects saved by the user (Array Method for cost savings).",
+          "items": {
+            "$ref": "#/backend/entities/Article"
+          }
+        },
+        "feeds": {
+          "type": "array",
+          "description": "List of feed subscriptions for the user.",
+          "items": {
+            "$ref": "#/backend/entities/Feed"
+          }
+        },
+        "progress": {
+          "type": "object",
+          "description": "Playback progress for various media items, keyed by encoded GUID."
         }
       },
       "required": [
         "id",
-        "username",
         "email"
       ]
     },
@@ -41,14 +58,6 @@
       "type": "object",
       "description": "Represents an RSS feed that the user is tracking.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Feed entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Feed)"
-        },
         "url": {
           "type": "string",
           "description": "URL of the RSS feed."
@@ -57,14 +66,20 @@
           "type": "string",
           "description": "Title of the RSS feed (obtained from the feed itself)."
         },
+        "name": {
+          "type": "string",
+          "description": "User-defined custom name for the feed."
+        },
         "category": {
           "type": "string",
           "description": "User-defined category for the feed."
+        },
+        "isHighlighted": {
+          "type": "boolean",
+          "description": "Whether the feed is marked for the Highlights dashboard."
         }
       },
       "required": [
-        "id",
-        "userId",
         "url",
         "title",
         "category"
@@ -76,13 +91,13 @@
       "type": "object",
       "description": "Represents an article or podcast episode from an RSS feed.",
       "properties": {
-        "id": {
+        "guid": {
           "type": "string",
-          "description": "Unique identifier for the Article entity."
+          "description": "Unique identifier for the Article."
         },
-        "feedId": {
+        "feedUrl": {
           "type": "string",
-          "description": "Reference to Feed. (Relationship: Feed 1:N Article)"
+          "description": "The URL of the parent feed."
         },
         "title": {
           "type": "string",
@@ -92,32 +107,35 @@
           "type": "string",
           "description": "URL of the article or podcast episode."
         },
-        "publicationDate": {
+        "pubDate": {
           "type": "string",
-          "description": "Date and time the article or podcast episode was published.",
-          "format": "date-time"
+          "description": "Date and time the article was published."
         },
         "description": {
           "type": "string",
-          "description": "Description or summary of the article or podcast episode."
+          "description": "Summary of the article."
         },
-        "isPodcast": {
-          "type": "boolean",
-          "description": "Indicates whether the article is a podcast episode."
-        },
-        "audioUrl": {
+        "fullContent": {
           "type": "string",
-          "description": "URL for the podcast audio file (if applicable)."
+          "description": "The full text content of the article if available."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "URL of the article thumbnail."
+        },
+        "enclosure": {
+          "type": "object",
+          "properties": {
+            "url": { "type": "string" },
+            "type": { "type": "string" },
+            "length": { "type": "string" }
+          }
         }
       },
       "required": [
-        "id",
-        "feedId",
+        "guid",
         "title",
-        "link",
-        "publicationDate",
-        "description",
-        "isPodcast"
+        "link"
       ]
     }
   },
@@ -136,7 +154,7 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profile information. The 'userId' parameter corresponds to the Firebase Authentication UID.",
+          "description": "Stores user profile, subscriptions, and bookmarked articles.",
           "params": [
             {
               "name": "userId",
