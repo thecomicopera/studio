@@ -1,8 +1,8 @@
-
 import {
   collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
   arrayUnion,
@@ -79,6 +79,17 @@ export async function getUserProfile(db: Firestore, userId: string) {
     return defaultProfile;
   }
   return { ...userDocSnap.data(), id: userDocSnap.id };
+}
+
+/**
+ * Administrative function to list all users.
+ * This will only succeed if the caller has the isAdmin flag in Firestore.
+ */
+export async function getAllUsers(db: Firestore): Promise<any[]> {
+  if (!db) return [];
+  const usersRef = collection(db, 'users');
+  const snapshot = await getDocs(usersRef);
+  return snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
 }
 
 export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[]> {
@@ -161,10 +172,6 @@ export async function updateUserProfile(db: Firestore, userId: string, updates: 
   await updateDoc(userDocRef, updates);
 }
 
-/**
- * Gets full bookmarked items for a user.
- * Using the Array Method ensures we only perform 1 read for the entire list.
- */
 export async function getUserBookmarks(db: Firestore, userId: string): Promise<FeedItem[]> {
     if (!db) return [];
     try {
@@ -176,15 +183,11 @@ export async function getUserBookmarks(db: Firestore, userId: string): Promise<F
     }
 }
 
-/**
- * Adds a full article object to the user's bookmarks array.
- */
 export async function addBookmarkForUser(db: Firestore, userId: string, item: FeedItem): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
     await getUserProfile(db, userId);
     
-    // Clean up the item object to ensure it only contains Firestore-compatible data
     const itemToStore = {
         guid: item.guid,
         feedUrl: item.feedUrl,
@@ -205,9 +208,6 @@ export async function addBookmarkForUser(db: Firestore, userId: string, item: Fe
     });
 }
 
-/**
- * Removes an article object from the bookmarks array.
- */
 export async function removeBookmarkForUser(db: Firestore, userId: string, itemGuid: string): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);

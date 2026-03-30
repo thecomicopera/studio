@@ -1,8 +1,8 @@
 /**
  * Pocket Feed Security Rules
  * 
- * Enforces strict user ownership and validates data structure to prevent
- * injection attacks or excessive document bloat (The 1MB Limit Guard).
+ * Enforces strict user ownership and validates data structure.
+ * Now includes administrative overrides for viewing user data.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -17,21 +17,30 @@ service cloud.firestore {
     }
 
     /**
+     * Helper to check if the current user has admin privileges.
+     * Reads the user's own document to verify the isAdmin field.
+     */
+    function isAdmin() {
+      return isSignedIn() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true;
+    }
+
+    /**
      * Validates the integrity of the user document.
      * Prevents "Data Injection" by limiting array sizes and verifying types.
      */
     function isValidUser(data) {
       return 
-        // Ensure bookmarks is a list and hasn't exceeded a reasonable cap (e.g., 500 items)
+        // Ensure bookmarks is a list and hasn't exceeded 500 items
         data.get('bookmarks', []) is list && 
         data.get('bookmarks', []).size() <= 500 &&
         
         // Ensure feeds is a list and limited to 100 subscriptions
-        data.get('feeds', []) is list &&
+        data.get('feeds', []) is list && 
         data.get('feeds', []).size() <= 100 &&
         
-        // Ensure progress is a map and limited to 1000 items (encoded GUIDs)
-        data.get('progress', {}) is map &&
+        // Ensure progress is a map and limited to 1000 items
+        data.get('progress', {}) is map && 
         data.get('progress', {}).size() <= 1000 &&
         
         // Basic type checks for other profile fields
@@ -40,8 +49,11 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; 
+      // Allow owners to see their data, or admins to view any user data.
+      allow get: if isOwner(userId) || isAdmin();
+      
+      // Allow admins to list all users for administrative purposes.
+      allow list: if isAdmin();
       
       allow create: if isOwner(userId) && isValidUser(request.resource.data);
       
