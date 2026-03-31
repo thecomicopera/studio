@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import type { FeedItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useAudioPlayer } from './audio-player-context';
+import { useFeeds } from './feeds-context';
 
 export enum PlayerStatus {
   IDLE,
@@ -50,6 +51,7 @@ const initialState: QueueState = {
 export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
   const [state, setState] = useState<QueueState>(initialState);
   const { toast } = useToast();
+  const { markItemAsSeen } = useFeeds();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { volume, isMuted, setActiveMedia } = useAudioPlayer();
   
@@ -138,6 +140,9 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
   }, [state.status]);
 
   const loadItem = useCallback((item: FeedItem) => {
+    // Populate the history list whenever an item is loaded for playback
+    markItemAsSeen(item.guid);
+    
     setState(prevState => ({
         ...prevState,
         currentItem: item,
@@ -146,7 +151,7 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
         progress: 0,
         duration: 0,
     }));
-  }, []);
+  }, [markItemAsSeen]);
 
   const playItemAtIndex = useCallback((index: number, currentQueue: FeedItem[]) => {
       if (index >= 0 && index < currentQueue.length) {
@@ -168,6 +173,8 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
         if (prevState.queue.some(i => i.guid === item.guid)) {
              if (prevState.currentItem?.guid !== item.guid) {
                  const index = prevState.queue.findIndex(i => i.guid === item.guid);
+                 // If item is already in queue but not playing, start it
+                 markItemAsSeen(item.guid);
                  return { ...prevState, currentItem: item, currentItemIndex: index, status: PlayerStatus.LOADING, progress: 0, duration: 0 };
              }
             return prevState;
@@ -175,6 +182,8 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
 
         const newQueue = [...prevState.queue, item];
         if (prevState.status === PlayerStatus.IDLE) {
+            // First item added, start playing immediately and mark history
+            markItemAsSeen(item.guid);
             return { ...prevState, queue: newQueue, currentItem: item, currentItemIndex: 0, status: PlayerStatus.LOADING };
         }
         return { ...prevState, queue: newQueue };
@@ -189,9 +198,11 @@ export const QueueProvider = ({ children }: { children: React.ReactNode }) => {
         if (prevState.currentItem?.guid === guid) {
             if (newIndex !== null && newIndex < newQueue.length) {
                 const nextItem = newQueue[newIndex];
+                markItemAsSeen(nextItem.guid);
                 return { ...prevState, queue: newQueue, currentItem: nextItem, currentItemIndex: newIndex, status: PlayerStatus.LOADING, progress: 0, duration: 0 };
             } else if (newQueue.length > 0) {
                 const lastItem = newQueue[newQueue.length - 1];
+                markItemAsSeen(lastItem.guid);
                 return { ...prevState, queue: newQueue, currentItem: lastItem, currentItemIndex: newQueue.length - 1, status: PlayerStatus.LOADING, progress: 0, duration: 0 };
             } else {
                 return initialState;

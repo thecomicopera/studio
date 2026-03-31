@@ -54,6 +54,8 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
 
   const handleAddToQueue = (e: React.MouseEvent) => {
     e.stopPropagation();
+    // Mark as seen immediately when clicking Listen to ensure history is populated
+    markItemAsSeen(item.guid);
     addToQueue(item);
     toast({
       title: 'Added to Queue',

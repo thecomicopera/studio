@@ -56,6 +56,8 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   }, [item.description]);
 
   const handleAddToQueue = () => {
+    // Mark as seen immediately when clicking Listen to ensure history is populated
+    markItemAsSeen(item.guid);
     addToQueue(item);
     toast({
       title: 'Added to Queue',
