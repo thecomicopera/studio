@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -10,7 +9,6 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { themes } from '@/lib/themes';
 import { Coffee, Crown, ShieldCheck, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
@@ -18,19 +16,21 @@ import { useFirebase } from '@/firebase';
 import { updateUserProfile } from '@/lib/firestore';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { useFeeds } from '@/context/feeds-context';
 
 function SettingsContent() {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const { profile, user, refreshProfile } = useAuth();
+  const { clearReadHistory } = useFeeds();
   const { firestore: db } = useFirebase();
   const [isUpdating, setIsUpdating] = useState(false);
 
   const handleClearCache = () => {
-    removeLocalStorageItem('seenItemGuids');
+    clearReadHistory();
     toast({
-      title: 'Cache Cleared',
-      description: 'Your "seen" items history has been cleared.',
+      title: 'History Cleared',
+      description: 'Your read history and seen articles markers have been reset.',
     });
   };
 
@@ -138,9 +138,6 @@ function SettingsContent() {
                                 <Label>Self Admin Mode</Label>
                                 <p className="text-xs text-muted-foreground">Keep this enabled to access administrative tools.</p>
                             </div>
-                            <span className="bg-background px-2 text-muted-foreground">
-                            Or continue with
-                            </span>
                             <Switch 
                                 checked={profile?.isAdmin} 
                                 onCheckedChange={(val) => !val && toggleAdminMode(false)}
@@ -181,11 +178,11 @@ function SettingsContent() {
                         <div className="space-y-1">
                             <p className="font-medium">Clear Read History</p>
                             <p className="text-sm text-muted-foreground">
-                                This will permanently delete the record of which articles you've seen.
+                                This will permanently delete your "Recently Read" history and "seen" markers.
                             </p>
                         </div>
                         <Button variant="destructive" className="mt-2 sm:mt-0" onClick={handleClearCache}>
-                            Clear Cache
+                            Clear History
                         </Button>
                     </div>
                 </CardContent>

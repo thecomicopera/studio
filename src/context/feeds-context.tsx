@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext } from 'react';
@@ -15,12 +14,15 @@ interface FeedsContextType {
   addFeed: (newFeedData: { url: string; name?: string; category?: string }) => Promise<string>;
   removeFeed: (url: string) => Promise<void>;
   reorderFeeds: (newFeeds: Feed[]) => void;
-  updateFeed: (originalUrl: string, newName: string, newUrl: string, newCategory: string) => Promise<void>;
+  updateFeed: (originalUrl: string, newName: string, newUrl: string, newCategory: string, isHighlighted: boolean) => Promise<void>;
   refreshFeeds: () => Promise<void>;
   refreshSingleFeed: (feedUrl: string) => Promise<void>;
   markFeedAsRead: (feedUrl: string | null) => void;
   markItemAsSeen: (itemGuid: string) => void;
   toggleBookmark: (itemGuid: string) => Promise<void>;
+  recentlyReadGuids: string[];
+  clearReadHistory: () => void;
+  removeFromReadHistory: (guid: string) => void;
 }
 
 // Create the context with a default undefined value

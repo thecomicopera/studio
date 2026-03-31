@@ -1,9 +1,8 @@
-
 'use client';
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { Play, Share2, Bookmark, BookOpen, ChevronDown, Plus } from 'lucide-react';
+import { Play, Share2, Bookmark, BookOpen, ChevronDown, Plus, Trash2 } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -42,10 +41,12 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue, queue } = useQueue();
-  const { markItemAsSeen } = useFeeds();
+  const { markItemAsSeen, recentlyReadGuids, removeFromReadHistory } = useFeeds();
   const { activeMedia } = useAudioPlayer();
 
   const { handleShare } = useFeedItemActions({ item });
+
+  const isRecentView = recentlyReadGuids.includes(item.guid);
 
   const sanitizedDescription = useMemo(() => {
     if (typeof window !== 'undefined') {
@@ -76,6 +77,15 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const handleExternalLinkClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     markItemAsSeen(item.guid);
+  };
+
+  const handleRemoveFromHistory = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    removeFromReadHistory(item.guid);
+    toast({
+        title: 'Removed from History',
+        description: 'Item removed from your reading history.',
+    });
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
@@ -129,6 +139,16 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
             </AccordionTrigger>
             <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center ml-2">
               <TooltipProvider>
+                {isRecentView && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon-sm" onClick={handleRemoveFromHistory} className="text-muted-foreground hover:text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Remove from History</p></TooltipContent>
+                  </Tooltip>
+                )}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button variant="ghost" size="icon-sm" onClick={() => toggleBookmark(item.guid)}>

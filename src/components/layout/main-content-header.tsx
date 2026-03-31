@@ -1,9 +1,8 @@
-
 'use client';
 
 import type { Feed, ViewMode } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star, EyeOff, Eye } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star, EyeOff, Eye, Trash2 } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Tooltip,
@@ -14,6 +13,8 @@ import {
 import { setLocalStorageItem } from '@/lib/safe-local-storage';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useFeeds } from '@/context/feeds-context';
+import { useToast } from '@/hooks/use-toast';
 
 interface MainContentHeaderProps {
   currentFeedTitle: string;
@@ -50,6 +51,9 @@ export function MainContentHeader({
   hideRead,
   onHideReadToggle,
 }: MainContentHeaderProps) {
+  const { clearReadHistory } = useFeeds();
+  const { toast } = useToast();
+
   const handleViewModeChange = (mode: ViewMode | null) => {
     if (mode) {
       onViewModeChange(mode);
@@ -60,6 +64,14 @@ export function MainContentHeader({
   const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue' || selectedFeedUrl === 'recent';
   const isEditableFeed = currentFeed && !isSpecialView && selectedFeedUrl !== 'highlights';
   const showHideRead = selectedFeedUrl === 'highlights' || !selectedFeedUrl;
+
+  const handleClearHistory = () => {
+    clearReadHistory();
+    toast({
+      title: 'History Cleared',
+      description: 'Your Recently Read history has been reset.',
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -89,6 +101,25 @@ export function MainContentHeader({
                     <Pencil className="h-4 w-4" />
                 </Button>
               </div>
+            )}
+            {selectedFeedUrl === 'recent' && (
+               <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        size="icon-sm" 
+                        onClick={handleClearHistory}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Clear All History</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
             )}
         </div>
         <div className="flex items-center gap-2">

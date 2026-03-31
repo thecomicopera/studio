@@ -1,9 +1,8 @@
-
 'use client';
 import { useState, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
-import { ExternalLink, Play, Share2, Bookmark, BookOpen, Plus } from 'lucide-react';
+import { ExternalLink, Play, Share2, Bookmark, BookOpen, Plus, Trash2 } from 'lucide-react';
 import type { FeedItem } from '@/lib/types';
 import {
   Card,
@@ -38,10 +37,12 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const [imageSrc, setImageSrc] = useState(item.thumbnailUrl);
   const { toast } = useToast();
   const { addToQueue, queue } = useQueue();
-  const { markItemAsSeen } = useFeeds();
+  const { markItemAsSeen, recentlyReadGuids, removeFromReadHistory } = useFeeds();
   const { activeMedia } = useAudioPlayer();
 
   const { handleShare } = useFeedItemActions({ item });
+
+  const isRecentView = recentlyReadGuids.includes(item.guid);
 
   const sanitizedDescription = useMemo(() => {
     if (typeof window !== 'undefined') {
@@ -88,6 +89,15 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
     markItemAsSeen(item.guid);
   };
 
+  const handleRemoveFromHistory = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    removeFromReadHistory(item.guid);
+    toast({
+        title: 'Removed from History',
+        description: 'Item removed from your reading history.',
+    });
+  };
+
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
   const isVideo = item.enclosure && item.enclosure.type.startsWith('video');
   const isModel = item.enclosure && (item.enclosure.type.startsWith('model') || item.enclosure.url.endsWith('.glb'));
@@ -122,6 +132,11 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
           </a>
         </CardTitle>
         <div className="flex items-center flex-shrink-0">
+            {isRecentView && (
+                <Button variant="ghost" size="icon-sm" onClick={handleRemoveFromHistory} aria-label="Remove from history" className="text-muted-foreground hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                </Button>
+            )}
             <Button variant="ghost" size="icon-sm" onClick={handleToggleBookmark} aria-label={item.isBookmarked ? 'Remove bookmark' : 'Bookmark this item'}>
                 <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
             </Button>

@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem } from '@/lib/types';
@@ -154,7 +153,7 @@ export function useFeeds() {
 
     setRecentlyReadGuids(prev => {
         const filtered = prev.filter(g => !guids.includes(g));
-        const updated = [...guids.reverse(), ...filtered].slice(0, 50);
+        const updated = [...guids.slice().reverse(), ...filtered].slice(0, 50);
         setLocalStorageItem(RECENTLY_READ_KEY, JSON.stringify(updated));
         return updated;
     });
@@ -194,6 +193,24 @@ export function useFeeds() {
         }));
     }
   }, [items, seenItemGuids]);
+
+  const clearReadHistory = useCallback(() => {
+    setSeenItemGuids(new Set());
+    setRecentlyReadGuids([]);
+    removeLocalStorageItem(SEEN_ITEMS_KEY);
+    removeLocalStorageItem(RECENTLY_READ_KEY);
+    
+    // Also reset the hasNewItems flag on all feeds since we effectively marked everything as "unread" or just cleared state
+    setFeeds(currentFeeds => currentFeeds.map(f => ({ ...f, hasNewItems: true })));
+  }, []);
+
+  const removeFromReadHistory = useCallback((guid: string) => {
+    setRecentlyReadGuids(prev => {
+        const updated = prev.filter(g => g !== guid);
+        setLocalStorageItem(RECENTLY_READ_KEY, JSON.stringify(updated));
+        return updated;
+    });
+  }, []);
 
   const refreshFeeds = useCallback(async (currentFeedsToRefresh?: Feed[], force = false) => {
     const feedsToUse = currentFeedsToRefresh || feeds;
@@ -538,6 +555,8 @@ export function useFeeds() {
     singleFeedLoading, 
     refreshSingleFeed, 
     markItemAsSeen,
-    recentlyReadGuids 
+    recentlyReadGuids,
+    clearReadHistory,
+    removeFromReadHistory
   };
 }
