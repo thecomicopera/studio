@@ -1,6 +1,7 @@
+
 'use client';
 import { useState, useMemo, memo } from 'react';
-import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star, ListMusic } from 'lucide-react';
+import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star, ListMusic, History } from 'lucide-react';
 import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -35,7 +36,7 @@ export default function FeedList({
   onSelectFeed,
   onClose,
 }: FeedListProps) {
-  const { feeds, reorderFeeds, removeFeed } = useFeeds();
+  const { feeds, reorderFeeds, removeFeed, recentlyReadGuids } = useFeeds();
   const { queue } = useQueue();
   const [draggedItem, setDraggedItem] = useState<Feed | null>(null);
   const [isOverTrash, setIsOverTrash] = useState(false);
@@ -64,7 +65,6 @@ export default function FeedList({
     
     if (draggedIndex === -1) return;
 
-    // Change category if dropped on a different category item
     if (draggedItem.category !== targetItem.category) {
         newFeeds[draggedIndex].category = targetItem.category;
     }
@@ -145,6 +145,17 @@ export default function FeedList({
         >
           <Bookmark className="mr-3 h-5 w-5" />
           <span className="flex-1">Bookmarked</span>
+        </Button>
+        <Button
+          variant={selectedFeedUrl === 'recent' ? 'secondary' : 'ghost'}
+          className="w-full justify-start text-base px-2 py-3"
+          onClick={() => handleSelect('recent')}
+        >
+          <History className="mr-3 h-5 w-5" />
+          <span className="flex-1">Recently Read</span>
+          {recentlyReadGuids.length > 0 && (
+            <Badge variant="outline" className="ml-auto text-[10px] h-5">{recentlyReadGuids.length}</Badge>
+          )}
         </Button>
         {queue.length > 0 && (
           <Button

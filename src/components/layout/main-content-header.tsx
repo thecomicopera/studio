@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Feed, ViewMode } from '@/lib/types';
@@ -56,7 +57,7 @@ export function MainContentHeader({
     }
   };
 
-  const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue';
+  const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue' || selectedFeedUrl === 'recent';
   const isEditableFeed = currentFeed && !isSpecialView && selectedFeedUrl !== 'highlights';
   const showHideRead = selectedFeedUrl === 'highlights' || !selectedFeedUrl;
 

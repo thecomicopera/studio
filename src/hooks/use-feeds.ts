@@ -20,6 +20,7 @@ import { fetchAndParseFeed } from '@/app/actions';
 import { generateColorFromString } from '@/lib/utils';
 
 const SEEN_ITEMS_KEY = 'seenItemGuids';
+const RECENTLY_READ_KEY = 'recentlyReadGuids';
 const LOCAL_FEEDS_KEY = 'localUserFeeds';
 const CACHED_ITEMS_KEY = 'cachedFeedItems';
 const LAST_FETCH_KEY = 'lastFetchTimestamp';
@@ -66,6 +67,7 @@ export function useFeeds() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
+  const [recentlyReadGuids, setRecentlyReadGuids] = useState<string[]>([]);
   const [bookmarkedItems, setBookmarkedItems] = useState<FeedItem[]>([]);
   const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
   const [singleFeedLoading, setSingleFeedLoading] = useState<string | null>(null);
@@ -82,12 +84,21 @@ export function useFeeds() {
   };
   
   useEffect(() => {
-    const storedGuids = getLocalStorageItem(SEEN_ITEMS_KEY);
-    if (storedGuids) {
+    const storedSeen = getLocalStorageItem(SEEN_ITEMS_KEY);
+    if (storedSeen) {
       try {
-        setSeenItemGuids(new Set(JSON.parse(storedGuids)));
+        setSeenItemGuids(new Set(JSON.parse(storedSeen)));
       } catch (e) {
          console.error("Failed to parse seen items from localStorage", e);
+      }
+    }
+
+    const storedRecent = getLocalStorageItem(RECENTLY_READ_KEY);
+    if (storedRecent) {
+      try {
+        setRecentlyReadGuids(JSON.parse(storedRecent));
+      } catch (e) {
+        console.error("Failed to parse recently read items from localStorage", e);
       }
     }
   }, []);
@@ -140,9 +151,24 @@ export function useFeeds() {
       setLocalStorageItem(SEEN_ITEMS_KEY, JSON.stringify(Array.from(newGuids)));
       return newGuids;
     });
+
+    setRecentlyReadGuids(prev => {
+        const filtered = prev.filter(g => !guids.includes(g));
+        const updated = [...guids.reverse(), ...filtered].slice(0, 50);
+        setLocalStorageItem(RECENTLY_READ_KEY, JSON.stringify(updated));
+        return updated;
+    });
   }, []);
 
   const markItemAsSeen = useCallback((guid: string) => {
+    // History Tracking
+    setRecentlyReadGuids(prev => {
+        const filtered = prev.filter(g => g !== guid);
+        const updated = [guid, ...filtered].slice(0, 50);
+        setLocalStorageItem(RECENTLY_READ_KEY, JSON.stringify(updated));
+        return updated;
+    });
+
     if (seenItemGuids.has(guid)) return;
 
     const newSeenGuids = new Set(seenItemGuids);
@@ -511,6 +537,7 @@ export function useFeeds() {
     toggleBookmark, 
     singleFeedLoading, 
     refreshSingleFeed, 
-    markItemAsSeen 
+    markItemAsSeen,
+    recentlyReadGuids 
   };
 }

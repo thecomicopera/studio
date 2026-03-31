@@ -6,6 +6,7 @@ import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
 import { useHotkeys } from './use-hotkeys';
 import { getLocalStorageItem } from '@/lib/safe-local-storage';
 import { useQueue } from '@/context/queue-context';
+import { useFeeds } from '@/context/feeds-context';
 
 export type Selection =
   | { scope: 'group'; id: string | null }
@@ -33,6 +34,7 @@ export function useFeedDisplay({
   hideRead = false,
 }: UseFeedDisplayProps) {
   const { queue } = useQueue();
+  const { recentlyReadGuids } = useFeeds();
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [selection, setSelection] = useState<Selection>({ scope: 'group', id: null });
   const [openAccordions, setOpenAccordions] = useState<string[]>([]);
@@ -64,6 +66,8 @@ export function useFeedDisplay({
       baseItems = items.filter((item) => highlightedFeeds.includes(item.feedUrl));
     } else if (selectedFeedUrl === 'queue') {
       baseItems = queue;
+    } else if (selectedFeedUrl === 'recent') {
+      baseItems = items.filter((item) => recentlyReadGuids.includes(item.guid));
     } else if (selectedFeedUrl) {
       baseItems = items.filter((item) => item.feedUrl === selectedFeedUrl);
     } else if (selectedCategory) {
@@ -75,7 +79,7 @@ export function useFeedDisplay({
     }
     
     return baseItems;
-  }, [items, feeds, selectedFeedUrl, selectedCategory, queue, hideRead]);
+  }, [items, feeds, selectedFeedUrl, selectedCategory, queue, hideRead, recentlyReadGuids]);
 
   const searchedItems = useMemo(() => {
     if (!searchQuery) {
@@ -93,21 +97,29 @@ export function useFeedDisplay({
 
   const sortedItems = useMemo(() => {
     if (selectedFeedUrl === 'queue') {
-        // The queue is already ordered, so don't re-sort it.
         return searchedItems;
     }
+
+    if (selectedFeedUrl === 'recent') {
+        // Sort by the order in the recentlyReadGuids array (most recent first)
+        return [...searchedItems].sort((a, b) => {
+            const indexA = recentlyReadGuids.indexOf(a.guid);
+            const indexB = recentlyReadGuids.indexOf(b.guid);
+            return indexA - indexB;
+        });
+    }
+
     return [...searchedItems].sort((a, b) => {
       const dateA = new Date(a.pubDate || 0).getTime();
       const dateB = new Date(b.pubDate || 0).getTime();
-      return sortOption === 'newest' ? dateB - dateA : dateA - b.pubDate;
+      return sortOption === 'newest' ? dateB - dateA : dateA - dateB;
     });
-  }, [searchedItems, sortOption, selectedFeedUrl]);
+  }, [searchedItems, sortOption, selectedFeedUrl, recentlyReadGuids]);
 
   const isSearching = !!searchQuery;
 
   const groupedItems = useMemo(() => {
     const isHighlightsView = selectedFeedUrl === 'highlights';
-    // When in grid view, we don't want grouped items, even for highlights.
     if (viewMode === 'grid') return null;
     if (selectedFeedUrl && !isHighlightsView) return null;
     if (selectedCategory) return null;
@@ -122,7 +134,6 @@ export function useFeedDisplay({
 
     sortedItems.forEach((item) => {
       if (groups.hasOwnProperty(item.feedUrl)) {
-        // For highlights list view, only show a few items per feed, unless searching.
         if (!isHighlightsView || isSearching || (viewMode === 'list' && groups[item.feedUrl].length < HIGHLIGHTS_ITEM_LIMIT)) {
              groups[item.feedUrl].push(item);
         }
@@ -134,7 +145,7 @@ export function useFeedDisplay({
         ...group,
         items: groups[group.url] || [],
       }))
-      .filter(group => group.items.length > 0) // Only show groups with items
+      .filter(group => group.items.length > 0)
       .sort((a, b) => {
         const newestA =
           a.items.length > 0 ? new Date(a.items[0].pubDate || 0).getTime() : -1;
@@ -151,10 +162,7 @@ export function useFeedDisplay({
             setOpenAccordions([]);
             return;
         }
-        
-        // Start with all accordions closed to create a "book spine" browsing experience.
         setOpenAccordions([]);
-
     }, [groupedItems, isClient]);
 
 
@@ -168,6 +176,7 @@ export function useFeedDisplay({
     if (selectedFeedUrl === 'bookmarks') return 'Bookmarked';
     if (selectedFeedUrl === 'highlights') return 'Highlights';
     if (selectedFeedUrl === 'queue') return 'Playback Queue';
+    if (selectedFeedUrl === 'recent') return 'Recently Read';
     if (selectedCategory) return selectedCategory;
     if (currentFeed) return currentFeed.name || currentFeed.title;
     return 'All Feeds';
@@ -240,10 +249,9 @@ export function useFeedDisplay({
       const item = sortedItems.find((i) => i.guid === selection.id);
       if (!item) return;
 
-      // If in grouped view and the item's accordion is closed, open it first.
       if (groupedItems && !openAccordions.includes(item.feedUrl)) {
         setOpenAccordions((prev) => [...prev, item.feedUrl]);
-        return; // Stop here, don't open the link yet.
+        return;
       }
       
       if (item.fullContent && !item.enclosure?.type.startsWith('audio') && !item.enclosure?.type.startsWith('video')) {
