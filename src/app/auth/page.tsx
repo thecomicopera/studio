@@ -32,7 +32,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useFirebase } from '@/firebase';
-import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -69,12 +68,31 @@ export default function AuthPage() {
     },
   });
 
+  const handleAuthError = (error: any) => {
+    let description = error.message;
+
+    // Specific handling for common custom domain errors
+    if (error.code === 'auth/unauthorized-domain') {
+      description = "This domain (pocketfeed.app) is not authorized for sign-in in the Firebase Console. Please add it to Authentication > Settings > Authorized domains.";
+    } else if (error.code === 'auth/operation-not-allowed') {
+      description = "The requested sign-in provider (e.g., Google) is not enabled in the Firebase Console.";
+    } else if (error.code === 'auth/popup-blocked') {
+      description = "The sign-in popup was blocked by your browser. Please allow popups for this site.";
+    }
+
+    toast({
+      variant: 'destructive',
+      title: 'Authentication Failed',
+      description: description,
+    });
+  };
+
   const handleEmailSubmit = async (values: AuthFormValues) => {
     if (!areServicesAvailable || !auth) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
-        description: 'Firebase is not configured. Authentication is disabled.',
+        description: 'Firebase is not configured properly.',
       });
       return;
     }
@@ -92,11 +110,7 @@ export default function AuthPage() {
       }
       router.push('/');
     } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Failed',
-        description: error.message,
-      });
+      handleAuthError(error);
     } finally {
       setIsEmailLoading(false);
     }
@@ -107,7 +121,7 @@ export default function AuthPage() {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
-        description: 'Firebase is not configured. Authentication is disabled.',
+        description: 'Firebase is not configured properly.',
       });
       return;
     }
@@ -118,11 +132,7 @@ export default function AuthPage() {
       await signInWithPopup(auth, provider);
       router.push('/');
     } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Google Sign-In Failed',
-        description: error.message,
-      });
+      handleAuthError(error);
     } finally {
       setIsGoogleLoading(false);
     }
@@ -135,8 +145,7 @@ export default function AuthPage() {
           <CardHeader className="text-center">
             <CardTitle>Configuration Error</CardTitle>
             <CardDescription>
-              Firebase is not configured. Please add your project credentials to
-              your environment variables to enable authentication.
+              Firebase is not configured. Please ensure your project credentials are set up.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -261,7 +270,7 @@ function AuthCard({
                     </span>
                 </div>
             </div>
-             <Button variant="outline" className="w-full" onClick={onGoogleSubmit} disabled={isLoading}>
+             <Button variant="outline" className="w-full" onClick={onGoogleSignIn} disabled={isLoading}>
                 {isGoogleLoading ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
