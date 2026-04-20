@@ -270,7 +270,7 @@ function AuthCard({
                     </span>
                 </div>
             </div>
-             <Button variant="outline" className="w-full" onClick={onGoogleSignIn} disabled={isLoading}>
+             <Button variant="outline" className="w-full" onClick={onGoogleSubmit} disabled={isLoading}>
                 {isGoogleLoading ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
