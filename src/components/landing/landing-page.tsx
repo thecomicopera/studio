@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -17,7 +16,7 @@ export default function LandingPage() {
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
             <Rss className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="font-headline font-bold text-xl tracking-tight">PocketFeed</span>
+          <span className="font-headline font-bold text-xl tracking-tight">Overlook Viewer</span>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6 items-center">
           <Link className="text-sm font-medium hover:underline underline-offset-4" href="#features">
@@ -42,7 +41,7 @@ export default function LandingPage() {
                   Your Digital Glade.
                 </h1>
                 <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed lg:text-2xl/relaxed">
-                  PocketFeed is a calm, intentional space for the blogs and podcasts you actually care about. Optimized for clarity, built for you.
+                  Overlook Viewer is a calm, intentional space for the blogs and podcasts you actually care about. Optimized for clarity, built for you.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4">
@@ -87,7 +86,7 @@ export default function LandingPage() {
               <div className="space-y-2">
                 <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl font-headline">Intentional over Infinite.</h2>
                 <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed">
-                  Social feeds are designed to keep you scrolling. PocketFeed is designed to help you finish what you started.
+                  Social feeds are designed to keep you scrolling. Overlook Viewer is designed to help you finish what you started.
                 </p>
               </div>
             </div>
@@ -147,7 +146,7 @@ export default function LandingPage() {
       <footer className="w-full py-6 bg-background border-t">
         <div className="container px-4 md:px-6 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} PocketFeed. Built for the open web.
+            &copy; {new Date().getFullYear()} Overlook Viewer. Built for the open web.
           </p>
           <nav className="flex gap-4 sm:gap-6">
             <Link className="text-xs hover:underline underline-offset-4" href="#">Terms of Service</Link>

@@ -19,7 +19,7 @@ const headlineFont = Crimson_Pro({
 });
 
 export const metadata: Metadata = {
-  title: 'PocketFeed',
+  title: 'Overlook Viewer',
   description: 'A calm, intentional space for your digital reading.',
 };
 

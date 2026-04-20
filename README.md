@@ -1,12 +1,12 @@
-# PocketFeed
+# Overlook Viewer
 
-PocketFeed is a calm, airy, desktop-first reading glade for the blogs and podcasts you actually care about.
+Overlook Viewer is a calm, airy, desktop-first reading glade for the blogs and podcasts you actually care about.
 
-Instead of an infinite feed, PocketFeed gives you an intentional space to scan content, dive deep into what interests you, and keep track of your progress—all without the noise of typical social aggregators.
+Instead of an infinite feed, Overlook Viewer gives you an intentional space to scan content, dive deep into what interests you, and keep track of your progress—all without the noise of typical social aggregators.
 
 ## The Vision: Your Digital Glade
 
-In a world of high-friction attention-grabbing, PocketFeed serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics*, regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a clean, optimistic aesthetic.
+In a world of high-friction attention-grabbing, Overlook Viewer serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics* regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a clean, optimistic aesthetic.
 
 ## Features
 
