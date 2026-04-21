@@ -87,8 +87,8 @@ export function useFeedDisplay({
     }
     const lowercasedQuery = searchQuery.toLowerCase();
     return filteredItems.filter(item => {
-      const titleMatch = item.title.toLowerCase().includes(lowercasedQuery);
-      const descriptionMatch = item.description.toLowerCase().includes(lowercasedQuery);
+      const titleMatch = (item.title || '').toLowerCase().includes(lowercasedQuery);
+      const descriptionMatch = (item.description || '').toLowerCase().includes(lowercasedQuery);
       const feedTitleMatch = (item.feedTitle || '').toLowerCase().includes(lowercasedQuery);
       const feedNameMatch = (item.feedName || '').toLowerCase().includes(lowercasedQuery);
       return titleMatch || descriptionMatch || feedTitleMatch || feedNameMatch;
