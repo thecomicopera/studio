@@ -70,8 +70,8 @@ export default function LandingPage() {
             <div className="grid gap-16 lg:grid-cols-3">
               <FeatureCard 
                 icon={<BookOpen className="h-7 w-7 text-primary" />}
-                title="Universal Subscriptions"
-                description="Follow articles, podcasts, and videos from any RSS feed. The open web, unified on your terms."
+                title="Unified Media Support"
+                description="Follow blogs, podcasts, and video channels in one place. Paste any RSS link to add content from across the open web."
               />
               <FeatureCard 
                 icon={<Zap className="h-7 w-7 text-primary" />}
