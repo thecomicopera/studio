@@ -14,12 +14,12 @@ const headlineFont = Crimson_Pro({
   subsets: ['latin'], 
   variable: '--font-headline',
   display: 'swap',
-  weight: ['400', '700'],
+  weight: ['400', '600', '700'],
   preload: true,
 });
 
 export const metadata: Metadata = {
-  title: 'Overlook Viewer',
+  title: 'Overlook',
   description: 'A calm, intentional space for your digital reading.',
 };
 

@@ -54,12 +54,11 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
 
   const handleAddToQueue = (e: React.MouseEvent) => {
     e.stopPropagation();
-    // Mark as seen immediately when clicking Listen to ensure history is populated
     markItemAsSeen(item.guid);
     addToQueue(item);
     toast({
       title: 'Added to Queue',
-      description: `"${item.title}" has been added to your listening glade.`,
+      description: `"${item.title}" added to your listening glade.`,
     });
   };
   
@@ -94,10 +93,6 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const handleRemoveFromHistory = (e: React.MouseEvent) => {
     e.stopPropagation();
     removeFromReadHistory(item.guid);
-    toast({
-        title: 'Removed from History',
-        description: 'Item removed from your reading history.',
-    });
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
@@ -106,58 +101,51 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const isArticle = !isPodcast && !isVideo && !isModel;
   
   const isPlayerActive = queue.length > 0 || !!activeMedia;
-  const cardStyle = item.color ? { borderLeftColor: item.color, borderLeftWidth: '4px' } : {};
 
   return (
     <Card 
       onClick={handleCardClick}
-      style={cardStyle}
       className={cn(
-      "flex flex-col h-full bg-card/80 backdrop-blur-lg rounded-xl shadow-lg border-border/20 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 overflow-hidden",
-      item.isSeen && "opacity-70 hover:opacity-100",
-      isSelected && "border-primary ring-2 ring-primary",
+      "group flex flex-col h-full bg-card hover:bg-card/50 backdrop-blur-sm rounded-[2rem] border-border/10 transition-all duration-700 hover:shadow-2xl hover:-translate-y-1.5 overflow-hidden",
+      item.isSeen && "opacity-60 grayscale-[0.3] hover:opacity-100 hover:grayscale-0",
+      isSelected && "ring-2 ring-primary/40 bg-primary/[0.02]",
       isArticle && item.fullContent && "cursor-pointer"
       )}>
       {isVideo && <VideoPlayer item={item} />}
       {isModel && item.enclosure?.url && <ModelViewer url={item.enclosure.url} />}
-      <CardHeader>
-        <div className='flex justify-between items-start gap-2'>
-        <CardTitle className="text-lg leading-tight">
-          <a
-            href={item.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={handleExternalLinkClick}
-            className="hover:text-primary transition-colors"
-          >
-            {item.title}
-          </a>
-        </CardTitle>
-        <div className="flex items-center flex-shrink-0">
-            {isRecentView && (
-                <Button variant="ghost" size="icon-sm" onClick={handleRemoveFromHistory} aria-label="Remove from history" className="text-muted-foreground hover:text-destructive">
-                    <Trash2 className="h-4 w-4" />
+      <CardHeader className="p-8 pb-4">
+        <div className='flex justify-between items-start gap-4 mb-2'>
+            <CardTitle className="text-xl leading-[1.3] font-headline font-semibold tracking-tight">
+            <a
+                href={item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleExternalLinkClick}
+                className="hover:text-primary transition-colors block"
+            >
+                {item.title}
+            </a>
+            </CardTitle>
+            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                {isRecentView && (
+                    <Button variant="ghost" size="icon-sm" onClick={handleRemoveFromHistory} className="h-8 w-8 rounded-full hover:text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
+                )}
+                <Button variant="ghost" size="icon-sm" onClick={handleToggleBookmark} className="h-8 w-8 rounded-full">
+                    <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
                 </Button>
-            )}
-            <Button variant="ghost" size="icon-sm" onClick={handleToggleBookmark} aria-label={item.isBookmarked ? 'Remove bookmark' : 'Bookmark this item'}>
-                <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
-            </Button>
-            <Button variant="ghost" size="icon-sm" asChild>
-                <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label="Open original article in new tab" onClick={handleExternalLinkClick}>
-                    <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary transition-colors flex-shrink-0" />
-                </a>
-            </Button>
+            </div>
         </div>
-        </div>
-        <CardDescription className="text-xs text-muted-foreground pt-1 flex items-center flex-wrap">
+        <CardDescription className="text-[10px] tracking-widest uppercase font-bold text-muted-foreground/60 flex items-center flex-wrap gap-2">
            <Button
             variant="link"
             onClick={handleRequestEdit}
-            className="p-0 h-auto font-normal text-inherit hover:text-primary"
+            className="p-0 h-auto font-bold text-inherit hover:text-primary uppercase tracking-widest text-[10px]"
           >
             {item.feedName || item.feedTitle}
           </Button>
-          <span className="mx-1.5">&middot;</span>
+          <span>&middot;</span>
           <span>
             {item.pubDate
               ? formatDistanceToNow(new Date(item.pubDate), {
@@ -167,55 +155,49 @@ function FeedItemCard({ item, toggleBookmark, isSelected, onRequestEdit, onReque
           </span>
           {item.readingTime && isArticle && (
             <>
-              <span className="mx-1.5">&middot;</span>
+              <span>&middot;</span>
               <span>{item.readingTime} min read</span>
             </>
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow flex flex-col justify-between gap-4">
-        <div className="flex gap-4">
+      <CardContent className="px-8 pb-8 flex-grow">
+        <div className="flex gap-6">
           {imageSrc && !isVideo && !isModel && (
-            <div className="relative w-24 h-24 flex-shrink-0">
+            <div className="relative w-24 h-24 flex-shrink-0 group-hover:scale-105 transition-transform duration-700">
               <img
                 src={imageSrc}
                 alt={item.title}
-                className="w-full h-full object-cover rounded-md"
+                className="w-full h-full object-cover rounded-2xl shadow-lg shadow-black/5"
                 data-ai-hint="thumbnail image"
                 onError={() => setImageSrc(null)}
                 loading="lazy"
               />
             </div>
           )}
-          <div>
+          <div className="flex-1">
             <p
-              className="text-sm text-muted-foreground line-clamp-4"
+              className="text-sm text-muted-foreground/80 line-clamp-3 leading-relaxed"
               dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
             />
           </div>
         </div>
       </CardContent>
-      <CardFooter className="flex-col items-start gap-3">
-        <div className="flex flex-wrap gap-2">
-            {isPodcast && <Badge variant="secondary">Podcast</Badge>}
-            {isVideo && <Badge variant="secondary">Video</Badge>}
-            {isModel && <Badge variant="secondary">3D Model</Badge>}
-            {isArticle && <Badge variant="secondary">Article</Badge>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <CardFooter className="px-8 pb-8 pt-0 flex flex-col items-start gap-4 border-t border-border/5 pt-6">
+        <div className="flex flex-wrap items-center gap-3">
              {isPodcast && (
-                <Button variant="default" size="sm" onClick={handleAddToQueue} className="shadow-md">
+                <Button variant="default" size="sm" onClick={handleAddToQueue} className="rounded-full px-6 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary transition-all duration-300">
                     {isPlayerActive ? <Plus className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4 fill-current" />}
                     Listen
                 </Button>
             )}
              {isArticle && item.fullContent && (
-                <Button variant="outline" size="sm" onClick={handleOpenReader} className="read-button">
+                <Button variant="outline" size="sm" onClick={handleOpenReader} className="rounded-full px-6 border-border/10 hover:bg-primary/5 transition-all duration-300 read-button">
                     <BookOpen className="mr-2 h-4 w-4" />
                     Read
                 </Button>
              )}
-            <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleShare(); }}>
+            <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleShare(); }} className="rounded-full px-6 hover:bg-accent/10 transition-all duration-300">
                 <Share2 className="mr-2 h-4 w-4" />
                 Share
             </Button>

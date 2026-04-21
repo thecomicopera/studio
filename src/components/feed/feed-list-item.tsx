@@ -56,12 +56,11 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   }, [item.description]);
 
   const handleAddToQueue = () => {
-    // Mark as seen immediately when clicking Listen to ensure history is populated
     markItemAsSeen(item.guid);
     addToQueue(item);
     toast({
       title: 'Added to Queue',
-      description: `"${item.title}" has been added to your listening glade.`,
+      description: `"${item.title}" added to your listening glade.`,
     });
   };
 
@@ -84,10 +83,6 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const handleRemoveFromHistory = (e: React.MouseEvent) => {
     e.stopPropagation();
     removeFromReadHistory(item.guid);
-    toast({
-        title: 'Removed from History',
-        description: 'Item removed from your reading history.',
-    });
   };
 
   const isPodcast = item.enclosure && item.enclosure.type.startsWith('audio');
@@ -96,55 +91,54 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
   const isArticle = !isPodcast && !isVideo && !isModel;
   
   const isPlayerActive = queue.length > 0 || !!activeMedia;
-  const itemStyle = item.color ? { borderLeftColor: item.color, borderLeftWidth: '4px' } : {};
 
   return (
     <Accordion type="single" collapsible className="w-full">
-      <AccordionItem value="item-1" style={itemStyle} className={cn(
-        "border-b-0", 
-        item.isSeen && "opacity-60 hover:opacity-100",
-        isSelected && "bg-primary/10"
+      <AccordionItem value="item-1" className={cn(
+        "border-b border-border/5 px-6 py-2 transition-all duration-300", 
+        item.isSeen && "opacity-50 grayscale-[0.2] hover:opacity-100 hover:grayscale-0",
+        isSelected && "bg-primary/[0.03]"
         )}>
-        <div className="flex items-center p-4 hover:bg-accent/10 focus:bg-accent/10 transition-colors duration-200">
-            <AccordionTrigger className="flex-grow p-0 hover:no-underline [&[data-state=open]>svg.chevron]:rotate-180">
+        <div className="flex items-center hover:bg-accent/5 focus:bg-accent/5 rounded-2xl transition-colors duration-200">
+            <AccordionTrigger className="flex-grow p-4 hover:no-underline group">
                 <div className="flex-grow text-left">
                     <a
                         href={item.link}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={handleExternalLinkClick}
-                        className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
+                        className="font-headline font-semibold text-lg text-foreground group-hover:text-primary transition-colors line-clamp-1 leading-tight"
                     >
                         {item.title}
                     </a>
-                    <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap">
+                    <p className="text-[9px] font-bold tracking-widest uppercase text-muted-foreground/60 mt-1.5 flex items-center flex-wrap gap-2">
                         <Button
                           variant="link"
                           onClick={handleRequestEdit}
-                          className="p-0 h-auto font-normal text-inherit hover:text-primary"
+                          className="p-0 h-auto font-bold text-inherit hover:text-primary uppercase tracking-widest text-[9px]"
                         >
                           {item.feedName || item.feedTitle}
                         </Button>
-                        <span className="mx-1.5">&middot;</span>
+                        <span>&middot;</span>
                         <span>
                         {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
                         </span>
                         {item.readingTime && isArticle && (
                         <>
-                            <span className="mx-1.5">&middot;</span>
+                            <span>&middot;</span>
                             <span>{item.readingTime} min read</span>
                         </>
                         )}
                     </p>
                 </div>
-                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 chevron ml-4" />
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground/40 transition-transform duration-500 chevron ml-4" />
             </AccordionTrigger>
-            <div className="flex items-center flex-shrink-0 gap-1 self-start sm:self-center ml-2">
+            <div className="flex items-center flex-shrink-0 gap-1 ml-4 pr-2">
               <TooltipProvider>
                 {isRecentView && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={handleRemoveFromHistory} className="text-muted-foreground hover:text-destructive">
+                      <Button variant="ghost" size="icon-sm" onClick={handleRemoveFromHistory} className="h-8 w-8 rounded-full text-muted-foreground/40 hover:text-destructive">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
@@ -153,7 +147,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                 )}
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" onClick={() => toggleBookmark(item.guid)}>
+                    <Button variant="ghost" size="icon-sm" onClick={() => toggleBookmark(item.guid)} className="h-8 w-8 rounded-full">
                       <Bookmark className={cn("h-4 w-4", item.isBookmarked && "fill-current text-primary")} />
                     </Button>
                   </TooltipTrigger>
@@ -162,7 +156,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                 {isPodcast && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={handleAddToQueue}>
+                      <Button variant="ghost" size="icon-sm" onClick={handleAddToQueue} className="h-8 w-8 rounded-full">
                         {isPlayerActive ? <Plus className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
                       </Button>
                     </TooltipTrigger>
@@ -172,54 +166,52 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                 {isArticle && item.fullContent && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={handleOpenReader} className="read-button">
+                      <Button variant="ghost" size="icon-sm" onClick={handleOpenReader} className="h-8 w-8 rounded-full read-button">
                         <BookOpen className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent><p>Read in App</p></TooltipContent>
+                    <TooltipContent><p>Read in Overlook</p></TooltipContent>
                   </Tooltip>
                 )}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" onClick={handleShare}>
-                      <Share2 className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent><p>Share</p></TooltipContent>
-                </Tooltip>
               </TooltipProvider>
             </div>
         </div>
         <AccordionContent>
-            <div className="p-4 pt-0">
-                <div className="flex items-start gap-4">
+            <div className="p-6 pt-2">
+                <div className="flex items-start gap-8">
                     {imageSrc && !isVideo && !isModel && (
-                        <div className="relative w-16 h-16 flex-shrink-0">
+                        <div className="relative w-20 h-20 flex-shrink-0">
                         <img
                             src={imageSrc}
                             alt={item.title}
-                            className="w-full h-full object-cover rounded-md"
+                            className="w-full h-full object-cover rounded-2xl shadow-xl shadow-black/5"
                             data-ai-hint="thumbnail image"
                             onError={() => setImageSrc(null)}
                             loading="lazy"
                         />
                         </div>
                     )}
-                    <p
-                        className="text-sm text-muted-foreground"
-                        dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
-                    />
+                    <div className="flex-1 space-y-4">
+                        <p
+                            className="text-sm text-muted-foreground/80 leading-relaxed max-w-2xl"
+                            dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
+                        />
+                        <div className="flex items-center gap-4">
+                             {isPodcast && (
+                                <Button variant="secondary" size="sm" onClick={handleAddToQueue} className="rounded-full px-6 text-[10px] font-bold uppercase tracking-wider">
+                                    {isPlayerActive ? <Plus className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4 fill-current" />}
+                                    Listen Now
+                                </Button>
+                             )}
+                             <Button variant="ghost" size="sm" onClick={handleShare} className="rounded-full px-6 text-[10px] font-bold uppercase tracking-wider opacity-60 hover:opacity-100">
+                                <Share2 className="mr-2 h-4 w-4" />
+                                Share
+                             </Button>
+                        </div>
+                    </div>
                 </div>
-                {isVideo && <div className="mt-2"><VideoPlayer item={item} /></div>}
-                {isModel && item.enclosure?.url && <div className="mt-2 w-full h-64"><ModelViewer url={item.enclosure.url} /></div>}
-                {isPodcast && (
-                  <div className="mt-4 flex justify-end">
-                    <Button variant="outline" size="sm" onClick={handleAddToQueue}>
-                      {isPlayerActive ? <Plus className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4 fill-current" />}
-                      Listen
-                    </Button>
-                  </div>
-                )}
+                {isVideo && <div className="mt-6 rounded-3xl overflow-hidden shadow-2xl"><VideoPlayer item={item} /></div>}
+                {isModel && item.enclosure?.url && <div className="mt-6 w-full h-80 rounded-3xl overflow-hidden"><ModelViewer url={item.enclosure.url} /></div>}
             </div>
         </AccordionContent>
       </AccordionItem>

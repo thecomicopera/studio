@@ -15,7 +15,7 @@ import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 
 /**
- * The root page of the Overlook Viewer application.
+ * The root page of the Overlook application.
  */
 export default function Home() {
   const router = useRouter();
@@ -53,8 +53,8 @@ export default function Home() {
   if (isUserLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="mt-4 text-muted-foreground font-headline animate-pulse">Entering the glade...</p>
+        <Loader2 className="h-12 w-12 animate-spin text-primary/40" />
+        <p className="mt-4 text-muted-foreground font-headline text-xl animate-pulse tracking-wide">Entering the glade...</p>
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background bg-gradient-to-br from-background via-blue-50/10 to-background">
+    <div className="min-h-screen bg-background selection:bg-primary/10">
       <div className="flex">
         <Sidebar
           selectedFeedUrl={selectedFeedUrl}
@@ -77,15 +77,15 @@ export default function Home() {
             selectedCategory={selectedCategory}
             onSelectFeed={handleSelect}
           />
-          <main className="flex-1 container mx-auto p-4 md:p-6 lg:p-8 pb-28">
+          <main className="flex-1 container mx-auto p-6 md:p-8 lg:p-12 pb-32">
             <MainContent
               selectedFeedUrl={selectedFeedUrl}
               selectedCategory={selectedCategory}
             />
           </main>
-          <footer className="py-8 border-t border-border/40">
-            <p className="text-center text-xs text-muted-foreground">
-              Overlook Viewer &copy; {new Date().getFullYear()} &middot; A quiet place for your digital life.
+          <footer className="py-12 border-t border-border/20">
+            <p className="text-center text-xs text-muted-foreground tracking-widest uppercase opacity-50">
+              Overlook &copy; {new Date().getFullYear()} &middot; A quiet place for your digital life.
             </p>
           </footer>
         </div>
