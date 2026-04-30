@@ -22,8 +22,8 @@ function serverSideXmlParse(xml: string) {
     const feedTitle = getText(xml, 'channel > title') || getText(xml, 'feed > title');
     const channelImage = getText(xml, 'channel > image > url');
 
-    // Limit to the top 30 items per feed to optimize performance and prevent massive transfers
-    const itemMatches = [...xml.matchAll(/<(item|entry)>(.*?)<\/\1>/gis)].slice(0, 30);
+    // Increased limit to 100 items per feed to allow for deeper history browsing
+    const itemMatches = [...xml.matchAll(/<(item|entry)>(.*?)<\/\1>/gis)].slice(0, 100);
     
     const items = itemMatches.map(match => {
         const itemXml = match[2];
