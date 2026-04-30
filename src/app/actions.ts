@@ -22,7 +22,10 @@ function serverSideXmlParse(xml: string) {
     const feedTitle = getText(xml, 'channel > title') || getText(xml, 'feed > title');
     const channelImage = getText(xml, 'channel > image > url');
 
-    const items = [...xml.matchAll(/<(item|entry)>(.*?)<\/\1>/gis)].map(match => {
+    // Limit to the top 30 items per feed to optimize performance and prevent massive transfers
+    const itemMatches = [...xml.matchAll(/<(item|entry)>(.*?)<\/\1>/gis)].slice(0, 30);
+    
+    const items = itemMatches.map(match => {
         const itemXml = match[2];
         const guid = getText(itemXml, 'guid') || getText(itemXml, 'id');
         const title = getText(itemXml, 'title');
@@ -74,7 +77,10 @@ export async function fetchAndParseFeed(
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
-            const response = await fetch(feedInfo.url, { cache: 'no-store' });
+            const response = await fetch(feedInfo.url, { 
+                cache: 'no-store',
+                signal: AbortSignal.timeout(15000) // 15s timeout per attempt
+            });
 
             if (!response.ok) {
                 throw new Error(`Failed to fetch feed: ${feedInfo.url} (status: ${response.status})`);
