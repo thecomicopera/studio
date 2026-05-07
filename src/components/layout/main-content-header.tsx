@@ -1,8 +1,8 @@
 'use client';
 
-import type { Feed, ViewMode } from '@/lib/types';
+import type { Feed, ViewMode, FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star, EyeOff, Eye, Trash2 } from 'lucide-react';
+import { RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star, EyeOff, Eye, Trash2 } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Tooltip,
@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useFeeds } from '@/context/feeds-context';
 import { useToast } from '@/hooks/use-toast';
+import ExportDialog from '../export/export-dialog';
 
 interface MainContentHeaderProps {
   currentFeedTitle: string;
@@ -32,6 +33,7 @@ interface MainContentHeaderProps {
   onSearchChange: (query: string) => void;
   hideRead: boolean;
   onHideReadToggle: () => void;
+  sortedItems: FeedItem[];
 }
 
 export function MainContentHeader({
@@ -50,6 +52,7 @@ export function MainContentHeader({
   onSearchChange,
   hideRead,
   onHideReadToggle,
+  sortedItems,
 }: MainContentHeaderProps) {
   const { clearReadHistory } = useFeeds();
   const { toast } = useToast();
@@ -123,6 +126,9 @@ export function MainContentHeader({
             )}
         </div>
         <div className="flex items-center gap-2">
+            {selectedFeedUrl === 'highlights' && (
+              <ExportDialog items={sortedItems} />
+            )}
             <TooltipProvider>
             {showHideRead && (
                 <Tooltip>

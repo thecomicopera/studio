@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -161,6 +160,7 @@ export default function MainContent({
             onSearchChange={setSearchQuery}
             hideRead={hideRead}
             onHideReadToggle={handleHideReadToggle}
+            sortedItems={sortedItems}
           />
           <FeedContent
             error={error}
