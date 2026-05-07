@@ -1,8 +1,9 @@
+
 'use client';
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Rss, BookOpen, Smartphone, Shield, MousePointer2, Zap, ArrowRight } from 'lucide-react';
+import { Rss, BookOpen, Smartphone, Shield, MousePointer2, Zap, ArrowRight, BrainCircuit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import images from '@/app/lib/placeholder-images.json';
@@ -47,7 +48,7 @@ export default function LandingPage() {
                   Your Digital <span className="text-primary italic">Glade</span>.
                 </h1>
                 <p className="mx-auto max-w-2xl text-muted-foreground md:text-xl/relaxed lg:text-2xl/relaxed font-medium">
-                  Overlook is a calm, intentional space for the blogs and podcasts you actually care about. Optimized for clarity, built for you.
+                  Overlook is a calm, intentional space for the blogs and podcasts you actually care about. Optimized for clarity, built for researchers.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
@@ -71,17 +72,17 @@ export default function LandingPage() {
               <FeatureCard 
                 icon={<BookOpen className="h-7 w-7 text-primary" />}
                 title="Unified Media Support"
-                description="Follow blogs, podcasts, and video channels in one place. Paste any RSS link to add content from across the open web."
+                description="Follow blogs, podcasts, and video channels in one place. Intelligent parsing for text, audio, and video formats."
               />
               <FeatureCard 
-                icon={<Zap className="h-7 w-7 text-primary" />}
-                title="Clean Aesthetic"
-                description="A glassy, optimistic interface inspired by nature and clarity. Quiet, airy, and focused."
+                icon={<BrainCircuit className="h-7 w-7 text-primary" />}
+                title="Research Optimized"
+                description="Bundle your highlights into structured Markdown files. Instant ingestion for NotebookLM and AI research tools."
               />
               <FeatureCard 
                 icon={<Smartphone className="h-7 w-7 text-primary" />}
                 title="Desktop-First Design"
-                description="Designed for focus. Scan content like a library and dive deep when you're ready to engage."
+                description="Designed for deep focus. Scan content like a library and dive deep when you're ready to engage."
               />
             </div>
           </div>

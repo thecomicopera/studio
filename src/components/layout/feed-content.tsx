@@ -8,6 +8,8 @@ import { ListView } from './list-view';
 import { GroupedListView } from './grouped-list-view';
 import type { Feed, FeedItem, ViewMode } from '@/lib/types';
 import type { Selection } from '@/hooks/use-feed-display';
+import { Star, FileText, ArrowRight } from 'lucide-react';
+import { Button } from '../ui/button';
 
 interface FeedContentProps {
   isLoading: boolean;
@@ -59,8 +61,7 @@ export function FeedContent({
 
     const effectiveViewMode = useMemo(() => {
         if (!isClient) return 'list'; // Default for SSR
-        // On small screens, always use list view.
-        if (window.matchMedia('(max-width: 767px)').matches) return 'list';
+        if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) return 'list';
         return viewMode;
     }, [viewMode, isClient]);
 
@@ -84,7 +85,6 @@ export function FeedContent({
     return <EmptyState feeds={feeds} selectedFeedUrl={selectedFeedUrl} currentFeedTitle={currentFeedTitle} />;
   }
 
-  // Use grouped view for "All Feeds" or "Highlights" in list mode.
   if (effectiveViewMode === 'list' && groupedItems && (!selectedFeedUrl || selectedFeedUrl === 'highlights')) {
     return (
        <GroupedListView
@@ -101,7 +101,6 @@ export function FeedContent({
     );
   }
   
-  // Use simple list view for single feeds or bookmarks.
   if (effectiveViewMode === 'list') {
      return (
       <ListView
@@ -115,7 +114,6 @@ export function FeedContent({
     );
   }
 
-  // Fallback to GridView for everything else.
   return (
     <GridView
       items={sortedItems}
@@ -164,25 +162,50 @@ const ListSkeleton = () => (
   </div>
 );
 
-const EmptyState = ({ feeds, selectedFeedUrl, currentFeedTitle }: { feeds: Feed[], selectedFeedUrl: string | null, currentFeedTitle: string }) => (
-    <div className="text-center py-16 text-muted-foreground">
-    {selectedFeedUrl === 'bookmarks' ? (
-      <p>You have no bookmarked items.</p>
-    ) : selectedFeedUrl === 'highlights' ? (
-        <>
-            <p>You have no highlighted feeds.</p>
-            <p className="text-sm">Edit a feed to add it to your Highlights.</p>
-        </>
-    ) : feeds.length > 0 ? (
-      <>
-        <p>No articles or podcasts found in {currentFeedTitle}.</p>
-        <p className="text-sm">Try refreshing or checking the feed URL.</p>
-      </>
-    ) : (
-      <>
-        <p>Your feed is empty.</p>
-        <p className="text-sm">Click "Add Feed" to get started.</p>
-      </>
-    )}
-  </div>
-);
+const EmptyState = ({ feeds, selectedFeedUrl, currentFeedTitle }: { feeds: Feed[], selectedFeedUrl: string | null, currentFeedTitle: string }) => {
+    if (selectedFeedUrl === 'highlights') {
+        return (
+            <div className="flex flex-col items-center justify-center py-20 px-6 text-center max-w-lg mx-auto">
+                <div className="bg-primary/5 p-6 rounded-[2.5rem] mb-6">
+                    <Star className="h-12 w-12 text-primary/40" />
+                </div>
+                <h3 className="text-2xl font-headline font-bold mb-3 italic">Your Research Hub is Empty</h3>
+                <p className="text-muted-foreground mb-8">
+                    Mark your high-signal feeds as "Highlights" to build a curated knowledge base.
+                </p>
+                <div className="grid gap-4 w-full text-left">
+                    <div className="flex gap-4 p-4 rounded-2xl bg-muted/30 border border-border/10">
+                        <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">1</div>
+                        <p className="text-sm">Click the <strong>Star</strong> icon on any feed to add it here.</p>
+                    </div>
+                    <div className="flex gap-4 p-4 rounded-2xl bg-muted/30 border border-border/10">
+                        <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">2</div>
+                        <p className="text-sm">Articles will automatically appear in this dashboard.</p>
+                    </div>
+                    <div className="flex gap-4 p-4 rounded-2xl bg-muted/30 border border-border/10">
+                        <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">3</div>
+                        <p className="text-sm">Use the <strong>Export</strong> button to bundle items for <strong>NotebookLM</strong> analysis.</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="text-center py-16 text-muted-foreground">
+        {selectedFeedUrl === 'bookmarks' ? (
+          <p>You have no bookmarked items.</p>
+        ) : feeds.length > 0 ? (
+          <>
+            <p>No articles or podcasts found in {currentFeedTitle}.</p>
+            <p className="text-sm">Try refreshing or checking the feed URL.</p>
+          </>
+        ) : (
+          <>
+            <p>Your feed is empty.</p>
+            <p className="text-sm">Click "Add Feed" to get started.</p>
+          </>
+        )}
+      </div>
+    );
+};
