@@ -67,6 +67,7 @@ export function MainContentHeader({
   const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue' || selectedFeedUrl === 'recent';
   const isEditableFeed = currentFeed && !isSpecialView && selectedFeedUrl !== 'highlights';
   const showHideRead = selectedFeedUrl === 'highlights' || !selectedFeedUrl;
+  const canExport = selectedFeedUrl === 'highlights' || selectedFeedUrl === 'bookmarks';
 
   const handleClearHistory = () => {
     clearReadHistory();
@@ -126,7 +127,7 @@ export function MainContentHeader({
             )}
         </div>
         <div className="flex items-center gap-2">
-            {selectedFeedUrl === 'highlights' && (
+            {canExport && (
               <ExportDialog items={sortedItems} />
             )}
             <TooltipProvider>

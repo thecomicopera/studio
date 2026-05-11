@@ -53,7 +53,7 @@ export default function ExportDialog({ items }: ExportDialogProps) {
       }
 
       // 2. Generate Markdown content
-      let markdown = `# Overlook Export: Highlights\n`;
+      let markdown = `# Overlook Export: Research Collection\n`;
       markdown += `Generated on: ${now.toLocaleDateString()} ${now.toLocaleTimeString()}\n`;
       markdown += `Total Articles: ${filteredItems.length}\n\n`;
       markdown += `--- \n\n`;
@@ -78,7 +78,7 @@ export default function ExportDialog({ items }: ExportDialogProps) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `overlook-highlights-${new Date().toISOString().split('T')[0]}.md`;
+      link.download = `overlook-export-${new Date().toISOString().split('T')[0]}.md`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -86,7 +86,7 @@ export default function ExportDialog({ items }: ExportDialogProps) {
 
       toast({
         title: 'Export Complete',
-        description: `Successfully bundled ${filteredItems.length} articles for NotebookLM.`,
+        description: `Successfully bundled ${filteredItems.length} articles for research.`,
       });
       setOpen(false);
     } catch (error: any) {
@@ -117,7 +117,7 @@ export default function ExportDialog({ items }: ExportDialogProps) {
             <div>
               <DialogTitle className="text-xl font-headline">Prepare Knowledge Base</DialogTitle>
               <DialogDescription>
-                Bundle your highlights for analysis.
+                Bundle your collection for analysis.
               </DialogDescription>
             </div>
           </div>
@@ -142,7 +142,7 @@ export default function ExportDialog({ items }: ExportDialogProps) {
             <div className="flex gap-3 text-muted-foreground">
               <Info className="h-4 w-4 mt-0.5 flex-shrink-0" />
               <p>
-                We'll bundle your highlighted articles into a single Markdown file. This format is optimized for NotebookLM's ingestion and citation systems.
+                We'll bundle your articles into a single Markdown file. This format is optimized for NotebookLM's ingestion and citation systems.
               </p>
             </div>
           </div>
