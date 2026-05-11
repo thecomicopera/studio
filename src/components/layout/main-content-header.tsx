@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Feed, ViewMode, FeedItem } from '@/lib/types';
@@ -171,22 +172,22 @@ export function MainContentHeader({
                 >
                     <Tooltip>
                     <TooltipTrigger asChild>
-                        <ToggleGroupItem value="grid" aria-label="Grid view">
+                        <ToggleGroupItem value="grid" aria-label="Faceview">
                         <LayoutGrid className="h-4 w-4" />
                         </ToggleGroupItem>
                     </TooltipTrigger>
                     <TooltipContent>
-                        <p>Grid View</p>
+                        <p>Faceview</p>
                     </TooltipContent>
                     </Tooltip>
                     <Tooltip>
                     <TooltipTrigger asChild>
-                        <ToggleGroupItem value="list" aria-label="List view">
+                        <ToggleGroupItem value="list" aria-label="Spineview">
                         <List className="h-4 w-4" />
                         </ToggleGroupItem>
                     </TooltipTrigger>
                     <TooltipContent>
-                        <p>List View</p>
+                        <p>Spineview</p>
                     </TooltipContent>
                     </Tooltip>
                 </ToggleGroup>
