@@ -68,7 +68,7 @@ export default function ExportDialog({ items, title }: ExportDialogProps) {
         // Prefer fullContent, fall back to description
         const content = item.fullContent || item.description;
         // Basic cleanup for markdown safety (remove HTML tags)
-        const cleanContent = content.replace(/<[^>]*>/g, '');
+        const cleanContent = content ? content.replace(/<[^>]*>/g, '') : 'No content available.';
         
         markdown += `${cleanContent}\n\n`;
         markdown += `---\n\n`;
