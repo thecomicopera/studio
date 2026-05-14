@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Feed, ViewMode, FeedItem } from '@/lib/types';
@@ -35,6 +34,7 @@ interface MainContentHeaderProps {
   hideRead: boolean;
   onHideReadToggle: () => void;
   sortedItems: FeedItem[];
+  selectedCategory: string | null;
 }
 
 export function MainContentHeader({
@@ -54,6 +54,7 @@ export function MainContentHeader({
   hideRead,
   onHideReadToggle,
   sortedItems,
+  selectedCategory,
 }: MainContentHeaderProps) {
   const { clearReadHistory } = useFeeds();
   const { toast } = useToast();
@@ -68,7 +69,9 @@ export function MainContentHeader({
   const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue' || selectedFeedUrl === 'recent';
   const isEditableFeed = currentFeed && !isSpecialView && selectedFeedUrl !== 'highlights';
   const showHideRead = selectedFeedUrl === 'highlights' || !selectedFeedUrl;
-  const canExport = selectedFeedUrl === 'highlights' || selectedFeedUrl === 'bookmarks';
+  
+  // Can export from Highlights, Bookmarks, or any specific Category
+  const canExport = selectedFeedUrl === 'highlights' || selectedFeedUrl === 'bookmarks' || !!selectedCategory;
 
   const handleClearHistory = () => {
     clearReadHistory();
@@ -129,7 +132,7 @@ export function MainContentHeader({
         </div>
         <div className="flex items-center gap-2">
             {canExport && (
-              <ExportDialog items={sortedItems} />
+              <ExportDialog items={sortedItems} title={currentFeedTitle} />
             )}
             <TooltipProvider>
             {showHideRead && (

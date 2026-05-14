@@ -25,9 +25,10 @@ import { subDays, subMonths, isAfter } from 'date-fns';
 
 interface ExportDialogProps {
   items: FeedItem[];
+  title?: string;
 }
 
-export default function ExportDialog({ items }: ExportDialogProps) {
+export default function ExportDialog({ items, title }: ExportDialogProps) {
   const [open, setOpen] = useState(false);
   const [timeframe, setTimeframe] = useState('7');
   const [isExporting, setIsExporting] = useState(false);
@@ -53,7 +54,7 @@ export default function ExportDialog({ items }: ExportDialogProps) {
       }
 
       // 2. Generate Markdown content
-      let markdown = `# Overlook Export: Research Collection\n`;
+      let markdown = `# Overlook Export: ${title || 'Research Collection'}\n`;
       markdown += `Generated on: ${now.toLocaleDateString()} ${now.toLocaleTimeString()}\n`;
       markdown += `Total Articles: ${filteredItems.length}\n\n`;
       markdown += `--- \n\n`;
@@ -78,7 +79,11 @@ export default function ExportDialog({ items }: ExportDialogProps) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `overlook-export-${new Date().toISOString().split('T')[0]}.md`;
+      
+      // Clean up the title for the filename
+      const safeTitle = (title || 'collection').toLowerCase().replace(/[^a-z0-9]/g, '-');
+      link.download = `overlook-export-${safeTitle}-${new Date().toISOString().split('T')[0]}.md`;
+      
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -117,7 +122,7 @@ export default function ExportDialog({ items }: ExportDialogProps) {
             <div>
               <DialogTitle className="text-xl font-headline">Prepare Knowledge Base</DialogTitle>
               <DialogDescription>
-                Bundle your collection for analysis.
+                Bundle your "{title || 'collection'}" for analysis.
               </DialogDescription>
             </div>
           </div>
