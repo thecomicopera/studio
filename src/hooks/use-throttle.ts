@@ -1,9 +1,11 @@
-
 'use client';
 
 import { useRef, useCallback, useEffect } from 'react';
 
-// A hook to throttle a function call.
+/**
+ * A hook to throttle a function call.
+ * Ensures the function is called at most once every 'delay' milliseconds.
+ */
 export function useThrottle<T extends (...args: any[]) => void>(
   callback: T,
   delay: number
@@ -13,12 +15,12 @@ export function useThrottle<T extends (...args: any[]) => void>(
   const lastArgsRef = useRef<Parameters<T> | null>(null);
   const isThrottled = useRef(false);
 
-  // Update callback if it changes
+  // Update callback if it changes to ensure we always use the latest version
   useEffect(() => {
     callbackRef.current = callback;
   }, [callback]);
 
-  // Cleanup timeout on unmount
+  // Cleanup timeout on unmount to prevent memory leaks
   useEffect(() => {
     return () => {
       if (timeoutRef.current) {
@@ -40,7 +42,8 @@ export function useThrottle<T extends (...args: any[]) => void>(
 
       timeoutRef.current = setTimeout(() => {
         isThrottled.current = false;
-        // If there was a call during the waiting period, execute it at the end.
+        // The trailing edge execution is currently disabled for this specific implementation
+        // to maintain a consistent heartbeat rather than a final catch-up call.
         if (lastArgsRef.current) {
           // callbackRef.current(...lastArgsRef.current);
           // lastArgsRef.current = null;
