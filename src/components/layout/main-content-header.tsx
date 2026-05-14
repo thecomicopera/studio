@@ -70,8 +70,8 @@ export function MainContentHeader({
   const isEditableFeed = currentFeed && !isSpecialView && selectedFeedUrl !== 'highlights';
   const showHideRead = selectedFeedUrl === 'highlights' || !selectedFeedUrl;
   
-  // Can export from Highlights, Bookmarks, or any specific Category (Tag)
-  const canExport = selectedFeedUrl === 'highlights' || selectedFeedUrl === 'bookmarks' || !!selectedCategory;
+  // Can export from All Feeds (null), Highlights, Bookmarks, or any specific Category (Tag)
+  const canExport = selectedFeedUrl === null || selectedFeedUrl === 'highlights' || selectedFeedUrl === 'bookmarks' || !!selectedCategory;
 
   const handleClearHistory = () => {
     clearReadHistory();
