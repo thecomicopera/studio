@@ -1,7 +1,6 @@
-
 'use client';
 import { useState, useMemo, memo } from 'react';
-import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star, ListMusic, History } from 'lucide-react';
+import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star, ListMusic, History, ChevronRight } from 'lucide-react';
 import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -170,42 +169,55 @@ export default function FeedList({
         )}
       </div>
       <Separator className="my-4 flex-shrink-0" />
-      <h3 className="px-4 text-sm font-semibold text-muted-foreground tracking-wider uppercase mb-2 flex-shrink-0">Feeds</h3>
+      <h3 className="px-4 text-[10px] font-bold text-muted-foreground/60 tracking-[0.2em] uppercase mb-4 flex-shrink-0">Research Tags</h3>
       <ScrollArea className="flex-1 min-h-0">
         <TooltipProvider>
         <Accordion type="multiple" className="w-full px-4 pb-4" defaultValue={Object.keys(feedsByCategory)}>
           {Object.entries(feedsByCategory).map(([category, categoryFeeds]) => (
-            <AccordionItem value={category} key={category} className="border-b-0">
-               <div onDragOver={handleDragOver} onDrop={(e) => handleDropOnCategory(e, category)}>
-                <AccordionTrigger className={cn("py-2 hover:no-underline", selectedCategory === category && 'text-primary')}>
-                  <span className="truncate flex-1 text-left">{category}</span>
+            <AccordionItem value={category} key={category} className="border-b-0 mb-1">
+               <div 
+                 onDragOver={handleDragOver} 
+                 onDrop={(e) => handleDropOnCategory(e, category)}
+                 className={cn(
+                   "group flex items-center rounded-xl transition-all duration-300",
+                   selectedCategory === category ? "bg-primary/10 text-primary" : "hover:bg-accent/10"
+                 )}
+               >
+                <div 
+                  className="flex-grow flex items-center py-2 px-3 cursor-pointer"
+                  onClick={() => handleSelect(null, category)}
+                >
+                  <span className="truncate flex-1 text-sm font-semibold tracking-tight">{category}</span>
+                </div>
+                <AccordionTrigger className="py-2 px-3 hover:no-underline flex-shrink-0">
+                  <span className="sr-only">Toggle Feeds in {category}</span>
                 </AccordionTrigger>
               </div>
-              <AccordionContent>
-                <div className="space-y-1" onDragOver={handleDragOver}>
+              <AccordionContent className="pt-1">
+                <div className="space-y-0.5 ml-2 border-l border-border/10 pl-2" onDragOver={handleDragOver}>
                   {categoryFeeds.map((feed) => (
                     <div 
                       key={feed.url} 
-                      className="group flex items-center rounded-md w-full"
+                      className="group flex items-center rounded-lg w-full"
                       draggable
                       onDragStart={(e) => handleDragStart(e, feed)}
                       onDrop={(e) => handleDropOnItem(e, feed)}
                       onDragEnd={handleDragEnd}
                       style={{ opacity: draggedItem?.url === feed.url ? 0.5 : 1 }}
                     >
-                      <div className="p-2 cursor-move text-muted-foreground hover:text-foreground">
-                        <GripVertical className="h-5 w-5" />
+                      <div className="p-2 cursor-move text-muted-foreground/30 hover:text-foreground/60 transition-colors">
+                        <GripVertical className="h-4 w-4" />
                       </div>
                       <Button
                         variant={selectedFeedUrl === feed.url ? 'secondary' : 'ghost'}
-                        className="flex-grow justify-start h-auto py-2 px-2 text-left min-w-0"
+                        className="flex-grow justify-start h-8 py-0 px-2 text-xs text-left min-w-0 font-medium"
                         onClick={() => handleSelect(feed.url)}
                       >
                         <span className="truncate flex-1 mr-2">{feed.name || feed.title || feed.url}</span>
                         {feed.error && (
                           <Tooltip>
                             <TooltipTrigger onClick={(e) => e.stopPropagation()}>
-                              <AlertTriangle className="h-4 w-4 text-destructive flex-shrink-0" />
+                              <AlertTriangle className="h-3 w-3 text-destructive flex-shrink-0" />
                             </TooltipTrigger>
                             <TooltipContent side="bottom" className="max-w-xs">
                               <p className="font-bold">Fetch Error</p>
@@ -213,16 +225,16 @@ export default function FeedList({
                             </TooltipContent>
                           </Tooltip>
                         )}
-                        {feed.hasNewItems && !feed.error && <Badge variant="default" className="ml-2 flex-shrink-0 animate-subtle-pulse">New</Badge>}
+                        {feed.hasNewItems && !feed.error && <div className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0 ml-2" />}
                       </Button>
                       <Button
                           variant="ghost"
                           size="icon-sm"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive flex-shrink-0"
+                          className="h-7 w-7 text-muted-foreground/30 hover:text-destructive flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={(e) => { e.stopPropagation(); removeFeed(feed.url); }}
                           aria-label={`Remove ${feed.name || feed.title || feed.url}`}
                       >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   ))}
@@ -245,12 +257,12 @@ export default function FeedList({
           onDragEnter={handleTrashDragEnter}
           onDragLeave={handleTrashDragLeave}
           className={cn(
-            "flex items-center justify-center p-4 text-muted-foreground transition-colors duration-300 flex-shrink-0",
-            isOverTrash ? "bg-destructive/20 text-destructive" : ""
+            "flex items-center justify-center p-4 text-muted-foreground/40 transition-all duration-300 flex-shrink-0 text-[10px] font-bold uppercase tracking-widest",
+            isOverTrash ? "bg-destructive/20 text-destructive scale-105" : ""
           )}
         >
-          <Trash2 className="h-6 w-6 mr-2" />
-          <span>Drag here to remove</span>
+          <Trash2 className="h-5 w-5 mr-3" />
+          <span>Remove Subscription</span>
         </div>
     </div>
   );

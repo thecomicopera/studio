@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -85,7 +84,11 @@ export function FeedContent({
     return <EmptyState feeds={feeds} selectedFeedUrl={selectedFeedUrl} currentFeedTitle={currentFeedTitle} />;
   }
 
-  if (effectiveViewMode === 'list' && groupedItems && (!selectedFeedUrl || selectedFeedUrl === 'highlights')) {
+  // If a specific category or feed is selected, we don't need to group things further.
+  // We use the regular list view for a cleaner experience in those focused modes.
+  const isFocusedView = !!selectedFeedUrl || !!selectedCategory;
+
+  if (effectiveViewMode === 'list' && groupedItems && !isFocusedView) {
     return (
        <GroupedListView
         groupedItems={groupedItems}
