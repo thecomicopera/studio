@@ -84,9 +84,11 @@ export function FeedContent({
     return <EmptyState feeds={feeds} selectedFeedUrl={selectedFeedUrl} currentFeedTitle={currentFeedTitle} />;
   }
 
-  // If a specific category or feed is selected, we don't need to group things further.
-  // We use the regular list view for a cleaner experience in those focused modes.
-  const isFocusedView = !!selectedFeedUrl || !!selectedCategory;
+  // Grouped list is used for All Feeds, Highlights, and Category Tags.
+  // We use flat list for specific single feeds or special lists like Bookmarks/Recent.
+  const isSpecialFlatView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'queue';
+  const isSingleFeedView = !!selectedFeedUrl && selectedFeedUrl !== 'highlights' && !isSpecialFlatView;
+  const isFocusedView = isSingleFeedView || isSpecialFlatView;
 
   if (effectiveViewMode === 'list' && groupedItems && !isFocusedView) {
     return (

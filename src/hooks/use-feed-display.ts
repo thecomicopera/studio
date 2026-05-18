@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
@@ -49,7 +48,7 @@ export function useFeedDisplay({
 
   // Reset selection when the feed or items change
   useEffect(() => {
-    if (selectedFeedUrl || selectedCategory) {
+    if ((selectedFeedUrl && selectedFeedUrl !== 'highlights') || selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'queue') {
       setSelection({ scope: 'item', id: null });
     } else {
       setSelection({ scope: 'group', id: null });
@@ -120,11 +119,19 @@ export function useFeedDisplay({
 
   const groupedItems = useMemo(() => {
     const isHighlightsView = selectedFeedUrl === 'highlights';
+    const isCategoryView = !!selectedCategory;
     if (viewMode === 'grid') return null;
-    if (selectedFeedUrl && !isHighlightsView) return null;
-    if (selectedCategory) return null;
+    
+    // Disable grouping for specific flat views
+    if (selectedFeedUrl && !isHighlightsView && selectedFeedUrl !== 'recent' && selectedFeedUrl !== 'bookmarks' && selectedFeedUrl !== 'queue') {
+       return null;
+    }
+    if (selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'queue') return null;
 
-    const sourceFeeds = isHighlightsView ? feeds.filter(f => f.isHighlighted) : feeds;
+    const sourceFeeds = isCategoryView 
+        ? feeds.filter(f => f.category === selectedCategory)
+        : (isHighlightsView ? feeds.filter(f => f.isHighlighted) : feeds);
+        
     const feedMap = new Map(sourceFeeds.map((f) => [f.url, f]));
     const groups: Record<string, FeedItem[]> = {};
 
@@ -157,13 +164,8 @@ export function useFeedDisplay({
 
     useEffect(() => {
         if (!groupedItems) return;
-        const shouldCollapse = isClient && window.matchMedia('(max-width: 767px)').matches;
-        if (shouldCollapse) {
-            setOpenAccordions([]);
-            return;
-        }
         setOpenAccordions([]);
-    }, [groupedItems, isClient]);
+    }, [groupedItems]);
 
 
   const currentFeed = useMemo(() => {
