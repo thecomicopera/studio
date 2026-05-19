@@ -1,44 +1,45 @@
 # Overlook Viewer
 
-Overlook Viewer is a calm, airy, desktop-first reading glade for the blogs and podcasts you actually care about.
+Overlook Viewer is a calm, intentional, desktop-first research hub for the creators and topics that drive your learning.
 
-Instead of an infinite feed, Overlook Viewer gives you an intentional space to scan content, dive deep into what interests you, and keep track of your progress—all without the noise of typical social aggregators.
+Originally a minimalist reading glade, Overlook has evolved into a powerful **study assistant**. It transforms the chaotic stream of the open web into structured data, allowing you to curate high-signal feeds and bundle them for analysis in AI tools like **NotebookLM**.
 
-## The Vision: Your Digital Glade
+## The Vision: From Consumption to Synthesis
 
-In a world of high-friction attention-grabbing, Overlook Viewer serves as your personal reading room. Our goal is to empower you to follow *creators* and *topics* regardless of the platform. The platform becomes an implementation detail; the relationship between you and the creator is what matters. This is a slower, more deliberate way to engage with the open web, emphasizing a clean, optimistic aesthetic.
+In an era of algorithmic noise, Overlook Viewer serves as your personal research library. We believe the relationship between a researcher and their sources should be high-fidelity and low-friction. Overlook empowers you to follow experts across platforms, organize their insights into a hierarchical "glade," and export bundled content for deep synthesis.
 
-## Features
+## Core Features
 
-- **Universal Subscriptions**: Add feeds by URL for articles, podcasts (with audio enclosures), and videos.
-- **Firebase User Accounts**: Secure sign-up and sign-in with Firebase Authentication. Your personalized feed list and bookmarks are securely stored and synced across devices.
-- **Personalized Feed Management**:
-  - Add and remove feed subscriptions.
-  - Highlight specific feeds for quick access on your dashboard.
-- **Integrated Media Players**:
-  - **Audio Player**: An embedded player for podcast episodes.
-  - **Video Player**: An embedded player for video feed items.
-- **Global Audio Queue**: Add podcast episodes to a persistent playback queue. A global player allows you to control playback while browsing.
-- **Bookmarking**: Save your favorite articles and episodes to a dedicated "Bookmarked" section.
-- **Reading Time Estimates**: See automatically calculated reading times for articles.
-- **Customizable Themes**: Choose from a variety of color schemes, including our flagship "Future Forest" theme.
-- **Icons**: Glossy, glassy icons befitting the aesthetic.
+- **Unified Research Hub**: Subscribe to any RSS/Atom feed—blogs, research papers, podcasts (with audio), and video channels.
+- **The "Spine & Face" Interface**:
+  - **Faceview**: A visual, grid-based layout for scanning new content like a bookshelf.
+  - **Spineview**: A dense, grouped list for rapid triage and deep categorization.
+- **Hierarchical Organization**:
+  - **Collapsible Library**: Keep your bookmarks, queue, and history tucked away when focusing.
+  - **Research Tags**: Organize feeds into nested categories that double as dynamic research folders.
+- **Research Bundles (NotebookLM Export)**:
+  - Export curated content from specific tags, bookmarks, or your entire library.
+  - Generates structured Markdown files optimized for AI ingestion and citation.
+  - Filter by timeframe (Last Week, Last Month) to maintain up-to-date research sources.
+- **Persistent Playback Glade**: A global audio queue for podcasts that follows you through the app, allowing you to listen while you research.
+- **Intentional Navigation**: Native keyboard shortcuts (j/k/l) and "Spine" navigation for high-speed, low-strain browsing.
+
+## Research Workflow
+
+1.  **Seed the Glade**: Add feeds from your favorite technical blogs, newsletters, and podcasts.
+2.  **Tag for Context**: Group feeds by project or topic (e.g., "Generative AI," "Ancient History").
+3.  **Highlight and Bookmark**: Star your most trusted sources to build a high-signal dashboard.
+4.  **Bundle for Analysis**: Use the **Export to NotebookLM** tool to create an ingestible `.md` file for your AI research assistant.
 
 ## Tech Stack
 
 - **Framework**: [Next.js](https://nextjs.org/) (App Router)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
+- **Database & Auth**: [Firebase](https://firebase.google.com/) (Firestore & Auth)
 - **UI Components**: [ShadCN UI](https://ui.shadcn.com/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-- **Backend & Database**: [Firebase](https://firebase.google.com/) (Authentication & Firestore)
 - **Icons**: [Lucide React](https://lucide.dev/)
 
-## Getting Started
+Build your glade. Synthesize the web.
 
-1.  **Run the Development Server**:
-    ```bash
-    npm run dev
-    ```
-2.  **Open the App**: Open your browser to the local development URL provided.
-
-Build your glade today.
+---
+Overlook Viewer &middot; Built for the open web.
