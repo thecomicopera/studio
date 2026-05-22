@@ -1,5 +1,13 @@
+
 /**
- * @fileOverview AI features are currently disabled.
- * This file is an inert stub to resolve build dependencies without requiring Genkit.
+ * @fileOverview Genkit initialization for the Overlook Study Assistant.
  */
-export const ai = null;
+
+import { genkit } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
+
+export const ai = genkit({
+  plugins: [
+    googleAI(),
+  ],
+});
