@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Crimson_Pro } from 'next/font/google';
 import './globals.css';
-import Providers from '@/components/providers';
+import { Providers } from '@/components/providers';
 
 const bodyFont = Inter({ 
   subsets: ['latin'], 
