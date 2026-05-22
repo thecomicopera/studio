@@ -240,8 +240,15 @@ export default function FeedList({
                                 <span className="truncate flex-1 mr-2">{feed.name || feed.title || feed.url}</span>
                                 {feed.error && (
                                   <Tooltip>
-                                    <TooltipTrigger onClick={(e) => e.stopPropagation()}>
-                                      <AlertTriangle className="h-3 w-3 text-destructive flex-shrink-0" />
+                                    <TooltipTrigger asChild>
+                                      <span 
+                                        className="inline-flex"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                        }}
+                                      >
+                                        <AlertTriangle className="h-3 w-3 text-destructive flex-shrink-0" />
+                                      </span>
                                     </TooltipTrigger>
                                     <TooltipContent side="bottom" className="max-w-xs">
                                       <p className="font-bold">Fetch Error</p>
