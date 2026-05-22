@@ -81,6 +81,8 @@
   },
   "overrides": {
     "react": "$react",
-    "react-dom": "$react-dom"
+    "react-dom": "$react-dom",
+    "three-mesh-bvh": "0.8.0",
+    "uuid": "11.1.0"
   }
 }
