@@ -75,6 +75,12 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
     onRequestEdit(item.feedUrl);
   };
 
+  const handleTitleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    markItemAsSeen(item.guid);
+    window.open(item.link, '_blank', 'noopener,noreferrer');
+  };
+
   const handleExternalLinkClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     markItemAsSeen(item.guid);
@@ -102,23 +108,21 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
         <div className="flex items-center hover:bg-accent/5 focus:bg-accent/5 rounded-2xl transition-colors duration-200">
             <AccordionTrigger className="flex-grow p-4 hover:no-underline group">
                 <div className="flex-grow text-left">
-                    <a
-                        href={item.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={handleExternalLinkClick}
-                        className="font-headline font-semibold text-lg text-foreground group-hover:text-primary transition-colors line-clamp-1 leading-tight"
+                    <span
+                        role="link"
+                        onClick={handleTitleClick}
+                        className="font-headline font-semibold text-lg text-foreground group-hover:text-primary transition-colors line-clamp-1 leading-tight cursor-pointer hover:underline block"
                     >
                         {item.title}
-                    </a>
-                    <p className="text-[9px] font-bold tracking-widest uppercase text-muted-foreground/60 mt-1.5 flex items-center flex-wrap gap-2">
-                        <Button
-                          variant="link"
+                    </span>
+                    <div className="text-[9px] font-bold tracking-widest uppercase text-muted-foreground/60 mt-1.5 flex items-center flex-wrap gap-2">
+                        <span
+                          role="button"
                           onClick={handleRequestEdit}
-                          className="p-0 h-auto font-bold text-inherit hover:text-primary uppercase tracking-widest text-[9px]"
+                          className="font-bold text-inherit hover:text-primary uppercase tracking-widest text-[9px] cursor-pointer"
                         >
                           {item.feedName || item.feedTitle}
-                        </Button>
+                        </span>
                         <span>&middot;</span>
                         <span>
                         {item.pubDate ? formatDistanceToNow(new Date(item.pubDate), { addSuffix: true }) : 'Date unknown'}
@@ -129,7 +133,7 @@ function FeedListItem({ item, toggleBookmark, isSelected, onRequestEdit, onReque
                             <span>{item.readingTime} min read</span>
                         </>
                         )}
-                    </p>
+                    </div>
                 </div>
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground/40 transition-transform duration-500 chevron ml-4" />
             </AccordionTrigger>
