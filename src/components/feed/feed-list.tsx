@@ -1,6 +1,7 @@
+
 'use client';
 import { useState, useMemo, memo } from 'react';
-import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star, ListMusic, History, ChevronRight, Hash, FolderLibrary } from 'lucide-react';
+import { GripVertical, Trash2, Library, Bookmark, AlertTriangle, Star, ListMusic, History, Hash, FileText } from 'lucide-react';
 import type { Feed } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -35,7 +36,7 @@ export default function FeedList({
   onSelectFeed,
   onClose,
 }: FeedListProps) {
-  const { feeds, reorderFeeds, removeFeed, recentlyReadGuids } = useFeeds();
+  const { feeds, reorderFeeds, removeFeed, recentlyReadGuids, digests } = useFeeds();
   const { queue } = useQueue();
   const [draggedItem, setDraggedItem] = useState<Feed | null>(null);
   const [isOverTrash, setIsOverTrash] = useState(false);
@@ -156,6 +157,15 @@ export default function FeedList({
               >
                 <Bookmark className="mr-3 h-4 w-4 opacity-70" />
                 <span className="flex-1 text-left">Bookmarked</span>
+              </Button>
+               <Button
+                variant={selectedFeedUrl === 'digests' ? 'secondary' : 'ghost'}
+                className="w-full justify-start text-sm px-3 py-2 h-10 rounded-xl"
+                onClick={() => handleSelect('digests')}
+              >
+                <FileText className="mr-3 h-4 w-4 opacity-70" />
+                <span className="flex-1 text-left">Automated Digests</span>
+                {digests.length > 0 && <Badge variant="outline" className="ml-auto text-[10px] h-5">{digests.length}</Badge>}
               </Button>
               <Button
                 variant={selectedFeedUrl === 'recent' ? 'secondary' : 'ghost'}

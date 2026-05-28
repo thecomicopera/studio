@@ -1,8 +1,9 @@
+
 'use client';
 
 import type { Feed, ViewMode, FeedItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star, EyeOff, Eye, Trash2 } from 'lucide-react';
+import { RefreshCw, LayoutGrid, List, Pencil, MinusSquare, Search, Star, EyeOff, Eye, Trash2, BrainCircuit } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Tooltip,
@@ -66,11 +67,10 @@ export function MainContentHeader({
     }
   };
 
-  const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue' || selectedFeedUrl === 'recent';
+  const isSpecialView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'queue' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'digests';
   const isEditableFeed = currentFeed && !isSpecialView && selectedFeedUrl !== 'highlights';
   const showHideRead = selectedFeedUrl === 'highlights' || !selectedFeedUrl;
   
-  // Can export from All Feeds (null), Highlights, Bookmarks, or any specific Category (Tag)
   const canExport = selectedFeedUrl === null || selectedFeedUrl === 'highlights' || selectedFeedUrl === 'bookmarks' || !!selectedCategory;
 
   const handleClearHistory = () => {
@@ -85,6 +85,7 @@ export function MainContentHeader({
     <div className="space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex-1 flex items-center gap-2">
+            {selectedFeedUrl === 'digests' && <BrainCircuit className="h-6 w-6 text-primary" />}
             <h2 className="text-2xl font-semibold tracking-tight font-headline">{currentFeedTitle}</h2>
             {isEditableFeed && (
               <div className="flex items-center gap-1">
@@ -197,22 +198,26 @@ export function MainContentHeader({
             )}
             </TooltipProvider>
 
-            <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">
-            <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-            </Button>
+            {selectedFeedUrl !== 'digests' && (
+              <Button onClick={onRefresh} disabled={isLoading} variant="outline" size="sm">
+              <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+              Refresh
+              </Button>
+            )}
         </div>
         </div>
-        <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-            type="search"
-            placeholder="Search articles..."
-            className="pl-10 w-full bg-card/80"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            />
-      </div>
+        {selectedFeedUrl !== 'digests' && (
+          <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+              type="search"
+              placeholder="Search articles..."
+              className="pl-10 w-full bg-card/80"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              />
+          </div>
+        )}
     </div>
   );
 }

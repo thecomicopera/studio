@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -7,8 +8,8 @@ import { ListView } from './list-view';
 import { GroupedListView } from './grouped-list-view';
 import type { Feed, FeedItem, ViewMode } from '@/lib/types';
 import type { Selection } from '@/hooks/use-feed-display';
-import { Star, FileText, ArrowRight } from 'lucide-react';
-import { Button } from '../ui/button';
+import { Star, FileText } from 'lucide-react';
+import { DigestList } from '../digests/digest-list';
 
 interface FeedContentProps {
   isLoading: boolean;
@@ -76,6 +77,10 @@ export function FeedContent({
     );
   }
 
+  if (selectedFeedUrl === 'digests') {
+    return <DigestList />;
+  }
+
   if (isLoading && sortedItems.length === 0) {
     return effectiveViewMode === 'grid' ? <GridSkeleton /> : <ListSkeleton />;
   }
@@ -84,8 +89,6 @@ export function FeedContent({
     return <EmptyState feeds={feeds} selectedFeedUrl={selectedFeedUrl} currentFeedTitle={currentFeedTitle} />;
   }
 
-  // Grouped list is used for All Feeds, Highlights, and Category Tags.
-  // We use flat list for specific single feeds or special lists like Bookmarks/Recent.
   const isSpecialFlatView = selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'queue';
   const isSingleFeedView = !!selectedFeedUrl && selectedFeedUrl !== 'highlights' && !isSpecialFlatView;
   const isFocusedView = isSingleFeedView || isSpecialFlatView;

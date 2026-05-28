@@ -1,3 +1,4 @@
+
 import {
   collection,
   doc,
@@ -5,11 +6,14 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  query,
+  orderBy,
+  limit,
   arrayUnion,
   arrayRemove,
   type Firestore,
 } from 'firebase/firestore';
-import type { Feed, FeedItem } from './types';
+import type { Feed, FeedItem, Digest } from './types';
 
 /**
  * Helper to encode a string to a Firestore-safe base64url string.
@@ -81,17 +85,6 @@ export async function getUserProfile(db: Firestore, userId: string) {
   return { ...userDocSnap.data(), id: userDocSnap.id };
 }
 
-/**
- * Administrative function to list all users.
- * This will only succeed if the caller has the isAdmin flag in Firestore.
- */
-export async function getAllUsers(db: Firestore): Promise<any[]> {
-  if (!db) return [];
-  const usersRef = collection(db, 'users');
-  const snapshot = await getDocs(usersRef);
-  return snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-}
-
 export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[]> {
   if (!db) {
     throw new Error('Firestore is not initialized.');
@@ -102,6 +95,22 @@ export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[
   } catch (error) {
     console.error('Error fetching user feeds:', error);
     throw error;
+  }
+}
+
+export async function getUserDigests(db: Firestore, userId: string): Promise<Digest[]> {
+  if (!db) return [];
+  try {
+    const digestsRef = collection(db, 'users', userId, 'digests');
+    const q = query(digestsRef, orderBy('generatedAt', 'desc'), limit(10));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({
+      ...doc.data(),
+      id: doc.id
+    } as Digest));
+  } catch (error) {
+    console.error('Error fetching user digests:', error);
+    return [];
   }
 }
 

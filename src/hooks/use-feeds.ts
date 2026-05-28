@@ -1,6 +1,7 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import type { Feed, FeedItem } from '@/lib/types';
+import type { Feed, FeedItem, Digest } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { 
   getUserFeeds, 
@@ -11,7 +12,8 @@ import {
   addBookmarkForUser, 
   removeBookmarkForUser, 
   userDocExists, 
-  getPlaybackProgressForUser 
+  getPlaybackProgressForUser,
+  getUserDigests
 } from '@/lib/firestore';
 import { useFirebase } from '@/firebase';
 import { getLocalStorageItem, setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
@@ -63,6 +65,7 @@ export function useFeeds() {
   const { firestore: db } = useFirebase();
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [items, setItems] = useState<FeedItem[]>([]);
+  const [digests, setDigests] = useState<Digest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
@@ -105,6 +108,7 @@ export function useFeeds() {
   useEffect(() => {
     if (!user) {
         setBookmarkedItems([]);
+        setDigests([]);
         removeLocalStorageItem(CACHED_ITEMS_KEY);
         removeLocalStorageItem(LAST_FETCH_KEY);
     }
@@ -116,8 +120,12 @@ export function useFeeds() {
         getPlaybackProgressForUser(db, user.uid).then(progress => {
             setPlaybackProgress(progress);
         });
+        getUserDigests(db, user.uid).then(d => {
+            setDigests(d);
+        });
     } else {
         setBookmarkedItems([]);
+        setDigests([]);
         const localProgress: Record<string, number> = {};
         const progressKeys: string[] = [];
         if (typeof window !== 'undefined') {
@@ -160,7 +168,6 @@ export function useFeeds() {
   }, []);
 
   const markItemAsSeen = useCallback((guid: string) => {
-    // History Tracking
     setRecentlyReadGuids(prev => {
         const filtered = prev.filter(g => g !== guid);
         const updated = [guid, ...filtered].slice(0, 50);
@@ -199,8 +206,6 @@ export function useFeeds() {
     setRecentlyReadGuids([]);
     removeLocalStorageItem(SEEN_ITEMS_KEY);
     removeLocalStorageItem(RECENTLY_READ_KEY);
-    
-    // Also reset the hasNewItems flag on all feeds since we effectively marked everything as "unread" or just cleared state
     setFeeds(currentFeeds => currentFeeds.map(f => ({ ...f, hasNewItems: true })));
   }, []);
 
@@ -517,8 +522,6 @@ export function useFeeds() {
   };
 
   const bookmarkedGuids = new Set(bookmarkedItems.map(i => i.guid));
-
-  // Merge regular feed items with bookmarks (if from a feed that was removed)
   const allItems = [...items];
   bookmarkedItems.forEach(bm => {
     if (!allItems.some(i => i.guid === bm.guid)) {
@@ -543,6 +546,7 @@ export function useFeeds() {
   return { 
     feeds, 
     items: itemsWithEnrichments, 
+    digests,
     isLoading, 
     error, 
     addFeed, 

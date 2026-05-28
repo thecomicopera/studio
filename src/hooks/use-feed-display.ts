@@ -1,9 +1,9 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import type { Feed, FeedItem, SortOption, ViewMode } from '@/lib/types';
 import { useHotkeys } from './use-hotkeys';
-import { getLocalStorageItem } from '@/lib/safe-local-storage';
 import { useQueue } from '@/context/queue-context';
 import { useFeeds } from '@/context/feeds-context';
 
@@ -46,9 +46,8 @@ export function useFeedDisplay({
     setIsClient(true);
   }, []);
 
-  // Reset selection when the feed or items change
   useEffect(() => {
-    if ((selectedFeedUrl && selectedFeedUrl !== 'highlights') || selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'queue') {
+    if ((selectedFeedUrl && selectedFeedUrl !== 'highlights' && selectedFeedUrl !== 'digests') || selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'queue') {
       setSelection({ scope: 'item', id: null });
     } else {
       setSelection({ scope: 'group', id: null });
@@ -67,6 +66,8 @@ export function useFeedDisplay({
       baseItems = queue;
     } else if (selectedFeedUrl === 'recent') {
       baseItems = items.filter((item) => recentlyReadGuids.includes(item.guid));
+    } else if (selectedFeedUrl === 'digests') {
+      return []; // Digests handled separately in UI
     } else if (selectedFeedUrl) {
       baseItems = items.filter((item) => item.feedUrl === selectedFeedUrl);
     } else if (selectedCategory) {
@@ -100,7 +101,6 @@ export function useFeedDisplay({
     }
 
     if (selectedFeedUrl === 'recent') {
-        // Sort by the order in the recentlyReadGuids array (most recent first)
         return [...searchedItems].sort((a, b) => {
             const indexA = recentlyReadGuids.indexOf(a.guid);
             const indexB = recentlyReadGuids.indexOf(b.guid);
@@ -122,11 +122,10 @@ export function useFeedDisplay({
     const isCategoryView = !!selectedCategory;
     if (viewMode === 'grid') return null;
     
-    // Disable grouping for specific flat views
-    if (selectedFeedUrl && !isHighlightsView && selectedFeedUrl !== 'recent' && selectedFeedUrl !== 'bookmarks' && selectedFeedUrl !== 'queue') {
+    if (selectedFeedUrl && !isHighlightsView && selectedFeedUrl !== 'recent' && selectedFeedUrl !== 'bookmarks' && selectedFeedUrl !== 'queue' && selectedFeedUrl !== 'digests') {
        return null;
     }
-    if (selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'queue') return null;
+    if (selectedFeedUrl === 'bookmarks' || selectedFeedUrl === 'recent' || selectedFeedUrl === 'queue' || selectedFeedUrl === 'digests') return null;
 
     const sourceFeeds = isCategoryView 
         ? feeds.filter(f => f.category === selectedCategory)
@@ -179,6 +178,7 @@ export function useFeedDisplay({
     if (selectedFeedUrl === 'highlights') return 'Highlights';
     if (selectedFeedUrl === 'queue') return 'Playback Queue';
     if (selectedFeedUrl === 'recent') return 'Recently Read';
+    if (selectedFeedUrl === 'digests') return 'Automated Research Digests';
     if (selectedCategory) return selectedCategory;
     if (currentFeed) return currentFeed.name || currentFeed.title;
     return 'All Feeds';

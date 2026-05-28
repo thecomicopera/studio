@@ -1,3 +1,4 @@
+
 export interface Feed {
   url: string;
   name?: string; // User-defined name
@@ -12,6 +13,14 @@ export interface Feed {
 export interface Chapter {
   startTime: number;
   title: string;
+}
+
+export interface Digest {
+  id: string;
+  generatedAt: any;
+  storagePath: string;
+  signedUrl: string;
+  itemCount?: number;
 }
 
 export interface FeedItem {
