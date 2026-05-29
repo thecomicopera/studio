@@ -1,11 +1,12 @@
 /**
- * Pocket Feed Security Rules
+ * Overlook Viewer Security Rules
  * 
  * Enforces strict user ownership and validates data structure.
  * Includes support for the automated research digests subcollection.
  * 
- * FIXED: isAdmin check now uses Custom Claims to prevent recursion and depth errors.
- * FIXED: Added protection against users manually flipping their own isAdmin flag.
+ * SECURITY FIX: Removed 'allow list' for users collection to prevent cost/performance bottlenecks.
+ * SECURITY FIX: isAdmin check uses Custom Claims for performance and recursion safety.
+ * SECURITY FIX: Protection against self-privilege escalation.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -21,7 +22,7 @@ service cloud.firestore {
 
     /**
      * Helper to check if the current user has admin privileges.
-     * Uses Custom Claims to avoid recursive Firestore reads and depth limits.
+     * Uses Custom Claims to avoid recursive Firestore reads and evaluation depth limits.
      */
     function isAdmin() {
       return isSignedIn() && request.auth.token.get('isAdmin', false) == true;
@@ -51,11 +52,17 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Allow owners to see their data, or admins to view any user data.
+      /**
+       * ALLOW GET: Owners can see their data. Admins can view specific profiles.
+       */
       allow get: if isOwner(userId) || isAdmin();
       
-      // Allow admins to list all users for administrative purposes.
-      allow list: if isAdmin();
+      /**
+       * ALLOW LIST: DISABLED. 
+       * Primary collection listing is disabled for performance and cost protection.
+       * Use administrative Cloud Functions for server-side user management.
+       */
+      allow list: if false;
       
       allow create: if isOwner(userId) && isValidUser(request.resource.data);
       
@@ -66,7 +73,7 @@ service cloud.firestore {
         (!('id' in request.resource.data) || request.resource.data.id == userId) &&
         // Validate the incoming structure
         isValidUser(request.resource.data))
-        || isAdmin(); // Actual admins can update any profile
+        || isAdmin(); // Actual admins can update profiles
         
       allow delete: if isAdmin(); 
 
