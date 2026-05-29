@@ -1,4 +1,5 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
 import * as admin from "firebase-admin";
 import Parser from "rss-parser";
@@ -8,6 +9,26 @@ admin.initializeApp();
 const parser = new Parser({
   timeout: 10000,
   headers: { 'User-Agent': 'Overlook-Research-Bot/1.0' }
+});
+
+/**
+ * Syncs the 'isAdmin' Firestore field to Firebase Auth Custom Claims.
+ * This prevents recursive rules evaluations and hitting depth limits.
+ */
+export const syncAdminClaim = onDocumentWritten("users/{userId}", async (event) => {
+  const data = event.data?.after.data();
+  const previousData = event.data?.before.data();
+  const userId = event.params.userId;
+
+  // Only update if the isAdmin field has actually changed or is newly created
+  if (data?.isAdmin !== previousData?.isAdmin) {
+    try {
+      await admin.auth().setCustomUserClaims(userId, { isAdmin: !!data?.isAdmin });
+      logger.info(`Synced isAdmin claim for user ${userId}: ${!!data?.isAdmin}`);
+    } catch (error) {
+      logger.error(`Error syncing admin claim for ${userId}`, error);
+    }
+  }
 });
 
 /**

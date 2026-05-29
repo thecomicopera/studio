@@ -3,6 +3,8 @@
  * 
  * Enforces strict user ownership and validates data structure.
  * Includes support for the automated research digests subcollection.
+ * 
+ * FIXED: isAdmin check now uses Custom Claims to prevent recursion and depth errors.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -18,11 +20,10 @@ service cloud.firestore {
 
     /**
      * Helper to check if the current user has admin privileges.
-     * Reads the user's own document to verify the isAdmin field.
+     * Uses Custom Claims to avoid recursive Firestore reads and depth limits.
      */
     function isAdmin() {
-      return isSignedIn() && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true;
+      return isSignedIn() && request.auth.token.get('isAdmin', false) == true;
     }
 
     /**
