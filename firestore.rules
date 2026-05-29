@@ -5,6 +5,7 @@
  * Includes support for the automated research digests subcollection.
  * 
  * FIXED: isAdmin check now uses Custom Claims to prevent recursion and depth errors.
+ * FIXED: Added protection against users manually flipping their own isAdmin flag.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -58,13 +59,16 @@ service cloud.firestore {
       
       allow create: if isOwner(userId) && isValidUser(request.resource.data);
       
-      allow update: if isOwner(userId) && 
+      allow update: if (isOwner(userId) && 
+        // Prevent regular users from flipping their admin status (self-escalation)
+        (!('isAdmin' in request.resource.data) || request.resource.data.isAdmin == resource.data.get('isAdmin', false)) &&
         // Prevent changing the internal ID field
         (!('id' in request.resource.data) || request.resource.data.id == userId) &&
         // Validate the incoming structure
-        isValidUser(request.resource.data);
+        isValidUser(request.resource.data))
+        || isAdmin(); // Actual admins can update any profile
         
-      allow delete: if false; 
+      allow delete: if isAdmin(); 
 
       // Support for AI Research Bundles (Hermes Integration)
       match /digests/{digestId} {
