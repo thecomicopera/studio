@@ -2,7 +2,7 @@
  * Pocket Feed Security Rules
  * 
  * Enforces strict user ownership and validates data structure.
- * Now includes administrative overrides for viewing user data.
+ * Includes support for the automated research digests subcollection.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -64,6 +64,17 @@ service cloud.firestore {
         isValidUser(request.resource.data);
         
       allow delete: if false; 
+
+      // Support for AI Research Bundles (Hermes Integration)
+      match /digests/{digestId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if false; // Only Cloud Functions (Admin SDK) should write here.
+      }
+      
+      // Support for scaled subscriptions (Future use)
+      match /subscriptions/{subId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
     }
   }
 }

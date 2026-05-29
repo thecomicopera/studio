@@ -1,4 +1,3 @@
-
 import {
   collection,
   doc,
@@ -14,6 +13,8 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import type { Feed, FeedItem, Digest } from './types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 /**
  * Helper to encode a string to a Firestore-safe base64url string.
@@ -59,8 +60,16 @@ const decodeKey = (key: string): string => {
 export async function userDocExists(db: Firestore, userId: string): Promise<boolean> {
   if (!db) return false;
   const userDocRef = doc(collection(db, 'users'), userId);
-  const userDocSnap = await getDoc(userDocRef);
-  return userDocSnap.exists();
+  try {
+    const userDocSnap = await getDoc(userDocRef);
+    return userDocSnap.exists();
+  } catch (err: any) {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: userDocRef.path,
+      operation: 'get'
+    }));
+    return false;
+  }
 }
 
 export async function getUserProfile(db: Firestore, userId: string) {
@@ -68,21 +77,37 @@ export async function getUserProfile(db: Firestore, userId: string) {
     throw new Error('Firestore is not initialized.');
   }
   const userDocRef = doc(db, 'users', userId);
-  const userDocSnap = await getDoc(userDocRef);
-
-  if (!userDocSnap.exists()) {
-    const defaultProfile = { 
-      id: userId, 
-      feeds: [], 
-      bookmarks: [], 
-      progress: {},
-      isPremium: false,
-      isAdmin: false
-    };
-    await setDoc(userDocRef, defaultProfile);
-    return defaultProfile;
+  
+  try {
+    const userDocSnap = await getDoc(userDocRef);
+    if (!userDocSnap.exists()) {
+      const defaultProfile = { 
+        id: userId, 
+        feeds: [], 
+        bookmarks: [], 
+        progress: {},
+        isPremium: false,
+        isAdmin: false
+      };
+      // We don't await here to keep it non-blocking, but we chain a catch for permission visibility
+      setDoc(userDocRef, defaultProfile).catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: userDocRef.path,
+          operation: 'create',
+          requestResourceData: defaultProfile
+        }));
+      });
+      return defaultProfile;
+    }
+    return { ...userDocSnap.data(), id: userDocSnap.id };
+  } catch (err: any) {
+    const error = new FirestorePermissionError({
+      path: userDocRef.path,
+      operation: 'get'
+    });
+    errorEmitter.emit('permission-error', error);
+    throw error;
   }
-  return { ...userDocSnap.data(), id: userDocSnap.id };
 }
 
 export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[]> {
@@ -93,23 +118,27 @@ export async function getUserFeeds(db: Firestore, userId: string): Promise<Feed[
     const profile = await getUserProfile(db, userId);
     return (profile as any)?.feeds || [];
   } catch (error) {
-    console.error('Error fetching user feeds:', error);
+    // Error handled by getUserProfile
     throw error;
   }
 }
 
 export async function getUserDigests(db: Firestore, userId: string): Promise<Digest[]> {
   if (!db) return [];
+  const digestsRef = collection(db, 'users', userId, 'digests');
+  const q = query(digestsRef, orderBy('generatedAt', 'desc'), limit(10));
+  
   try {
-    const digestsRef = collection(db, 'users', userId, 'digests');
-    const q = query(digestsRef, orderBy('generatedAt', 'desc'), limit(10));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({
       ...doc.data(),
       id: doc.id
     } as Digest));
-  } catch (error) {
-    console.error('Error fetching user digests:', error);
+  } catch (err: any) {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: digestsRef.path,
+      operation: 'list'
+    }));
     return [];
   }
 }
@@ -119,8 +148,7 @@ export async function addFeedForUser(db: Firestore, userId: string, newFeed: Fee
     throw new Error('Firestore is not initialized.');
   }
   const userDocRef = doc(collection(db, 'users'), userId);
-  await getUserProfile(db, userId);
-
+  
   const feedData: any = {
     url: newFeed.url,
     title: newFeed.title,
@@ -131,8 +159,14 @@ export async function addFeedForUser(db: Firestore, userId: string, newFeed: Fee
     feedData.name = newFeed.name;
   }
 
-  await updateDoc(userDocRef, {
+  updateDoc(userDocRef, {
     feeds: arrayUnion(feedData),
+  }).catch(err => {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: userDocRef.path,
+      operation: 'update',
+      requestResourceData: { feeds: arrayUnion(feedData) }
+    }));
   });
 }
 
@@ -141,14 +175,25 @@ export async function removeFeedForUser(db: Firestore, userId: string, feedUrl: 
     throw new Error('Firestore is not initialized.');
   }
   const userDocRef = doc(collection(db, 'users'), userId);
-  const profile: any = await getUserProfile(db, userId);
-  if (profile && profile.feeds) {
-    const feedToRemove = profile.feeds.find((feed: Feed) => feed.url === feedUrl);
-    if (feedToRemove) {
-      await updateDoc(userDocRef, {
-        feeds: arrayRemove(feedToRemove),
-      });
+  
+  try {
+    const profile: any = await getUserProfile(db, userId);
+    if (profile && profile.feeds) {
+      const feedToRemove = profile.feeds.find((feed: Feed) => feed.url === feedUrl);
+      if (feedToRemove) {
+        updateDoc(userDocRef, {
+          feeds: arrayRemove(feedToRemove),
+        }).catch(err => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: userDocRef.path,
+            operation: 'update',
+            requestResourceData: { feeds: arrayRemove(feedToRemove) }
+          }));
+        });
+      }
     }
+  } catch (err) {
+    // Profile fetch handles permissions
   }
 }
 
@@ -157,7 +202,6 @@ export async function updateUserFeeds(db: Firestore, userId: string, feeds: Feed
       throw new Error('Firestore is not initialized.');
     }
     const userDocRef = doc(collection(db, 'users'), userId);
-    await getUserProfile(db, userId);
 
     const feedsToSave = feeds.map(feed => {
       const feedData: any = {
@@ -172,13 +216,25 @@ export async function updateUserFeeds(db: Firestore, userId: string, feeds: Feed
       return feedData;
     });
 
-    await setDoc(userDocRef, { feeds: feedsToSave }, { merge: true });
+    setDoc(userDocRef, { feeds: feedsToSave }, { merge: true }).catch(err => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: userDocRef.path,
+        operation: 'update',
+        requestResourceData: { feeds: feedsToSave }
+      }));
+    });
 }
 
 export async function updateUserProfile(db: Firestore, userId: string, updates: any): Promise<void> {
   if (!db) return;
   const userDocRef = doc(db, 'users', userId);
-  await updateDoc(userDocRef, updates);
+  updateDoc(userDocRef, updates).catch(err => {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: userDocRef.path,
+      operation: 'update',
+      requestResourceData: updates
+    }));
+  });
 }
 
 export async function getUserBookmarks(db: Firestore, userId: string): Promise<FeedItem[]> {
@@ -187,7 +243,6 @@ export async function getUserBookmarks(db: Firestore, userId: string): Promise<F
         const profile: any = await getUserProfile(db, userId);
         return profile?.bookmarks || [];
     } catch (error) {
-        console.error('Error fetching user bookmarks:', error);
         return [];
     }
 }
@@ -195,7 +250,6 @@ export async function getUserBookmarks(db: Firestore, userId: string): Promise<F
 export async function addBookmarkForUser(db: Firestore, userId: string, item: FeedItem): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
-    await getUserProfile(db, userId);
     
     const itemToStore = {
         guid: item.guid,
@@ -212,24 +266,38 @@ export async function addBookmarkForUser(db: Firestore, userId: string, item: Fe
         fullContent: item.fullContent || null,
     };
 
-    await updateDoc(userDocRef, {
+    updateDoc(userDocRef, {
         bookmarks: arrayUnion(itemToStore),
+    }).catch(err => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: userDocRef.path,
+        operation: 'update',
+        requestResourceData: { bookmarks: arrayUnion(itemToStore) }
+      }));
     });
 }
 
 export async function removeBookmarkForUser(db: Firestore, userId: string, itemGuid: string): Promise<void> {
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
-    const profile: any = await getUserProfile(db, userId);
     
-    if (profile && profile.bookmarks) {
-        const itemToRemove = profile.bookmarks.find((item: any) => item.guid === itemGuid);
-        if (itemToRemove) {
-            await updateDoc(userDocRef, {
-                bookmarks: arrayRemove(itemToRemove),
-            });
-        }
-    }
+    try {
+      const profile: any = await getUserProfile(db, userId);
+      if (profile && profile.bookmarks) {
+          const itemToRemove = profile.bookmarks.find((item: any) => item.guid === itemGuid);
+          if (itemToRemove) {
+              updateDoc(userDocRef, {
+                  bookmarks: arrayRemove(itemToRemove),
+              }).catch(err => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                  path: userDocRef.path,
+                  operation: 'update',
+                  requestResourceData: { bookmarks: arrayRemove(itemToRemove) }
+                }));
+              });
+          }
+      }
+    } catch (err) {}
 }
 
 export async function getPlaybackProgressForUser(db: Firestore, userId: string): Promise<Record<string, number>> {
@@ -246,7 +314,6 @@ export async function getPlaybackProgressForUser(db: Firestore, userId: string):
         }
         return decodedProgress;
     } catch (error) {
-        console.error('Error fetching user playback progress:', error);
         return {};
     }
 }
@@ -255,7 +322,13 @@ export async function savePlaybackProgressForUser(db: Firestore, userId: string,
     if (!db) return;
     const userDocRef = doc(collection(db, 'users'), userId);
     const encodedGuid = encodeKey(itemGuid);
-    await updateDoc(userDocRef, {
+    updateDoc(userDocRef, {
         [`progress.${encodedGuid}`]: progress,
+    }).catch(err => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: userDocRef.path,
+        operation: 'update',
+        requestResourceData: { [`progress.${encodedGuid}`]: progress }
+      }));
     });
 }
