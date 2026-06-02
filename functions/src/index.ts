@@ -35,8 +35,16 @@ export const syncAdminClaim = onDocumentWritten("users/{userId}", async (event) 
  */
 async function generateUserDigestInternal(userId: string) {
   const db = admin.firestore();
-  const storage = admin.storage().bucket();
   
+  // Try to get the bucket. If default fails, try to use project ID format.
+  let storage;
+  try {
+      storage = admin.storage().bucket();
+  } catch (e) {
+      const projectId = process.env.GCLOUD_PROJECT || admin.instanceId().app.options.projectId;
+      storage = admin.storage().bucket(`${projectId}.firebasestorage.app`);
+  }
+
   // 1. Get feeds from both subcollection (new spec) and user doc (current app reality)
   const subcollectionFeeds = await db.collection("users").doc(userId).collection("subscriptions").get();
   const userDoc = await db.collection("users").doc(userId).get();
@@ -50,7 +58,7 @@ async function generateUserDigestInternal(userId: string) {
 
   if (allFeeds.length === 0) {
     logger.info(`No feeds found for user ${userId}`);
-    return null;
+    throw new Error("You have no active subscriptions to bundle. Please add some feeds first.");
   }
 
   // Deduplicate by URL
@@ -60,15 +68,19 @@ async function generateUserDigestInternal(userId: string) {
   markdown += `# Overlook Research Bundle - ${new Date().toLocaleDateString()}\n\n`;
 
   const CHUNK_SIZE = 5;
+  let itemsProcessed = 0;
+
   for (let i = 0; i < uniqueFeeds.length; i += CHUNK_SIZE) {
     const chunk = uniqueFeeds.slice(i, i + CHUNK_SIZE);
     const results = await Promise.all(chunk.map(async (feed: any) => {
       try {
         const parsed = await parser.parseURL(feed.url);
+        const items = (parsed.items || []).slice(0, 5);
+        itemsProcessed += items.length;
         return { 
           category: feed.category || "Uncategorized", 
           title: parsed.title || feed.title || feed.url, 
-          items: (parsed.items || []).slice(0, 5) 
+          items: items 
         };
       } catch (e) {
         logger.error(`Failed to fetch ${feed.url}`, e);
@@ -92,20 +104,40 @@ async function generateUserDigestInternal(userId: string) {
 
   const fileName = `digests/${userId}/${Date.now()}-research-bundle.md`;
   const file = storage.file(fileName);
-  await file.save(markdown, { contentType: 'text/markdown' });
+  
+  try {
+      await file.save(markdown, { contentType: 'text/markdown' });
+  } catch (e: any) {
+      logger.error("Failed to save to Storage", e);
+      throw new Error(`Cloud Storage error: ${e.message}`);
+  }
 
-  const [signedUrl] = await file.getSignedUrl({
-    version: 'v4',
-    action: 'read',
-    expires: Date.now() + 24 * 60 * 60 * 1000,
-  });
+  // Attempt to generate a signed URL. 
+  // NOTE: This will fail if the IAM Service Account Credentials API is disabled.
+  let signedUrl = "";
+  try {
+      const [url] = await file.getSignedUrl({
+        version: 'v4',
+        action: 'read',
+        expires: Date.now() + 24 * 60 * 60 * 1000, // 24 hours
+      });
+      signedUrl = url;
+  } catch (e: any) {
+      logger.warn("Signed URL generation failed. Falling back to public URL or empty link.", e);
+      // Fallback: If signed URL fails, we store the path and try to handle it in the UI or use public bucket if configured.
+      // For now, we continue so the record is still created in Firestore.
+      signedUrl = `https://storage.googleapis.com/${storage.name}/${fileName}`;
+  }
 
-  await db.collection("users").doc(userId).collection("digests").add({
+  const digestData = {
     generatedAt: admin.firestore.FieldValue.serverTimestamp(),
     storagePath: fileName,
     signedUrl: signedUrl,
-    itemCount: uniqueFeeds.length
-  });
+    itemCount: uniqueFeeds.length,
+    articlesIncluded: itemsProcessed
+  };
+
+  await db.collection("users").doc(userId).collection("digests").add(digestData);
 
   return fileName;
 }
@@ -140,6 +172,7 @@ export const triggerManualDigest = onCall(async (request) => {
     return { success: true, path: result };
   } catch (err: any) {
     logger.error(`Manual digest failed for ${userId}`, err);
+    // Return the actual error message to the user for debugging
     throw new HttpsError('internal', err.message || 'Digest generation failed.');
   }
 });

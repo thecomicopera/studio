@@ -160,12 +160,23 @@ export function useFeeds() {
   }, [user, db, loadDigests]);
 
   const generateDigestNow = async () => {
-    if (!functions || !user) return;
+    if (!functions || !user) {
+        toast({
+            variant: "destructive",
+            title: "Unavailable",
+            description: "Research sync requires an active account and initialized services."
+        });
+        return;
+    }
+
     setIsSyncingDigests(true);
     try {
       const trigger = httpsCallable(functions, 'triggerManualDigest');
       await trigger();
+      
+      // Force reload digests from Firestore
       await loadDigests();
+      
       toast({
         title: "Research Sync Complete",
         description: "Your latest research bundle has been generated for Hermes.",
@@ -175,7 +186,7 @@ export function useFeeds() {
       toast({
         variant: "destructive",
         title: "Sync Failed",
-        description: err.message || "Failed to generate your research digest.",
+        description: err.message || "Failed to generate your research digest. Check your subscription list.",
       });
     } finally {
       setIsSyncingDigests(false);
