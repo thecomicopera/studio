@@ -19,6 +19,7 @@ import { getLocalStorageItem, setLocalStorageItem, removeLocalStorageItem } from
 import { fetchAndParseFeed } from '@/app/actions';
 import { generateColorFromString } from '@/lib/utils';
 import { httpsCallable } from 'firebase/functions';
+import { useToast } from '@/hooks/use-toast';
 
 const SEEN_ITEMS_KEY = 'seenItemGuids';
 const RECENTLY_READ_KEY = 'recentlyReadGuids';
@@ -63,6 +64,7 @@ async function processInConcurrentBatches<T, R>(
 export function useFeeds() {
   const { user } = useAuth();
   const { firestore: db, functions } = useFirebase();
+  const { toast } = useToast();
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [digests, setDigests] = useState<Digest[]>([]);
@@ -164,8 +166,17 @@ export function useFeeds() {
       const trigger = httpsCallable(functions, 'triggerManualDigest');
       await trigger();
       await loadDigests();
-    } catch (err) {
+      toast({
+        title: "Research Sync Complete",
+        description: "Your latest research bundle has been generated for Hermes.",
+      });
+    } catch (err: any) {
       console.error("Manual sync failed", err);
+      toast({
+        variant: "destructive",
+        title: "Sync Failed",
+        description: err.message || "Failed to generate your research digest.",
+      });
     } finally {
       setIsSyncingDigests(false);
     }
