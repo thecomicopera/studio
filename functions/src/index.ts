@@ -1,5 +1,6 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
 import * as admin from "firebase-admin";
 import Parser from "rss-parser";
@@ -13,14 +14,12 @@ const parser = new Parser({
 
 /**
  * Syncs the 'isAdmin' Firestore field to Firebase Auth Custom Claims.
- * This prevents recursive rules evaluations and hitting depth limits.
  */
 export const syncAdminClaim = onDocumentWritten("users/{userId}", async (event) => {
   const data = event.data?.after.data();
   const previousData = event.data?.before.data();
   const userId = event.params.userId;
 
-  // Only update if the isAdmin field has actually changed or is newly created
   if (data?.isAdmin !== previousData?.isAdmin) {
     try {
       await admin.auth().setCustomUserClaims(userId, { isAdmin: !!data?.isAdmin });
@@ -32,75 +31,115 @@ export const syncAdminClaim = onDocumentWritten("users/{userId}", async (event) 
 });
 
 /**
+ * Core logic to generate a digest for a single user.
+ */
+async function generateUserDigestInternal(userId: string) {
+  const db = admin.firestore();
+  const storage = admin.storage().bucket();
+  
+  // 1. Get feeds from both subcollection (new spec) and user doc (current app reality)
+  const subcollectionFeeds = await db.collection("users").doc(userId).collection("subscriptions").get();
+  const userDoc = await db.collection("users").doc(userId).get();
+  const userData = userDoc.data();
+  const arrayFeeds = userData?.feeds || [];
+
+  const allFeeds = [
+    ...subcollectionFeeds.docs.map(d => d.data()),
+    ...arrayFeeds
+  ];
+
+  if (allFeeds.length === 0) {
+    logger.info(`No feeds found for user ${userId}`);
+    return null;
+  }
+
+  // Deduplicate by URL
+  const uniqueFeeds = Array.from(new Map(allFeeds.map(f => [f.url, f])).values());
+
+  let markdown = `---\ntype: research_digest\nuserId: ${userId}\ngeneratedAt: ${new Date().toISOString()}\n---\n\n`;
+  markdown += `# Overlook Research Bundle - ${new Date().toLocaleDateString()}\n\n`;
+
+  const CHUNK_SIZE = 5;
+  for (let i = 0; i < uniqueFeeds.length; i += CHUNK_SIZE) {
+    const chunk = uniqueFeeds.slice(i, i + CHUNK_SIZE);
+    const results = await Promise.all(chunk.map(async (feed: any) => {
+      try {
+        const parsed = await parser.parseURL(feed.url);
+        return { 
+          category: feed.category || "Uncategorized", 
+          title: parsed.title || feed.title || feed.url, 
+          items: (parsed.items || []).slice(0, 5) 
+        };
+      } catch (e) {
+        logger.error(`Failed to fetch ${feed.url}`, e);
+        return null;
+      }
+    }));
+
+    results.filter(r => r !== null).forEach(res => {
+      markdown += `## Category: ${res!.category}\n### Feed: ${res!.title}\n\n`;
+      res!.items.forEach((item: any) => {
+        markdown += `#### ${item.title}\n`;
+        markdown += `- **Link:** ${item.link}\n`;
+        markdown += `- **Summary:** ${item.contentSnippet?.substring(0, 300) || "No summary available."}...\n\n`;
+      });
+    });
+
+    if (i + CHUNK_SIZE < uniqueFeeds.length) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+
+  const fileName = `digests/${userId}/${Date.now()}-research-bundle.md`;
+  const file = storage.file(fileName);
+  await file.save(markdown, { contentType: 'text/markdown' });
+
+  const [signedUrl] = await file.getSignedUrl({
+    version: 'v4',
+    action: 'read',
+    expires: Date.now() + 24 * 60 * 60 * 1000,
+  });
+
+  await db.collection("users").doc(userId).collection("digests").add({
+    generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    storagePath: fileName,
+    signedUrl: signedUrl,
+    itemCount: uniqueFeeds.length
+  });
+
+  return fileName;
+}
+
+/**
  * Scheduled function to generate research bundles for all users daily.
  */
 export const generateDailyDigests = onSchedule("0 4 * * *", async (event) => {
   const db = admin.firestore();
-  const storage = admin.storage().bucket();
   const usersSnap = await db.collection("users").get();
 
   for (const userDoc of usersSnap.docs) {
-    const userId = userDoc.id;
     try {
-      const feedsSnap = await db.collection("users").doc(userId).collection("subscriptions").get();
-      if (feedsSnap.empty) continue;
-
-      let markdown = `---\ntype: research_digest\nuserId: ${userId}\ndate: ${new Date().toISOString()}\n---\n\n`;
-      markdown += `# Overlook Daily Bundle - ${new Date().toLocaleDateString()}\n\n`;
-
-      // Batching for rate limiting
-      const feedDocs = feedsSnap.docs;
-      const CHUNK_SIZE = 5;
-      
-      for (let i = 0; i < feedDocs.length; i += CHUNK_SIZE) {
-        const chunk = feedDocs.slice(i, i + CHUNK_SIZE);
-        const results = await Promise.all(chunk.map(async (doc) => {
-          const feed = doc.data();
-          try {
-            const parsed = await parser.parseURL(feed.url);
-            return { category: feed.category, title: parsed.title, items: parsed.items.slice(0, 5) };
-          } catch (e) {
-            logger.error(`Failed to fetch ${feed.url}`, e);
-            return null;
-          }
-        }));
-
-        // Format chunk results
-        results.filter(r => r !== null).forEach(res => {
-          markdown += `## Category: ${res!.category}\n### Feed: ${res!.title}\n\n`;
-          res!.items.forEach(item => {
-            markdown += `#### ${item.title}\n`;
-            markdown += `- **Link:** ${item.link}\n`;
-            markdown += `- **Summary:** ${item.contentSnippet?.substring(0, 300) || "No summary available."}...\n\n`;
-          });
-        });
-
-        // Small delay to respect external servers
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
-
-      // Save to Storage
-      const fileName = `digests/${userId}/${Date.now()}-research-bundle.md`;
-      const file = storage.file(fileName);
-      await file.save(markdown, { contentType: 'text/markdown' });
-
-      // Generate Signed URL for Hermes (valid for 24h)
-      const [signedUrl] = await file.getSignedUrl({
-        version: 'v4',
-        action: 'read',
-        expires: Date.now() + 24 * 60 * 60 * 1000,
-      });
-
-      // Store reference for frontend and Hermes polling
-      await db.collection("users").doc(userId).collection("digests").add({
-        generatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        storagePath: fileName,
-        signedUrl: signedUrl
-      });
-
-      logger.info(`Digest generated for user ${userId}`);
+      await generateUserDigestInternal(userDoc.id);
     } catch (err) {
-      logger.error(`Error processing user ${userId}`, err);
+      logger.error(`Error processing user ${userDoc.id}`, err);
     }
+  }
+});
+
+/**
+ * On-demand digest generation for testing and priority research.
+ */
+export const triggerManualDigest = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Must be signed in to trigger a digest.');
+  }
+
+  const userId = request.auth.uid;
+  try {
+    const result = await generateUserDigestInternal(userId);
+    return { success: true, path: result };
+  } catch (err: any) {
+    logger.error(`Manual digest failed for ${userId}`, err);
+    throw new HttpsError('internal', err.message || 'Digest generation failed.');
   }
 });

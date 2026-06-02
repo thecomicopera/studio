@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem, Digest } from '@/lib/types';
@@ -19,6 +18,7 @@ import { useFirebase } from '@/firebase';
 import { getLocalStorageItem, setLocalStorageItem, removeLocalStorageItem } from '@/lib/safe-local-storage';
 import { fetchAndParseFeed } from '@/app/actions';
 import { generateColorFromString } from '@/lib/utils';
+import { httpsCallable } from 'firebase/functions';
 
 const SEEN_ITEMS_KEY = 'seenItemGuids';
 const RECENTLY_READ_KEY = 'recentlyReadGuids';
@@ -62,7 +62,7 @@ async function processInConcurrentBatches<T, R>(
 
 export function useFeeds() {
   const { user } = useAuth();
-  const { firestore: db } = useFirebase();
+  const { firestore: db, functions } = useFirebase();
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [digests, setDigests] = useState<Digest[]>([]);
@@ -73,6 +73,7 @@ export function useFeeds() {
   const [bookmarkedItems, setBookmarkedItems] = useState<FeedItem[]>([]);
   const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
   const [singleFeedLoading, setSingleFeedLoading] = useState<string | null>(null);
+  const [isSyncingDigests, setIsSyncingDigests] = useState(false);
 
   const assignColorsToFeeds = (feeds: Feed[]): Feed[] => {
     return feeds.map(feed => ({
@@ -105,6 +106,13 @@ export function useFeeds() {
     }
   }, []);
   
+  const loadDigests = useCallback(async () => {
+    if (user && db) {
+        const d = await getUserDigests(db, user.uid);
+        setDigests(d);
+    }
+  }, [user, db]);
+
   useEffect(() => {
     if (!user) {
         setBookmarkedItems([]);
@@ -120,9 +128,7 @@ export function useFeeds() {
         getPlaybackProgressForUser(db, user.uid).then(progress => {
             setPlaybackProgress(progress);
         });
-        getUserDigests(db, user.uid).then(d => {
-            setDigests(d);
-        });
+        loadDigests();
     } else {
         setBookmarkedItems([]);
         setDigests([]);
@@ -149,7 +155,21 @@ export function useFeeds() {
         });
         setPlaybackProgress(localProgress);
     }
-  }, [user, db]);
+  }, [user, db, loadDigests]);
+
+  const generateDigestNow = async () => {
+    if (!functions || !user) return;
+    setIsSyncingDigests(true);
+    try {
+      const trigger = httpsCallable(functions, 'triggerManualDigest');
+      await trigger();
+      await loadDigests();
+    } catch (err) {
+      console.error("Manual sync failed", err);
+    } finally {
+      setIsSyncingDigests(false);
+    }
+  };
 
   const markItemsAsSeen = useCallback((guids: string[]) => {
     setSeenItemGuids(prevGuids => {
@@ -561,6 +581,8 @@ export function useFeeds() {
     markItemAsSeen,
     recentlyReadGuids,
     clearReadHistory,
-    removeFromReadHistory
+    removeFromReadHistory,
+    generateDigestNow,
+    isSyncingDigests
   };
 }

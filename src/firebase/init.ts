@@ -1,21 +1,20 @@
-
 'use client';
 
 /**
  * @fileOverview Isolated Firebase initialization.
- * This file handles the direct instantiation of the Firebase SDK services
- * to prevent circular dependencies in the application graph.
  */
 
 import { firebaseConfig } from './config';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getFunctions, type Functions } from 'firebase/functions';
 
 export interface FirebaseServices {
   firebaseApp: FirebaseApp;
   auth: Auth;
   firestore: Firestore;
+  functions: Functions;
 }
 
 /**
@@ -25,13 +24,13 @@ function getSdks(app: FirebaseApp): FirebaseServices {
   return {
     firebaseApp: app,
     auth: getAuth(app),
-    firestore: getFirestore(app)
+    firestore: getFirestore(app),
+    functions: getFunctions(app)
   };
 }
 
 /**
  * Initializes or retrieves the Firebase app and its core services.
- * This function is idempotent and safe to call multiple times on the client.
  */
 export function initializeFirebase(): FirebaseServices {
   if (typeof window === 'undefined') {

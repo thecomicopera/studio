@@ -2,8 +2,6 @@
 
 /**
  * @fileOverview Firebase Context and Provider.
- * This file handles the React context state for Firebase services.
- * It imports directly from init.ts to avoid circularity with index.ts.
  */
 
 import React, { 
@@ -17,6 +15,7 @@ import React, {
 } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
+import type { Functions } from 'firebase/functions';
 import { onAuthStateChanged, type Auth, type User } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
@@ -25,6 +24,7 @@ export interface FirebaseContextState {
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null;
+  functions: Functions | null;
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
@@ -37,6 +37,7 @@ interface FirebaseProviderProps {
   firebaseApp?: FirebaseApp | null;
   firestore?: Firestore | null;
   auth?: Auth | null;
+  functions?: Functions | null;
 }
 
 export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
@@ -44,6 +45,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   firebaseApp,
   firestore,
   auth,
+  functions,
 }) => {
   const [userState, setUserState] = useState<{
     user: User | null;
@@ -75,17 +77,18 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   }, [auth]);
 
   const contextValue = useMemo((): FirebaseContextState => {
-    const servicesAvailable = !!(firebaseApp && firestore && auth);
+    const servicesAvailable = !!(firebaseApp && firestore && auth && functions);
     return {
       areServicesAvailable: servicesAvailable,
       firebaseApp: servicesAvailable ? firebaseApp : null,
       firestore: servicesAvailable ? firestore : null,
       auth: servicesAvailable ? auth : null,
+      functions: servicesAvailable ? functions : null,
       user: userState.user,
       isUserLoading: userState.isUserLoading,
       userError: userState.userError,
     };
-  }, [firebaseApp, firestore, auth, userState]);
+  }, [firebaseApp, firestore, auth, functions, userState]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
@@ -105,6 +108,7 @@ export const useFirebase = (): FirebaseContextState => {
 
 export const useAuth = () => useFirebase().auth;
 export const useFirestore = () => useFirebase().firestore;
+export const useFunctions = () => useFirebase().functions;
 export const useFirebaseApp = () => useFirebase().firebaseApp;
 export const useUser = () => {
   const { user, isUserLoading, userError } = useFirebase();
