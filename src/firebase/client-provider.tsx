@@ -24,6 +24,7 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
       firebaseApp={services.firebaseApp}
       auth={services.auth}
       firestore={services.firestore}
+      functions={services.functions}
     >
       {children}
     </FirebaseProvider>

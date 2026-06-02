@@ -77,13 +77,15 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   }, [auth]);
 
   const contextValue = useMemo((): FirebaseContextState => {
+    // Check for core services availability. 
+    // Note: functions might be optional in some contexts, but here we treat it as core.
     const servicesAvailable = !!(firebaseApp && firestore && auth && functions);
     return {
       areServicesAvailable: servicesAvailable,
-      firebaseApp: servicesAvailable ? firebaseApp : null,
-      firestore: servicesAvailable ? firestore : null,
-      auth: servicesAvailable ? auth : null,
-      functions: servicesAvailable ? functions : null,
+      firebaseApp: firebaseApp || null,
+      firestore: firestore || null,
+      auth: auth || null,
+      functions: functions || null,
       user: userState.user,
       isUserLoading: userState.isUserLoading,
       userError: userState.userError,
