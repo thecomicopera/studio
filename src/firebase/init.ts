@@ -1,7 +1,8 @@
+
 'use client';
 
 /**
- * @fileOverview Isolated Firebase initialization.
+ * @fileOverview Isolated Firebase initialization using singleton pattern to prevent duplicate apps.
  */
 
 import { firebaseConfig } from './config';
@@ -31,6 +32,7 @@ function getSdks(app: FirebaseApp): FirebaseServices {
 
 /**
  * Initializes or retrieves the Firebase app and its core services.
+ * Uses a singleton pattern via getApps() to avoid initialization errors in Next.js.
  */
 export function initializeFirebase(): FirebaseServices {
   if (typeof window === 'undefined') {
@@ -39,7 +41,7 @@ export function initializeFirebase(): FirebaseServices {
 
   const existingApps = getApps();
   if (existingApps.length > 0) {
-    return getSdks(existingApps[0]);
+    return getSdks(getApp());
   }
 
   try {
@@ -47,6 +49,7 @@ export function initializeFirebase(): FirebaseServices {
     return getSdks(app);
   } catch (error) {
     console.error('Firebase initialization failed:', error);
+    // Fallback to existing app if initialization fails (e.g. race condition)
     return getSdks(getApp());
   }
 }
