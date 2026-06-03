@@ -2,9 +2,10 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import { type User } from 'firebase/auth';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { useFirebase } from '@/firebase';
-import { getUserProfile } from '@/lib/firestore';
+import type { Feed, FeedItem } from '@/lib/types';
 
 interface UserProfile {
   id: string;
@@ -12,13 +13,16 @@ interface UserProfile {
   isAdmin: boolean;
   username?: string;
   email: string;
+  feeds?: Feed[];
+  bookmarks?: FeedItem[];
+  progress?: Record<string, number>;
 }
 
 interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   isLoading: boolean;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: () => Promise<void>; // Kept for interface compatibility
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -33,31 +37,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(true);
 
-  const fetchProfile = async () => {
-    if (user && db) {
-      try {
-        const profileData = await getUserProfile(db, user.uid);
-        setProfile(profileData as UserProfile);
-      } catch (error) {
-        console.error('Error fetching user profile:', error);
-      } finally {
-        setIsProfileLoading(false);
-      }
-    } else {
+  useEffect(() => {
+    // If no user or db, reset profile state
+    if (!user || !db) {
       setProfile(null);
       setIsProfileLoading(false);
+      return;
     }
-  };
 
-  useEffect(() => {
-    fetchProfile();
+    setIsProfileLoading(true);
+
+    // Use a real-time listener for the user document.
+    // This resolves the redundancy of having multiple listeners or 
+    // multiple components manually fetching the same document.
+    const userDocRef = doc(db, 'users', user.uid);
+    const unsubscribe = onSnapshot(
+      userDocRef,
+      (docSnap) => {
+        if (docSnap.exists()) {
+          setProfile({ ...docSnap.data(), id: docSnap.id } as UserProfile);
+        } else {
+          setProfile(null);
+        }
+        setIsProfileLoading(false);
+      },
+      (error) => {
+        console.error('Error listening to user profile:', error);
+        setIsProfileLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
   }, [user, db]);
 
   const value = { 
     user, 
     profile,
     isLoading: isUserLoading || isProfileLoading,
-    refreshProfile: fetchProfile,
+    refreshProfile: async () => {}, // No-op: handled by onSnapshot
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

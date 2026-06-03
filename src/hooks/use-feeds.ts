@@ -1,17 +1,14 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import type { Feed, FeedItem, Digest } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { 
-  getUserFeeds, 
   addFeedForUser, 
   removeFeedForUser, 
   updateUserFeeds, 
-  getUserBookmarks, 
   addBookmarkForUser, 
   removeBookmarkForUser, 
-  userDocExists, 
-  getPlaybackProgressForUser,
   getUserDigests
 } from '@/lib/firestore';
 import { useFirebase } from '@/firebase';
@@ -62,7 +59,7 @@ async function processInConcurrentBatches<T, R>(
 }
 
 export function useFeeds() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { firestore: db, functions } = useFirebase();
   const { toast } = useToast();
   const [feeds, setFeeds] = useState<Feed[]>([]);
@@ -72,8 +69,6 @@ export function useFeeds() {
   const [error, setError] = useState<string | null>(null);
   const [seenItemGuids, setSeenItemGuids] = useState<Set<string>>(new Set());
   const [recentlyReadGuids, setRecentlyReadGuids] = useState<string[]>([]);
-  const [bookmarkedItems, setBookmarkedItems] = useState<FeedItem[]>([]);
-  const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
   const [singleFeedLoading, setSingleFeedLoading] = useState<string | null>(null);
   const [isSyncingDigests, setIsSyncingDigests] = useState(false);
 
@@ -117,45 +112,15 @@ export function useFeeds() {
 
   useEffect(() => {
     if (!user) {
-        setBookmarkedItems([]);
         setDigests([]);
         removeLocalStorageItem(CACHED_ITEMS_KEY);
         removeLocalStorageItem(LAST_FETCH_KEY);
     }
     
     if (user && db) {
-        getUserBookmarks(db, user.uid).then(bookmarks => {
-            setBookmarkedItems(bookmarks);
-        });
-        getPlaybackProgressForUser(db, user.uid).then(progress => {
-            setPlaybackProgress(progress);
-        });
         loadDigests();
     } else {
-        setBookmarkedItems([]);
         setDigests([]);
-        const localProgress: Record<string, number> = {};
-        const progressKeys: string[] = [];
-        if (typeof window !== 'undefined') {
-            try {
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    if (key && key.startsWith('progress-')) {
-                        progressKeys.push(key);
-                    }
-                }
-            } catch (error) {
-                console.error(`Error getting keys with prefix "progress-" from localStorage:`, error);
-            }
-        }
-        progressKeys.forEach(key => {
-            const guid = key.substring('progress-'.length);
-            const progressValue = getLocalStorageItem(key);
-            if (progressValue) {
-                 localProgress[guid] = Number(progressValue);
-            }
-        });
-        setPlaybackProgress(localProgress);
     }
   }, [user, db, loadDigests]);
 
@@ -173,8 +138,6 @@ export function useFeeds() {
     try {
       const trigger = httpsCallable(functions, 'triggerManualDigest');
       await trigger();
-      
-      // Force reload digests from Firestore
       await loadDigests();
       
       toast({
@@ -368,15 +331,10 @@ export function useFeeds() {
       try {
         let initialFeeds: Feed[];
 
-        if (user && db) {
-          const docExists = await userDocExists(db, user.uid);
-          if (!docExists) {
-            await updateUserFeeds(db, user.uid, defaultFeeds);
-            initialFeeds = defaultFeeds;
-          } else {
-            initialFeeds = await getUserFeeds(db, user.uid);
-          }
-        } else {
+        // REDUNDANCY FIX: Use profile from context instead of re-fetching from Firestore
+        if (user && db && profile) {
+           initialFeeds = profile.feeds || defaultFeeds;
+        } else if (!user) {
           const localFeedsJSON = getLocalStorageItem(LOCAL_FEEDS_KEY);
           if (localFeedsJSON) {
             try {
@@ -388,6 +346,9 @@ export function useFeeds() {
             initialFeeds = defaultFeeds;
             saveFeedsToLocal(defaultFeeds);
           }
+        } else {
+            // Wait for profile to load if user is present
+            return;
         }
 
         const cachedItemsJSON = getLocalStorageItem(CACHED_ITEMS_KEY);
@@ -439,7 +400,7 @@ export function useFeeds() {
     }
 
     loadFeeds();
-  }, [user, db]);
+  }, [user, db, profile]); // Re-run when profile changes
 
   const addFeed = async (newFeedData: { url: string; name?: string; category?: string }): Promise<string> => {
     if (feeds.some((f) => f.url === newFeedData.url)) {
@@ -502,19 +463,18 @@ export function useFeeds() {
         return;
     };
     
-    const isCurrentlyBookmarked = bookmarkedItems.some(i => i.guid === itemGuid);
+    // REDUNDANCY FIX: Check profile directly for bookmark status
+    const isCurrentlyBookmarked = profile?.bookmarks?.some(i => i.guid === itemGuid) || false;
 
     if (isCurrentlyBookmarked) {
-        setBookmarkedItems(prev => prev.filter(i => i.guid !== itemGuid));
         await removeBookmarkForUser(db, user.uid, itemGuid);
     } else {
         const itemToBookmark = items.find(i => i.guid === itemGuid);
         if (itemToBookmark) {
-            setBookmarkedItems(prev => [...prev, itemToBookmark]);
             await addBookmarkForUser(db, user.uid, itemToBookmark);
         }
     }
-  }, [user, db, bookmarkedItems, items]);
+  }, [user, db, items, profile]);
   
   const reorderFeeds = (newFeeds: Feed[]) => {
     setFeeds(assignColorsToFeeds(newFeeds));
@@ -563,9 +523,11 @@ export function useFeeds() {
     await refreshFeeds(newFeeds, true);
   };
 
-  const bookmarkedGuids = new Set(bookmarkedItems.map(i => i.guid));
+  const bookmarkedGuids = new Set(profile?.bookmarks?.map(i => i.guid) || []);
   const allItems = [...items];
-  bookmarkedItems.forEach(bm => {
+  
+  // Ensure bookmarked items are available even if not in the active feed fetch
+  profile?.bookmarks?.forEach(bm => {
     if (!allItems.some(i => i.guid === bm.guid)) {
       allItems.push(bm);
     }
@@ -573,7 +535,8 @@ export function useFeeds() {
 
   const itemsWithEnrichments = allItems.map(item => {
     const parentFeed = feeds.find(f => f.url === item.feedUrl);
-    const progress = playbackProgress[item.guid] || 0;
+    // REDUNDANCY FIX: Use progress from context profile
+    const progress = profile?.progress?.[item.guid] || 0;
     
     return {
         ...item,
@@ -589,7 +552,7 @@ export function useFeeds() {
     feeds, 
     items: itemsWithEnrichments, 
     digests,
-    isLoading, 
+    isLoading: isLoading || (user && !profile), 
     error, 
     addFeed, 
     removeFeed, 
